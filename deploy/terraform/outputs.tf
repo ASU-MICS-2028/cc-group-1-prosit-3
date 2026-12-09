@@ -15,3 +15,23 @@ output "gateways" {
   description = "Thing name per zone; certificates are in deploy/terraform/.certs/"
   value       = { for k, t in aws_iot_thing.gateway : k => t.name }
 }
+
+output "app_urls" {
+  value = { for k, d in aws_cloudfront_distribution.app : k => "https://${d.domain_name}" }
+}
+
+output "cloudfront_ids" {
+  value = { for k, d in aws_cloudfront_distribution.app : k => d.id }
+}
+
+output "app_instance_id" {
+  value = aws_instance.app.id
+}
+
+output "github_deploy_role_arn" {
+  value = aws_iam_role.github_deploy.arn
+}
+
+output "db_endpoint" {
+  value = aws_db_instance.main.address
+}

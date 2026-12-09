@@ -48,3 +48,33 @@ variable "budget_emails" {
   type        = list(string)
   default     = []
 }
+
+variable "vpc_cidr" {
+  description = "Address range of the project network"
+  type        = string
+  default     = "10.40.0.0/16"
+}
+
+variable "nat_instance_type" {
+  description = "fck-nat instance (outbound internet for private subnets)"
+  type        = string
+  default     = "t4g.nano"
+}
+
+variable "app_instance_type" {
+  description = "App server: API, frontend and the front proxy for production (:80) and staging (:8081)"
+  type        = string
+  default     = "t4g.small"
+}
+
+variable "db_instance_class" {
+  description = "PostgreSQL instance class"
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "github_repo" {
+  description = "Repository allowed to deploy through the GitHub OIDC role"
+  type        = string
+  default     = "ASU-MICS-2028/cc-group-1-prosit-3"
+}

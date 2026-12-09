@@ -1,0 +1,50 @@
+#!/bin/bash
+# Deploy one environment:  deploy.sh <production|staging> <image tag>
+# Run by GitHub Actions through SSM Run Command. Rolls back to the previous tag if /health
+# doesn't answer within about a minute.
+set -euo pipefail
+ENV="$1"; TAG="$2"
+[[ "$ENV" =~ ^(production|staging)$ ]] || { echo "unknown environment $ENV"; exit 2; }
+BASE=/opt/smartcity
+source "$BASE/common.env"
+source "$BASE/$ENV/settings.env"
+
+aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
+
+SECRET=$(aws secretsmanager get-secret-value --region "$AWS_REGION" --secret-id "$DB_SECRET_ARN" --query SecretString --output text)
+DB_USER=$(jq -r .username <<<"$SECRET"); DB_PASS=$(jq -r .password <<<"$SECRET")
+export DB_CONNECTION="Host=$DB_HOST;Port=5432;Database=$DB_NAME;Username=$DB_USER;Password=\"$DB_PASS\";SSL Mode=Require;Trust Server Certificate=true"
+export REGISTRY HOST_PORT DATA_DIR="$BASE/$ENV/data"
+
+mkdir -p "$DATA_DIR"
+aws s3 sync "s3://$DATALAKE/output/api/" "$DATA_DIR/" --region "$AWS_REGION" --delete --only-show-errors || true
+
+PREV=$(cat "$BASE/$ENV/current_tag" 2>/dev/null || true)
+docker rm -f "placeholder-$HOST_PORT" >/dev/null 2>&1 || true
+
+up() {
+  TAG="$1" docker compose -p "sc-$ENV" -f "$BASE/compose.yml" pull --quiet
+  TAG="$1" docker compose -p "sc-$ENV" -f "$BASE/compose.yml" up -d --remove-orphans
+}
+
+healthy() {
+  for _ in $(seq 1 30); do
+    curl -fsS "http://localhost:$HOST_PORT/health" >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+
+up "$TAG"
+if healthy; then
+  echo "$TAG" > "$BASE/$ENV/current_tag"
+  echo "deployed $ENV $TAG"
+else
+  echo "health check failed for $ENV $TAG"
+  docker compose -p "sc-$ENV" -f "$BASE/compose.yml" logs --tail 50 api || true
+  if [ -n "$PREV" ]; then
+    echo "rolling back to $PREV"; up "$PREV"; healthy && echo "rolled back to $PREV"
+  fi
+  exit 1
+fi
+docker image prune -af --filter "until=72h" >/dev/null 2>&1 || true
