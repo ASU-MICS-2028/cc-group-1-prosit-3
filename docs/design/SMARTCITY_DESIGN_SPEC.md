@@ -1,6 +1,6 @@
 # SmartCity Accra: design system and screen specification
 
-**For:** the designer who will build the Figma file (design system plus every screen)
+**For:** Liza, who builds the design system, every screen and the clickable prototype in **Claude Design** (claude.ai). No Figma is needed.
 **Written by:** Mubarak Tijani (frontend, design and cloud lead), 9 Dec 2026
 **Status:** draft for the designer. Nothing in here is drawn. Every section describes what to draw and why.
 **Hard date:** the project is presented on Sun 13 Dec 2026. Section 11 says which screens come first.
@@ -9,10 +9,12 @@
 
 ## 0. How to use this document
 
-1. Read sections 1 to 4 before opening Figma. They explain who the product is for, what we learned on the last two projects, what is wrong with the screens we have now, and the direction.
-2. Pick the base kit (section 4.6), then build the foundations (section 5) and the components (section 6) as Figma variables and components.
-3. Build the screens in the order of section 11, using the screen specs in section 8. Each spec lists the data the screen shows, its states, and example copy.
-4. Before handing anything over, run the checklist in section 10 on every frame.
+**Tool: Claude Design.** Give this whole file to Claude Design and work in three rounds. Claude does the drawing; your job is to steer it, check it against this spec and the checklist, and send each round to Mubarak. Nothing has to be drawn by hand, and nothing has to be built in Figma. The ready-made prompts are in section 17.
+
+1. **Round 1, design system:** foundations (section 5) and components (section 6) on one page, using the direction in section 4. Send the link to Mubarak.
+2. **Round 2, screens:** the screens in section 8, in the order of section 11 (Tier 1 first), with the offline and empty states. Send the link to Mubarak.
+3. **Round 3, prototype:** join the screens into the clickable flows of section 14. Send the link; the team walks through it at the design meeting.
+4. Before each handover, run the checklist in section 10 on every screen.
 
 What we want back is in section 12. Section 14 describes the clickable prototype, section 15 explains how the whole system behaves from the user's side, and section 16 lists backend work the screens depend on.
 
@@ -52,7 +54,7 @@ The current build puts driver, subscriber and AMA screens in one sidebar. These 
 | **Operations console** (web) | 1280 to 1920 px | Left sidebar 240 to 264 px, page header 56 to 64 px |
 | **Public portal** (website) | Responsive, 360 to 1440 px | Top navigation, plain website layout |
 
-In the code these can stay one React app with routes per role (`/`, `/driver`, `/ops`, `/open`). For the design they are four frames sets.
+In the code these can stay one React app with routes per role (`/`, `/driver`, `/ops`, `/open`). For the design they are four sets of screens.
 
 ---
 
@@ -60,7 +62,7 @@ In the code these can stay one React app with routes per role (`/`, `/driver`, `
 
 These come from AgroConnect (Prosit 1, ADRs 0011, 0021, 0025, 0030 in `cc-group-1-prosit-1/docs/adr`) and HealthConnect (Prosit 2, ADR 0002 and `docs/ui-plan.md` in `cc-group-1-prosit-2`). Both ended with screens nobody could mistake for AI output. Keep doing what worked:
 
-1. **Start from a real designer's Figma kit, then make it ours.** On both projects, hand-made mockups were rejected. What worked was a community Figma kit by a real designer, its style guide turned into tokens, and its frames mapped to our screens in a table (HealthConnect's ADR 0002 has the table). Do the same here: section 4.6 lists what to look for, section 8 is the mapping target.
+1. **Ground the look in a real design system, not a generic one.** On both earlier projects, generic mockups were rejected. What worked was a real design system (a designer's kit), with its values turned into tokens and its screens mapped to ours. This time the design system comes from this spec: its exact values in section 5 replace the kit. Claude Design follows them, and real references (section 4.6) can steer it if a round looks generic.
 2. **Build our screens, not the kit's.** AgroConnect's kit had a shopping cart and a New York address. We reused the visual language and left the frames that didn't fit. Expect the same: a fleet or energy kit will have things we don't need.
 3. **Real pictures where they help recognition, icons everywhere else.** AgroConnect used real crop photos on choice tiles because the team found icon-only screens dull and harder to recognise. Here the equivalent is real photos for report categories (an overflowing bin, a blocked drain, a broken streetlight, a burst pipe), shot or sourced in Ghana. Photos never block a step: offline, the tile shows its icon and label (AgroConnect ADR 0025).
 4. **Status is never colour alone.** Every state has a word and an icon or shape as well. Both projects wrote this down and kept it.
@@ -70,7 +72,7 @@ These come from AgroConnect (Prosit 1, ADRs 0011, 0021, 0025, 0030 in `cc-group-
 8. **Low data is a design constraint.** AgroConnect kept a 200 KB JavaScript budget, a system font, and pictures outside the install. HealthConnect self-hosted only the Latin subset of Poppins in 4 weights (about 31 KB). Pick fonts and imagery knowing residents pay for data.
 9. **Languages are real, translations come from native speakers.** English first. For Accra add Twi and Ga, then Ewe and Hausa. Leave room: Twi and Ga strings run 20 to 40% longer than English. Machine translation is not shipped.
 10. **Design the offline, empty and error states with the same care as the happy path.** On both projects, those states were what the examiners actually saw when the network dropped during the demo.
-11. **When Figma and common practice disagree, follow the standard pattern and write down why** (AgroConnect ADR 0030). Then update Figma so the two agree.
+11. **When the design and common practice disagree, follow the standard pattern and write down why** (AgroConnect ADR 0030). Then update the design so the two agree.
 
 ---
 
@@ -145,16 +147,15 @@ No Ghana-flag red-gold-green as the interface palette, no kente pattern as a bac
 
 Short, specific, polite. Say what happened and what to do next. No exclamation marks. Details in section 7.
 
-### 4.6 Choosing the base kit
+### 4.6 Visual references (optional)
 
-Search Figma Community for kits made by working designers with a style guide page, variables and auto-layout. Good search terms: "fleet management dashboard", "logistics driver app", "energy monitoring dashboard", "city services app", "municipal app", "civic tech". Pick **one** kit for the foundations. Before choosing, check:
+Claude Design works from this spec alone. If a round looks generic, give it one or two real references to steer it, either screenshots of real products from section 9 or a public designer's kit. Choose references that:
 
-- It has a light theme with neutral surfaces, not a dark neon one.
-- It has a data table, a map screen and a form flow.
-- Its type has tabular figures.
-- Its licence allows commercial reuse.
+- have a light theme with neutral surfaces, not a dark neon one
+- include a data table, a map screen and a form flow
+- use type with tabular figures
 
-Write the choice into an ADR the way HealthConnect did (`docs/adr/0002`): kit name, link, tokens taken, frames mapped, contrast fixes.
+Note which references you used, so we can credit them.
 
 ---
 
@@ -273,7 +274,7 @@ Use the darker shade whenever the colour is text on a light surface.
 
 ## 6. Component inventory
 
-Build each as a Figma component with variants for size, state and theme. States to cover on every interactive component: default, hover (desktop), pressed, focus, disabled, loading, error.
+Build each as a reusable component, showing its sizes, states and themes side by side. States to cover on every interactive component: default, hover (desktop), pressed, focus, disabled, loading, error.
 
 ### 6.1 Basics
 - **Button:** primary (accent fill), secondary (raised surface plus hairline), quiet (text only), destructive. Sizes: 36 (console), 44 (phone), 56 (driver main action, full width).
@@ -522,7 +523,7 @@ Learn qualities from these: flows, layout, restraint, how they handle states. Do
 
 ---
 
-## 10. Anti-slop checklist (run on every frame before handover)
+## 10. Anti-slop checklist (run on every screen before handover)
 
 Adapted from unslop's signs and checklist (Damir Sokolovsky, CC BY 4.0).
 
@@ -573,7 +574,7 @@ Adapted from unslop's signs and checklist (Damir Sokolovsky, CC BY 4.0).
 The brief covers four weeks; we have four days. Draw in this order and stop where time runs out.
 
 **Tier 1, needed for the demo (by Fri 11 Dec evening)**
-1. Foundations (section 5) as Figma variables, light theme
+1. Foundations (section 5), light theme
 2. Components used by the screens below
 3. Resident: A3 Home, A4 Report a problem (all steps), A8 Air quality, A9 to A10 Plans and payment
 4. Driver: B2 Today's route, B3 At a stop
@@ -590,13 +591,13 @@ Everything else, Twi/Ga layouts, audio prompts
 
 ## 12. What we want back
 
-1. A Figma file with pages: **Cover · Foundations · Components · Resident · Driver · Console · Portal · Prototype · Archive**.
-1a. A **clickable prototype** (section 14) that the team can walk through in one meeting.
-2. Foundations as Figma **variables** (colour light and dark, spacing, radius, type) so we can export them into `frontend/src/index.css`.
-3. Components with variants and states named the way the code will name them (`Button/Primary/Default`, `StatusTag/ActNow`).
-4. Each screen at 390 px (phone) or 1440 px (console), plus 768 px for resident Home and Report, with its offline and empty states next to it.
-5. A one-page ADR in the style of `cc-group-1-prosit-2/docs/adr/0002`: kit chosen, tokens taken, frames mapped, contrast fixes.
-6. Photo credits for any photos used.
+All of it comes out of Claude Design. Send Mubarak the **share link** after each round.
+
+1. **Round 1:** the design system page: colours (light and dark) with contrast ratios, type scale, spacing, radius, icons, and every component with its states. Names should match what the code will use (`Button/Primary`, `StatusTag/ActNow`).
+2. **Round 2:** each screen at 390 px (phone) or 1440 px (console and portal), plus 768 px for resident Home and Report. Show each screen's offline and empty states next to it.
+3. **Round 3:** the **clickable prototype** (section 14), one link with the 8 flows, which the team walks through in one meeting.
+4. When the team agrees the designs, use Claude Design's **handoff to Claude Code**. Mubarak builds the frontend from that handoff, so keep the design system's colour and spacing values exact.
+5. A short note listing any references you used, and photo credits for any photos.
 
 Questions to Mubarak. Data and API questions go to Bernard; wording on privacy and governance to Germain.
 
@@ -615,14 +616,14 @@ Questions to Mubarak. Data and API questions go to Bernard; wording on privacy a
 
 ## 14. The prototype
 
-We want a clickable Figma prototype good enough to run the team meeting from, and to show the examiners if the live app has a problem. It joins the four apps into one story.
+We want a clickable prototype, built in Claude Design, good enough to run the team meeting from, and to show the examiners if the live app has a problem. It joins the four apps into one story.
 
 ### 14.1 Setup
-- One Figma page called **Prototype**. Phone frames at 390 × 844 inside an iPhone/Android device frame; console and portal at 1440 × 900.
-- One **start screen** per flow, named `▶ Flow 1 · Report a blocked drain` and so on, so anyone can open a flow from Figma's prototype menu.
-- Interactions: tap / click to move, "Navigate to" with Smart Animate for sheets and steps (300 ms, the easing curve from 5.6), "Back" on every back arrow, overlays for sheets and dialogs, scroll inside long screens.
-- Use **variables** for the few things that change during a flow (bin fill %, report status, offline on/off) so one screen can show several states instead of copying it ten times.
-- Show **one offline moment** in each phone flow (toggle a variable: banner appears, the action is queued, then it sends).
+- One prototype with a **start page** that lists the 8 flows, so anyone can open a flow with one click.
+- Phone screens at 390 × 844 in a simple phone outline; console and portal at 1440 × 900.
+- Everything that looks tappable works: buttons and rows move to the next screen, back arrows go back, sheets and dialogs slide over the screen (about 300 ms, the easing from 5.6), and long screens scroll.
+- Things that change during a flow really change: a bin's fill goes from amber to red, a report goes from Sent to Fixed, the offline banner appears.
+- Add a small **demo control** in a corner (for example, "Go offline") so we can show **one offline moment** in each phone flow: the banner appears, the action is queued, then it sends when you go back online.
 - Data in the prototype is the same everywhere: the same bins, the same corridor names, the same report number across apps.
 
 ### 14.2 Flows to prototype (in this order)
@@ -645,7 +646,7 @@ Flows 1 to 3 are the core of the demo. If time runs out, stop after flow 5.
 2. Flow 1 (3 min): what a resident does, what the AMA does.
 3. Flow 3 (2 min): automated suggestion, human decision, public record.
 4. Flow 4 (1 min): residents control the rules.
-5. Open questions (2 min): note each change agreed in the Figma file as a comment.
+5. Open questions (2 min): write down each change agreed, then ask Claude Design to make them in one pass.
 
 ---
 
@@ -708,3 +709,24 @@ Bernard's API covers waste, traffic, energy, subscriptions, telemetry ingest, th
 - Auth: phone + SMS code for residents, roles for console users (today the role comes from a header, which is fine for the demo only).
 
 The cloud side for all of these exists or is being built (S3 for photos and open data, Kinesis for readings, EMR for batch). Ask Mubarak for bucket paths or queues.
+
+---
+
+## 17. Prompts for Claude Design
+
+Start a new Claude Design project, attach this file (`SMARTCITY_DESIGN_SPEC.md`) and the screenshots in `docs/design/current/`, then paste the prompts one round at a time. Wait for Mubarak's review between rounds.
+
+**Round 1: design system**
+> Attached is the full design spec for SmartCity Accra, a city services platform for the Accra Metropolitan Assembly, and screenshots of the current screens. Build the design system only, no screens yet. Follow section 4 (direction) and section 5 (foundations) exactly: the colour values, type scale, spacing, radius, the status colours always paired with a shape and a word, and the freshness mark as the signature element. Then build every component in section 6 with its states (default, hover, pressed, focus, disabled, loading, error) and its light and dark versions. Show contrast ratios next to each colour pair. Light theme first. Follow the copy rules in section 7. Before you finish, check every item in the section 10 anti-slop checklist and fix anything that fails: no gradients, no glows, no emoji, no generic dashboard look.
+
+**Round 2: screens** (after Mubarak approves round 1)
+> Using the approved design system, build the Tier 1 screens from section 11, following each screen's spec in section 8: the data it shows, its states and the example copy. Use real Accra names, never IDs (section 7.2). Phone screens are 390 px wide; console and portal screens are 1440 px. Show each screen's offline and empty states next to it. Then build Tier 2 if there's time. Run the section 10 checklist on every screen before you finish.
+
+**Round 3: prototype** (after Mubarak approves round 2)
+> Join the approved screens into one clickable prototype following section 14. Make a start page listing the 8 flows in section 14.2. Every button, row and back arrow should work, and sheets should slide over the screen. Values should really change during a flow (bin fill, report status). Add a small "Go offline" demo control so each phone flow can show the offline banner and the queued action sending later. Keep the same bins, corridor names and report number across all apps. Flows 1 to 3 matter most.
+
+**Changes after a review**
+> Make these changes from the review, and keep everything else as it is: [paste Mubarak's notes]. Then re-run the section 10 checklist on the screens you changed.
+
+**After the team meeting**
+> Apply these agreed changes: [list]. Then prepare the handoff to Claude Code for the approved design system and screens.
