@@ -8,6 +8,8 @@ public interface IMapReduceArtifactService
 {
     Task<JsonElement> GetMapReduceOutputsAsync(CancellationToken ct);
     Task<JsonElement> GetAblationResultsAsync(CancellationToken ct);
+    Task<JsonElement> GetEstimationMetricsAsync(CancellationToken ct);
+    Task<JsonElement> GetMlForecastMetricsAsync(CancellationToken ct);
 }
 
 public sealed class MapReduceArtifactService(IHostEnvironment environment) : IMapReduceArtifactService
@@ -48,6 +50,23 @@ public sealed class MapReduceArtifactService(IHostEnvironment environment) : IMa
         }
         """).RootElement.Clone();
 
+    private static readonly JsonElement FallbackEstimation = JsonDocument.Parse("""
+        {
+          "energy_wls_loss_pct": 17.85,
+          "energy_flagged_zones": ["MAKOLA", "MADINA"],
+          "traffic_rmse_improvement_pct": 23.31
+        }
+        """).RootElement.Clone();
+
+    private static readonly JsonElement FallbackMlForecast = JsonDocument.Parse("""
+        {
+          "naive_mae": 2.821,
+          "ml_mae": 0.659,
+          "mae_improvement_pct": 76.64,
+          "beats_baseline": true
+        }
+        """).RootElement.Clone();
+
     public Task<JsonElement> GetMapReduceOutputsAsync(CancellationToken ct)
     {
         return LoadArtifactAsync("smartcity_mapreduce_outputs.json", FallbackMapReduce, ct);
@@ -56,6 +75,16 @@ public sealed class MapReduceArtifactService(IHostEnvironment environment) : IMa
     public Task<JsonElement> GetAblationResultsAsync(CancellationToken ct)
     {
         return LoadArtifactAsync("ablation_results.json", FallbackAblations, ct);
+    }
+
+    public Task<JsonElement> GetEstimationMetricsAsync(CancellationToken ct)
+    {
+        return LoadArtifactAsync("state_estimation_metrics.json", FallbackEstimation, ct);
+    }
+
+    public Task<JsonElement> GetMlForecastMetricsAsync(CancellationToken ct)
+    {
+        return LoadArtifactAsync("ml_forecast_metrics.json", FallbackMlForecast, ct);
     }
 
     private async Task<JsonElement> LoadArtifactAsync(string fileName, JsonElement fallback, CancellationToken ct)

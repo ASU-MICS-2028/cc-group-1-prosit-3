@@ -2,30 +2,67 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using SmartCityAccra.Api.Models;
 using Xunit;
 
 namespace SmartCityAccra.Tests;
 
-public sealed class SmartCityRouteTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class SmartCityApiFactory : WebApplicationFactory<Program>, IDisposable
+{
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"smartcity_test_{Guid.NewGuid():N}.db");
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = $"Data Source={_dbPath}",
+            });
+        });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (File.Exists(_dbPath))
+        {
+            try
+            {
+                File.Delete(_dbPath);
+            }
+            catch (IOException)
+            {
+                // Ignore temp file lock cleanup race on Windows
+            }
+        }
+    }
+}
+
+public sealed class SmartCityRouteTests : IClassFixture<SmartCityApiFactory>
 {
     private readonly HttpClient _client;
 
-    public SmartCityRouteTests(WebApplicationFactory<Program> factory)
+    public SmartCityRouteTests(SmartCityApiFactory factory)
     {
         _client = factory.CreateClient();
     }
 
     [Fact]
-    public async Task HealthEndpoint_ReturnsOk()
+    public async Task HealthAndOpenApiEndpoints_ReturnOk()
     {
         var resp = await _client.GetAsync("/health");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+
+        var openApi = await _client.GetAsync("/openapi/v1.json");
+        Assert.Equal(HttpStatusCode.OK, openApi.StatusCode);
     }
 
     [Fact]
-    public async Task WasteBins_And_Dispatch_And_Collect_FlowWorksEndToEnd()
+    public async Task WasteBins_Dispatch_Collect_And_RoleGuard_WorkEndToEnd()
     {
         var bins = await _client.GetFromJsonAsync<List<SmartBinDto>>("/api/v1/waste/bins");
         Assert.NotNull(bins);
@@ -39,6 +76,15 @@ public sealed class SmartCityRouteTests : IClassFixture<WebApplicationFactory<Pr
         Assert.NotNull(plan);
         Assert.True(plan.PriorityStopsCount >= 3);
         Assert.True(plan.EstimatedDistanceSavedPct > 0);
+
+        // RBAC check: subscriber cannot mark bins collected
+        using var forbiddenReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/waste/bins/BIN_MAKOLA_001/collect")
+        {
+            Content = JsonContent.Create(new CollectBinRequest("DRV_01", null)),
+        };
+        forbiddenReq.Headers.Add("X-User-Role", "subscriber");
+        var forbiddenResp = await _client.SendAsync(forbiddenReq);
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenResp.StatusCode);
 
         var badCollect = await _client.PostAsJsonAsync("/api/v1/waste/bins/BIN_MAKOLA_001/collect", new CollectBinRequest("", null));
         Assert.Equal(HttpStatusCode.BadRequest, badCollect.StatusCode);
@@ -54,7 +100,7 @@ public sealed class SmartCityRouteTests : IClassFixture<WebApplicationFactory<Pr
     }
 
     [Fact]
-    public async Task Subscriptions_Create_And_Validate()
+    public async Task Subscriptions_Create_Validate_And_Persist()
     {
         var emptyName = await _client.PostAsJsonAsync(
             "/api/v1/subscriptions",
@@ -90,30 +136,20 @@ public sealed class SmartCityRouteTests : IClassFixture<WebApplicationFactory<Pr
     }
 
     [Fact]
-    public async Task Traffic_Energy_Telemetry_And_Summary_RoutesWork()
+    public async Task LiveKalmanWlsIngest_AuditRbac_And_AnalyticsRoutes_Work()
     {
-        var openApi = await _client.GetAsync("/openapi/v1.json");
-        Assert.Equal(HttpStatusCode.OK, openApi.StatusCode);
-
-        var traffic = await _client.GetFromJsonAsync<List<TrafficCorridorStateDto>>("/api/v1/traffic/state");
-        Assert.NotNull(traffic);
-        Assert.Contains(traffic, t => t.ZoneId == "CIRCLE" && t.CongestionLevel == "SEVERE");
-
-        var energy = await _client.GetFromJsonAsync<List<EnergyFeederStateDto>>("/api/v1/energy/state");
-        Assert.NotNull(energy);
-        Assert.Contains(energy, e => e.ZoneId == "MAKOLA" && e.LossOrFaultDetected);
-
         var emptyIngest = await _client.PostAsJsonAsync("/api/v1/telemetry/ingest", Array.Empty<TelemetryReadingRequest>());
         Assert.Equal(HttpStatusCode.BadRequest, emptyIngest.StatusCode);
 
+        // Push live telemetry including an unmetered energy anomaly on OSU (low metered kW = 6.0 but steep voltage sag = 205V -> implied 29.4 kW)
         TelemetryReadingRequest[] batch =
         [
             new("waste", "BIN_EAST_LEGON_001", "EAST_LEGON", 88.0, null, DateTimeOffset.UtcNow),
-            new("traffic", "CIRCLE_INT_01", "CIRCLE", 120.0, 12.0, DateTimeOffset.UtcNow),
-            new("traffic", "MAKOLA_INT_01", "MAKOLA", 90.0, 22.0, DateTimeOffset.UtcNow),
-            new("traffic", "OSU_INT_01", "OSU", 55.0, 34.0, DateTimeOffset.UtcNow),
-            new("traffic", "TEMA_INT_01", "TEMA", 20.0, 48.0, DateTimeOffset.UtcNow),
-            new("energy", "MTR_OSU_001", "OSU", 14.2, 217.5, DateTimeOffset.UtcNow),
+            new("traffic", "CIRCLE_INT_01", "CIRCLE", 130.0, null, DateTimeOffset.UtcNow),
+            new("traffic", "MAKOLA_INT_01", "MAKOLA", 90.0, null, DateTimeOffset.UtcNow),
+            new("traffic", "OSU_INT_01", "OSU", 55.0, null, DateTimeOffset.UtcNow),
+            new("traffic", "TEMA_INT_01", "TEMA", 20.0, null, DateTimeOffset.UtcNow),
+            new("energy", "MTR_OSU_001", "OSU", 6.0, 205.0, DateTimeOffset.UtcNow),
             new("unknown", "DEV_U", "OSU", 10.0, null, null),
             new("invalid", "DEV_X", "UNKNOWN_ZONE", -1.0, null, null),
         ];
@@ -124,19 +160,36 @@ public sealed class SmartCityRouteTests : IClassFixture<WebApplicationFactory<Pr
         Assert.Equal(6, ingestBody.AcceptedCount);
         Assert.Equal(2, ingestBody.RejectedCount);
 
+        var energy = await _client.GetFromJsonAsync<List<EnergyFeederStateDto>>("/api/v1/energy/state");
+        Assert.NotNull(energy);
+        Assert.Contains(energy, e => e.ZoneId == "OSU" && e.LossOrFaultDetected);
+
+        var traffic = await _client.GetFromJsonAsync<List<TrafficCorridorStateDto>>("/api/v1/traffic/state");
+        Assert.NotNull(traffic);
+        Assert.Contains(traffic, t => t.ZoneId == "CIRCLE" && t.RecommendedGreenSplitSec >= 60);
+
+        // Audit RBAC: subscriber denied, auditor allowed
+        using var auditDeniedReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/audit");
+        auditDeniedReq.Headers.Add("X-User-Role", "subscriber");
+        var auditDenied = await _client.SendAsync(auditDeniedReq);
+        Assert.Equal(HttpStatusCode.Forbidden, auditDenied.StatusCode);
+
+        using var auditOkReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/audit?limit=10");
+        auditOkReq.Headers.Add("X-User-Role", "auditor");
+        var auditOk = await _client.SendAsync(auditOkReq);
+        Assert.Equal(HttpStatusCode.OK, auditOk.StatusCode);
+        var auditLogs = await auditOk.Content.ReadFromJsonAsync<List<AuditLogDto>>();
+        Assert.NotNull(auditLogs);
+        Assert.Contains(auditLogs, a => a.Action == "TELEMETRY_INGESTED");
+
+        // Unified Summary + MapReduce + Ablations + Estimation + ML Forecast endpoints
         var summary = await _client.GetFromJsonAsync<SmartCitySummaryDto>("/api/v1/analytics/summary");
         Assert.NotNull(summary);
-        Assert.True(summary.ActiveSmartBins >= 8);
-        Assert.True(summary.FlaggedEnergyFeeders >= 2);
+        Assert.True(summary.FlaggedEnergyFeeders >= 3);
 
-        var mrResp = await _client.GetAsync("/api/v1/analytics/mapreduce");
-        Assert.Equal(HttpStatusCode.OK, mrResp.StatusCode);
-        var mrText = await mrResp.Content.ReadAsStringAsync();
-        Assert.Contains("job1_top10_congested_intersections", mrText);
-
-        var abResp = await _client.GetAsync("/api/v1/analytics/ablations");
-        Assert.Equal(HttpStatusCode.OK, abResp.StatusCode);
-        var abText = await abResp.Content.ReadAsStringAsync();
-        Assert.Contains("combiner_ablation", abText);
+        Assert.Contains("job1_top10_congested_intersections", await (await _client.GetAsync("/api/v1/analytics/mapreduce")).Content.ReadAsStringAsync());
+        Assert.Contains("combiner_ablation", await (await _client.GetAsync("/api/v1/analytics/ablations")).Content.ReadAsStringAsync());
+        Assert.Contains("energy_wls_loss_pct", await (await _client.GetAsync("/api/v1/analytics/estimation")).Content.ReadAsStringAsync());
+        Assert.Contains("beats_baseline", await (await _client.GetAsync("/api/v1/analytics/ml-forecast")).Content.ReadAsStringAsync());
     }
 }

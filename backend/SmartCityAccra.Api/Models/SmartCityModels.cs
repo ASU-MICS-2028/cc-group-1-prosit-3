@@ -97,3 +97,14 @@ public sealed record SmartCitySummaryDto(
     string MostCongestedZone,
     double AvgCorridorSpeedKmh,
     double EstimatedGridLossPct);
+
+public sealed record AuditLogDto(
+    long Id,
+    DateTimeOffset TimestampUtc,
+    string ActorId,
+    string ActorRole,
+    string Action,
+    string TargetId,
+    string Details);
+
+public sealed record ActorContext(string ActorId, string ActorRole);

@@ -1,0 +1,23 @@
+# One environment (run as project sc-production or sc-staging by deploy.sh).
+services:
+  api:
+    image: ${REGISTRY}/smartcity-accra/backend:${TAG}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: ${DB_CONNECTION}
+    volumes:
+      - ${DATA_DIR}:/app/data:ro # EMR MapReduce results synced from S3 output/api/
+    restart: unless-stopped
+
+  web:
+    image: ${REGISTRY}/smartcity-accra/frontend:${TAG}
+    restart: unless-stopped
+
+  proxy:
+    image: nginx:1.27-alpine
+    ports:
+      - "${HOST_PORT}:80"
+    volumes:
+      - /opt/smartcity/proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [api, web]
+    restart: unless-stopped

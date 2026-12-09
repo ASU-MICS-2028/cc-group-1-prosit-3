@@ -1,8 +1,12 @@
-# Deploy: build images, push to AWS ECR, and optionally submit AWS EMR MapReduce steps.
+# Deploy: build arm64 images, push to ECR, release on the app server through SSM, smoke-test.
 #
-#   push to development -> staging
-#   push to main        -> production (requires environment approval)
-#   workflow_dispatch   -> manual release or EMR batch run
+#   push to development -> staging     (https://<staging id>.cloudfront.net, port 8081 on the server)
+#   push to main        -> production  (needs approval in the "production" environment)
+#   workflow_dispatch   -> either, by hand
+#
+# AWS access is OIDC only (role in deploy/terraform/github.tf); no AWS keys are stored in GitHub.
+# Repository variables: AWS_DEPLOY_ROLE_ARN, APP_INSTANCE_ID, DATALAKE_BUCKET.
+# Environment variables: APP_URL, CLOUDFRONT_ID.
 
 name: Deploy
 
@@ -17,10 +21,6 @@ on:
         type: choice
         options: [staging, production]
         default: staging
-      run_emr_batch:
-        description: "Trigger AWS EMR MapReduce pipeline after deploy?"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -28,11 +28,12 @@ permissions:
 
 env:
   AWS_REGION: af-south-1
+  TARGET: ${{ github.event.inputs.environment || (github.ref_name == 'main' && 'production' || 'staging') }}
 
 jobs:
   release:
     name: Release to ${{ github.event.inputs.environment || (github.ref_name == 'main' && 'production' || 'staging') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm # the server is Graviton (arm64): native builds, no emulation
     environment:
       name: ${{ github.event.inputs.environment || (github.ref_name == 'main' && 'production' || 'staging') }}
       url: ${{ vars.APP_URL }}
@@ -42,46 +43,82 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check AWS OIDC configuration
-        id: aws-check
-        run: |
-          if [ -z "${{ vars.AWS_DEPLOY_ROLE_ARN }}" ]; then
-            echo "AWS_DEPLOY_ROLE_ARN not configured yet; skipping cloud push."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Configure AWS credentials (OIDC)
-        if: steps.aws-check.outputs.configured == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Log in to Amazon ECR
-        if: steps.aws-check.outputs.configured == 'true'
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push backend image
-        if: steps.aws-check.outputs.configured == 'true' && hashFiles('backend/Dockerfile') != ''
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push the API
         uses: docker/build-push-action@v6
         with:
           context: backend
+          platforms: linux/arm64
           push: true
           tags: ${{ steps.ecr.outputs.registry }}/smartcity-accra/backend:${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
 
-      - name: Build and push frontend image
-        if: steps.aws-check.outputs.configured == 'true' && hashFiles('frontend/Dockerfile') != ''
+      - name: Build and push the PWA
         uses: docker/build-push-action@v6
         with:
           context: frontend
+          platforms: linux/arm64
           push: true
           tags: ${{ steps.ecr.outputs.registry }}/smartcity-accra/frontend:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
 
-      - name: Sync MapReduce scripts to S3
-        if: steps.aws-check.outputs.configured == 'true' && vars.EMR_S3_BUCKET != ''
+      - name: Sync MapReduce scripts to the data lake
+        run: aws s3 sync analytics/mapreduce "s3://${{ vars.DATALAKE_BUCKET }}/scripts/mapreduce" --delete --exclude "__pycache__/*"
+
+      - name: Seed analytics results the API serves (only where EMR hasn't written yet)
         run: |
-          aws s3 sync analytics/mapreduce "s3://${{ vars.EMR_S3_BUCKET }}/scripts/mapreduce" --delete
-          aws s3 sync analytics/emr "s3://${{ vars.EMR_S3_BUCKET }}/scripts/emr" --delete
+          for f in docs/figures/*.json; do
+            key="output/api/$(basename "$f")"
+            aws s3api head-object --bucket "${{ vars.DATALAKE_BUCKET }}" --key "$key" >/dev/null 2>&1 \
+              || aws s3 cp "$f" "s3://${{ vars.DATALAKE_BUCKET }}/$key" --only-show-errors
+          done
+
+      - name: Ship the server files (proxy, compose, deploy script)
+        run: aws s3 sync deploy/server "s3://${{ vars.DATALAKE_BUCKET }}/scripts/server" --delete --exclude "*.tftpl" --only-show-errors
+
+      - name: Release on the app server (SSM Run Command)
+        run: |
+          id=$(aws ssm send-command \
+            --instance-ids "${{ vars.APP_INSTANCE_ID }}" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy $TARGET ${GITHUB_SHA::7}" \
+            --parameters "commands=[\"aws s3 cp s3://${{ vars.DATALAKE_BUCKET }}/scripts/server/ /opt/smartcity/ --recursive --exclude '*' --include proxy.conf --include compose.yml --include deploy.sh --region $AWS_REGION --only-show-errors && chmod +x /opt/smartcity/deploy.sh && /opt/smartcity/deploy.sh $TARGET $GITHUB_SHA\"]" \
+            --timeout-seconds 600 \
+            --query Command.CommandId --output text)
+          echo "SSM command $id"
+          for _ in $(seq 1 90); do
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "${{ vars.APP_INSTANCE_ID }}" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Success|Failed|Cancelled|TimedOut) break;; esac
+            sleep 5
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "${{ vars.APP_INSTANCE_ID }}" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text
+          [ "$status" = "Success" ] || { echo "::error::deploy finished with status $status"; exit 1; }
+
+      - name: Refresh CloudFront
+        if: vars.CLOUDFRONT_ID != ''
+        run: aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_ID }}" --paths "/" "/index.html" >/dev/null
+
+      - name: Smoke test through CloudFront
+        run: |
+          for _ in $(seq 1 10); do
+            curl -fsS "${{ vars.APP_URL }}/health" && break
+            sleep 6
+          done
+          curl -fsS "${{ vars.APP_URL }}/health"
+          curl -fsS -o /dev/null -w "bins endpoint: %{http_code}\n" "${{ vars.APP_URL }}/api/v1/waste/bins"
+          curl -fsS -o /dev/null -w "frontend: %{http_code}\n" "${{ vars.APP_URL }}/"

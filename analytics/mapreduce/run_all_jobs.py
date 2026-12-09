@@ -25,6 +25,11 @@ from mapreduce.waste_traffic_join import map_tagged_lines, reduce_joined
 
 
 def run_all_mapreduce_jobs(data_dir: Path, out_file: Path) -> dict[str, object]:
+    if not (data_dir / "traffic_readings.csv").exists():
+        from generator.generate_accra_data import generate_all
+
+        print(f"[info] Dataset not found in '{data_dir}' — generating deterministic Accra sample (seed=42)...")
+        generate_all(data_dir, scale="sample", seed=42)
     t0 = time.perf_counter()
 
     # Job 1: Traffic Hotspots (with In-Mapper Combining) + Top-10 Most Congested Intersections

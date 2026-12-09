@@ -1,0 +1,35 @@
+{
+  "run": "20261209T212609Z",
+  "clusterId": "j-02484431LMMU84R8PV4Y",
+  "release": "emr-7.14.0",
+  "cluster": "1 primary + 2 core m6g.xlarge",
+  "input": "3.5M rows (traffic 2M, waste 750k, energy 750k)",
+  "outputPrefix": "s3://smartcity-accra-datalake-659500703236/output/emr/20261209T212609Z",
+  "steps": [
+    {
+      "step": "job1-traffic-hotspots",
+      "state": "COMPLETED",
+      "seconds": 40.5
+    },
+    {
+      "step": "job1-ablation-no-combiner",
+      "state": "COMPLETED",
+      "seconds": 38.1
+    },
+    {
+      "step": "job2-energy-variance",
+      "state": "COMPLETED",
+      "seconds": 34.1
+    },
+    {
+      "step": "job3-waste-readiness",
+      "state": "COMPLETED",
+      "seconds": 34.1
+    },
+    {
+      "step": "job4-waste-traffic-join",
+      "state": "COMPLETED",
+      "seconds": 38.1
+    }
+  ]
+}
