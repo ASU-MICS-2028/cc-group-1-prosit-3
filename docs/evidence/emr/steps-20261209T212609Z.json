@@ -1,0 +1,175 @@
+{
+    "Steps": [
+        {
+            "Id": "s-01793773183LI5D543XU",
+            "Name": "job4-waste-traffic-join",
+            "Config": {
+                "Jar": "command-runner.jar",
+                "Properties": {},
+                "Args": [
+                    "hadoop-streaming",
+                    "-D",
+                    "mapreduce.job.name=job4-waste-traffic-join",
+                    "-files",
+                    "s3://smartcity-accra-datalake-659500703236/scripts/mapreduce/waste_traffic_join.py",
+                    "-mapper",
+                    "python3 waste_traffic_join.py --mode map",
+                    "-reducer",
+                    "python3 waste_traffic_join.py --mode reduce",
+                    "-input",
+                    "s3://smartcity-accra-datalake-659500703236/raw/batch/large/traffic_readings.csv",
+                    "-input",
+                    "s3://smartcity-accra-datalake-659500703236/raw/batch/large/waste_bin_readings.csv",
+                    "-output",
+                    "s3://smartcity-accra-datalake-659500703236/output/emr/20261209T212609Z/job4-waste-traffic-join"
+                ]
+            },
+            "ActionOnFailure": "CONTINUE",
+            "Status": {
+                "State": "COMPLETED",
+                "FailureDetails": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-12-09T21:26:13.285000+00:00",
+                    "StartDateTime": "2026-12-09T21:33:31.261000+00:00",
+                    "EndDateTime": "2026-12-09T21:34:09.363000+00:00"
+                }
+            }
+        },
+        {
+            "Id": "s-01793781Q1GS8MRTPH6X",
+            "Name": "job3-waste-readiness",
+            "Config": {
+                "Jar": "command-runner.jar",
+                "Properties": {},
+                "Args": [
+                    "hadoop-streaming",
+                    "-D",
+                    "mapreduce.job.name=job3-waste-readiness",
+                    "-files",
+                    "s3://smartcity-accra-datalake-659500703236/scripts/mapreduce/waste_readiness.py",
+                    "-mapper",
+                    "python3 waste_readiness.py --mode map",
+                    "-reducer",
+                    "python3 waste_readiness.py --mode reduce",
+                    "-input",
+                    "s3://smartcity-accra-datalake-659500703236/raw/batch/large/waste_bin_readings.csv",
+                    "-output",
+                    "s3://smartcity-accra-datalake-659500703236/output/emr/20261209T212609Z/job3-waste-readiness"
+                ]
+            },
+            "ActionOnFailure": "CONTINUE",
+            "Status": {
+                "State": "COMPLETED",
+                "FailureDetails": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-12-09T21:26:13.285000+00:00",
+                    "StartDateTime": "2026-12-09T21:32:56.624000+00:00",
+                    "EndDateTime": "2026-12-09T21:33:30.751000+00:00"
+                }
+            }
+        },
+        {
+            "Id": "s-01793792PNDEK4DY6SOX",
+            "Name": "job2-energy-variance",
+            "Config": {
+                "Jar": "command-runner.jar",
+                "Properties": {},
+                "Args": [
+                    "hadoop-streaming",
+                    "-D",
+                    "mapreduce.job.name=job2-energy-variance",
+                    "-files",
+                    "s3://smartcity-accra-datalake-659500703236/scripts/mapreduce/energy_patterns.py",
+                    "-mapper",
+                    "python3 energy_patterns.py --mode in_map",
+                    "-combiner",
+                    "python3 energy_patterns.py --mode combine",
+                    "-reducer",
+                    "python3 energy_patterns.py --mode reduce",
+                    "-input",
+                    "s3://smartcity-accra-datalake-659500703236/raw/batch/large/energy_readings.csv",
+                    "-output",
+                    "s3://smartcity-accra-datalake-659500703236/output/emr/20261209T212609Z/job2-energy-variance"
+                ]
+            },
+            "ActionOnFailure": "CONTINUE",
+            "Status": {
+                "State": "COMPLETED",
+                "FailureDetails": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-12-09T21:26:13.285000+00:00",
+                    "StartDateTime": "2026-12-09T21:32:22.010000+00:00",
+                    "EndDateTime": "2026-12-09T21:32:56.115000+00:00"
+                }
+            }
+        },
+        {
+            "Id": "s-01793403QS63BUD2WFOL",
+            "Name": "job1-ablation-no-combiner",
+            "Config": {
+                "Jar": "command-runner.jar",
+                "Properties": {},
+                "Args": [
+                    "hadoop-streaming",
+                    "-D",
+                    "mapreduce.job.name=job1-ablation-no-combiner",
+                    "-files",
+                    "s3://smartcity-accra-datalake-659500703236/scripts/mapreduce/traffic_hotspots.py",
+                    "-mapper",
+                    "python3 traffic_hotspots.py --mode map",
+                    "-reducer",
+                    "python3 traffic_hotspots.py --mode reduce",
+                    "-input",
+                    "s3://smartcity-accra-datalake-659500703236/raw/batch/large/traffic_readings.csv",
+                    "-output",
+                    "s3://smartcity-accra-datalake-659500703236/output/emr/20261209T212609Z/job1-ablation-no-combiner"
+                ]
+            },
+            "ActionOnFailure": "CONTINUE",
+            "Status": {
+                "State": "COMPLETED",
+                "FailureDetails": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-12-09T21:26:13.285000+00:00",
+                    "StartDateTime": "2026-12-09T21:31:43.365000+00:00",
+                    "EndDateTime": "2026-12-09T21:32:21.500000+00:00"
+                }
+            }
+        },
+        {
+            "Id": "s-01793412APN5SJCWNIQU",
+            "Name": "job1-traffic-hotspots",
+            "Config": {
+                "Jar": "command-runner.jar",
+                "Properties": {},
+                "Args": [
+                    "hadoop-streaming",
+                    "-D",
+                    "mapreduce.job.name=job1-traffic-hotspots",
+                    "-files",
+                    "s3://smartcity-accra-datalake-659500703236/scripts/mapreduce/traffic_hotspots.py",
+                    "-mapper",
+                    "python3 traffic_hotspots.py --mode in_map",
+                    "-combiner",
+                    "python3 traffic_hotspots.py --mode combine",
+                    "-reducer",
+                    "python3 traffic_hotspots.py --mode reduce",
+                    "-input",
+                    "s3://smartcity-accra-datalake-659500703236/raw/batch/large/traffic_readings.csv",
+                    "-output",
+                    "s3://smartcity-accra-datalake-659500703236/output/emr/20261209T212609Z/job1-traffic-hotspots"
+                ]
+            },
+            "ActionOnFailure": "CONTINUE",
+            "Status": {
+                "State": "COMPLETED",
+                "FailureDetails": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-12-09T21:26:13.285000+00:00",
+                    "StartDateTime": "2026-12-09T21:31:02.384000+00:00",
+                    "EndDateTime": "2026-12-09T21:31:42.856000+00:00"
+                }
+            }
+        }
+    ]
+}

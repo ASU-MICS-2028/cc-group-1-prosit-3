@@ -1,0 +1,2 @@
+# False positive: an EC2 security group ID next to the key "ServiceAccessSecurityGroup" in an EMR cluster dump (file removed in the next commit).
+2ed7dcb8ce775f79343e0ff0b8258e645d2b614a:docs/evidence/emr/cluster-20261209T212609Z.json:generic-api-key:27
