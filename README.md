@@ -97,10 +97,10 @@ Updated on **09 Dec 2026** by `scripts/update_readme.py` (the *README status* Ac
 
 | Part | Focus | Closed | Open issues |
 | --- | :---: | :---: | --- |
-| **A · Synthetic Data & Realism Validation** | IoT & Data Quality | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#1](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/1) [#2](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/2) |
-| **B · AWS EMR MapReduce & Ablations** | Core Graded (40%) | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#3](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/3) [#4](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/4) [#5](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/5) |
-| **C · State Estimation (Energy, Traffic, Waste)** | AI/ML Optimization | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#6](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/6) [#7](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/7) |
-| **D · C# .NET 10 Backend API & Route Tests** | System Integration | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#8](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/8) [#9](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/9) |
+| **A · Synthetic Data & Realism Validation** | IoT & Data Quality | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#1](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/1) ⏳ [#2](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/2) ⏳ |
+| **B · AWS EMR MapReduce & Ablations** | Core Graded (40%) | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#3](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/3) ⏳ [#4](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/4) ⏳ [#5](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/5) ⏳ |
+| **C · State Estimation (Energy, Traffic, Waste)** | AI/ML Optimization | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#6](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/6) ⏳ [#7](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/7) ⏳ |
+| **D · C# .NET 10 Backend API & Route Tests** | System Integration | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#8](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/8) ⏳ [#9](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/9) ⏳ |
 | **E · React PWA (Driver, Subscriber, AMA)** | User Experience | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#10](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/10) [#11](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/11) |
 | **F · AWS Cloud, EMR Execution & CI/CD** | Cloud Engineering | ![0/1](https://img.shields.io/badge/0%2F1-closed-9aa0a6?style=flat-square) | [#12](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/12) |
 | **G · QA, Unit, Integration, E2E & Regression Testing** | Quality & Sign-Off | ![0/4](https://img.shields.io/badge/0%2F4-closed-9aa0a6?style=flat-square) | [#16](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/16) [#17](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/17) [#18](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/18) [#19](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/19) |
@@ -213,7 +213,7 @@ Frontend PWA, UI & AWS/DevOps · [`Xenongt1`](https://github.com/Xenongt1) · **
 Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarfo`](https://github.com/adjeibernardmarfo) · **9 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Aadjeibernardmarfo)
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#1 · Synthetic Accra IoT Generator (Traffic, Waste Bins, Smart Meters)</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#1 · Synthetic Accra IoT Generator (Traffic, Waste Bins, Smart Meters)</b></summary>
 
 | | |
 | --- | --- |
@@ -235,7 +235,7 @@ Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarf
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#2 · Synthetic Data Realism Validation & Statistical Plots</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#2 · Synthetic Data Realism Validation & Statistical Plots</b></summary>
 
 | | |
 | --- | --- |
@@ -257,7 +257,7 @@ Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarf
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#3 · MapReduce Jobs 1–3: Traffic Hotspots, Energy Variance & Waste Readiness</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#3 · MapReduce Jobs 1–3: Traffic Hotspots, Energy Variance & Waste Readiness</b></summary>
 
 | | |
 | --- | --- |
@@ -279,7 +279,7 @@ Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarf
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#4 · MapReduce Job 4 (Original Cross-Domain): Traffic-Aware Waste Dispatch Join</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#4 · MapReduce Job 4 (Original Cross-Domain): Traffic-Aware Waste Dispatch Join</b></summary>
 
 | | |
 | --- | --- |
@@ -301,7 +301,7 @@ Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarf
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#5 · MapReduce Ablation & Benchmark Suite (Scale, Combiner, Key Skew)</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#5 · MapReduce Ablation & Benchmark Suite (Scale, Combiner, Key Skew)</b></summary>
 
 | | |
 | --- | --- |
@@ -323,7 +323,7 @@ Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarf
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#6 · Energy Grid State Estimation (WLS + Bad-Data / Loss Detection)</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#6 · Energy Grid State Estimation (WLS + Bad-Data / Loss Detection)</b></summary>
 
 | | |
 | --- | --- |
@@ -345,7 +345,7 @@ Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarf
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#7 · Traffic & Waste Kalman State Estimators + Adaptive Signal / Route Efficiency</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#7 · Traffic & Waste Kalman State Estimators + Adaptive Signal / Route Efficiency</b></summary>
 
 | | |
 | --- | --- |
@@ -367,7 +367,7 @@ Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarf
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#8 · C# .NET 10 API: Smart Bins, Waste Driver Dispatch & 24/7 Subscriptions</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#8 · C# .NET 10 API: Smart Bins, Waste Driver Dispatch & 24/7 Subscriptions</b></summary>
 
 | | |
 | --- | --- |
@@ -389,7 +389,7 @@ Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarf
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#9 · C# .NET 10 API: Traffic State, Energy Grid State & MapReduce Analytics Endpoints</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#9 · C# .NET 10 API: Traffic State, Energy Grid State & MapReduce Analytics Endpoints</b></summary>
 
 | | |
 | --- | --- |
