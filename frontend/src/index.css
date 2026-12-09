@@ -2,18 +2,96 @@
 @import 'leaflet/dist/leaflet.css';
 
 @layer base {
+  html,
   body {
+    background-color: #050911;
+    color: #e2e8f0;
     font-family:
       'Plus Jakarta Sans',
       -apple-system,
       BlinkMacSystemFont,
       'Segoe UI',
       sans-serif;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.012em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   code,
   .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
   }
+}
+
+/* Ultramodern subtle dot-grid architectural surface */
+.bg-obsidian-grid {
+  background-color: #050911;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(16, 185, 129, 0.11), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 95% 10%, rgba(56, 189, 248, 0.08), transparent 60%),
+    radial-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    24px 24px;
+}
+
+/* Sleek glass surface card */
+.glass-panel {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(10, 16, 30, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
+    0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(14px);
+}
+
+/* Dark cartography styling for free OpenStreetMap tiles (Uber Night / Mapbox Dark feel) */
+.dark-accra-map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(192deg) brightness(86%) contrast(94%) saturate(70%);
+}
+.dark-accra-map .leaflet-container {
+  background: #070d18;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.dark-accra-map .leaflet-control-attribution {
+  background: rgba(5, 9, 17, 0.78) !important;
+  color: #64748b !important;
+  font-size: 10px !important;
+}
+.dark-accra-map .leaflet-control-attribution a {
+  color: #94a3b8 !important;
+}
+.dark-accra-map .leaflet-control-zoom a {
+  background: rgba(15, 23, 42, 0.92) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.dark-accra-map .leaflet-popup-content-wrapper,
+.dark-accra-map .leaflet-popup-tip {
+  background: #0c1526 !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Custom ultra-thin translucent scrollbars (eliminates chunky white Windows scrollbars) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
 }

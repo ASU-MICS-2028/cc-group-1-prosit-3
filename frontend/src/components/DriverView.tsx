@@ -12,22 +12,22 @@ interface DriverViewProps {
 
 function getFillBadgeClass(fillPct: number): string {
   if (fillPct >= 80) {
-    return 'bg-red-50 text-red-700 border-red-200';
+    return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
   }
   if (fillPct >= 50) {
-    return 'bg-amber-50 text-amber-700 border-amber-200';
+    return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
   }
-  return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
 }
 
 function getFillBarColor(fillPct: number): string {
   if (fillPct >= 80) {
-    return 'bg-red-600';
+    return 'bg-gradient-to-r from-rose-600 to-rose-400';
   }
   if (fillPct >= 50) {
-    return 'bg-amber-500';
+    return 'bg-gradient-to-r from-amber-600 to-amber-400';
   }
-  return 'bg-emerald-600';
+  return 'bg-gradient-to-r from-emerald-600 to-emerald-400';
 }
 
 function getFillStatusLabel(fillPct: number): string {
@@ -50,135 +50,143 @@ export function DriverView({ bins, dispatchPlan, collectingBinId, onCollectBin }
 
   return (
     <section className="space-y-6" aria-label="Waste Driver Dispatch">
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          <p className="text-[11px] font-semibold tracking-widest uppercase text-emerald-400">
+            Autonomous Collection Routing
+          </p>
+          <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-white">
             Waste Driver Dispatch · Uber for Waste
           </h2>
-          <p className="text-sm text-slate-500">
-            Smart ultrasonic bin telemetry fused with live Accra Kalman corridor speeds
-          </p>
         </div>
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-          <Sparkles className="h-3.5 w-3.5" />
+        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-300">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
           Traffic-Aware Routing Active
         </span>
       </div>
 
       {/* KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider uppercase text-slate-500">
+            <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
               Priority Pickups
             </span>
-            <span className="rounded-lg bg-red-50 p-2 text-red-600">
+            <span className="rounded-lg bg-rose-500/15 p-2 text-rose-400 ring-1 ring-rose-500/25">
               <Truck className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold text-slate-900">{stops.length}</p>
-          <p className="mt-1 text-xs text-slate-500">Bins &ge;75% full or &le;4h to overflow</p>
+          <p className="mt-3 font-mono text-3xl font-bold text-white">{stops.length}</p>
+          <p className="mt-1 text-xs text-slate-400">Bins &ge;75% full or &le;4h to overflow</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider uppercase text-slate-500">
+            <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
               Distance Saved
             </span>
-            <span className="rounded-lg bg-emerald-50 p-2 text-emerald-700">
+            <span className="rounded-lg bg-emerald-500/15 p-2 text-emerald-400 ring-1 ring-emerald-500/25">
               <Navigation className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold text-emerald-700">{distanceSaved}%</p>
-          <p className="mt-1 text-xs text-slate-500">vs. fixed daily collection routes</p>
+          <p className="mt-3 font-mono text-3xl font-bold text-emerald-400">{distanceSaved}%</p>
+          <p className="mt-1 text-xs text-slate-400">vs. fixed daily collection routes</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider uppercase text-slate-500">
+            <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
               Monitored Bins
             </span>
-            <span className="rounded-lg bg-amber-50 p-2 text-amber-600">
+            <span className="rounded-lg bg-sky-500/15 p-2 text-sky-400 ring-1 ring-sky-500/25">
               <MapPin className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold text-slate-900">{bins.length}</p>
-          <p className="mt-1 text-xs text-slate-500">Live ultrasonic + GPS sensors</p>
+          <p className="mt-3 font-mono text-3xl font-bold text-white">{bins.length}</p>
+          <p className="mt-1 text-xs text-slate-400">Live ultrasonic + GPS telemetry</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider uppercase text-slate-500">
+            <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
               EMR Shuffle Saved
             </span>
-            <span className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
+            <span className="rounded-lg bg-violet-500/15 p-2 text-violet-400 ring-1 ring-violet-500/25">
               <Sparkles className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold text-indigo-700">-97.2%</p>
-          <p className="mt-1 text-xs text-slate-500">In-Mapper Combining on 150k+ rows</p>
+          <p className="mt-3 font-mono text-3xl font-bold text-violet-300">-97.2%</p>
+          <p className="mt-1 text-xs text-slate-400">In-Mapper Combining on 150k+ rows</p>
         </div>
       </div>
 
       {/* Main 2-column Map + Dispatch Queue */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <AccraBinMap bins={bins} priorityStops={stops} />
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-slate-900">Priority Dispatch Queue</h3>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+        <div className="glass-panel flex flex-col rounded-2xl p-5 lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-white/[0.07] pb-3.5">
+            <div>
+              <h3 className="text-sm font-semibold text-white">Priority Dispatch Queue</h3>
+              <p className="text-xs text-slate-400">
+                Ranked by fill urgency (75%) + Kalman speed (25%)
+              </p>
+            </div>
+            <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-200">
               {stops.length} stops
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Ranked by fill urgency (75%) + live corridor speed (25%).
-          </p>
 
           {stops.length === 0 ? (
-            <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+            <div className="mt-4 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm text-emerald-300">
               All monitored subscriber bins are below dispatch threshold.
             </div>
           ) : (
-            <div className="mt-4 max-h-[375px] space-y-3 overflow-y-auto pr-1">
+            <div className="mt-4 max-h-[390px] space-y-2.5 overflow-y-auto pr-1">
               {stops.map((stop) => {
                 const isBusy = collectingBinId === stop.binId;
                 return (
                   <div
                     key={stop.binId}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-emerald-300 hover:bg-white"
+                    className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-3.5 transition hover:border-emerald-500/35 hover:bg-white/[0.045]"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">
-                            {stop.priorityRank}
-                          </span>
-                          <span className="text-sm font-semibold text-slate-900">{stop.binId}</span>
-                          <span
-                            className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getFillBadgeClass(stop.fillPct)}`}
-                          >
-                            {stop.fillPct}% · {getFillStatusLabel(stop.fillPct)}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-500">
-                          {stop.zoneId} · Corridor: <b>{stop.corridorSpeedKmh} km/h</b>
-                        </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/10 font-mono text-[11px] font-bold text-white">
+                          {stop.priorityRank}
+                        </span>
+                        <span className="truncate font-mono text-xs font-semibold text-white">
+                          {stop.binId}
+                        </span>
                       </div>
 
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => onCollectBin(stop.binId)}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/35 transition hover:bg-emerald-500 hover:text-slate-950 disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>{isBusy ? 'Updating...' : 'Mark Collected'}</span>
                       </button>
                     </div>
-                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+
+                    <div className="mt-2 flex items-center justify-between text-xs">
+                      <span className="text-slate-400">
+                        {stop.zoneId} ·{' '}
+                        <span className="font-mono text-slate-200">{stop.corridorSpeedKmh}</span>{' '}
+                        km/h
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${getFillBadgeClass(stop.fillPct)}`}
+                      >
+                        {stop.fillPct}% · {getFillStatusLabel(stop.fillPct)}
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
                       <div
                         className={`h-full rounded-full ${getFillBarColor(stop.fillPct)}`}
                         style={{ width: `${Math.min(100, stop.fillPct)}%` }}
@@ -193,9 +201,9 @@ export function DriverView({ bins, dispatchPlan, collectingBinId, onCollectBin }
       </div>
 
       {/* Filterable Smart Bins Grid */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <h3 className="text-base font-semibold text-slate-900">All Live Accra Smart Bins</h3>
+      <div className="glass-panel rounded-2xl p-5">
+        <div className="flex flex-col justify-between gap-3 border-b border-white/[0.07] pb-4 sm:flex-row sm:items-center">
+          <h3 className="text-sm font-semibold text-white">All Live Accra Smart Bins</h3>
           <div className="flex flex-wrap gap-1.5">
             {zones.map((z) => {
               const active = selectedZone === z;
@@ -204,10 +212,10 @@ export function DriverView({ bins, dispatchPlan, collectingBinId, onCollectBin }
                   key={z}
                   type="button"
                   onClick={() => setSelectedZone(z)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium transition ${
                     active
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-emerald-500 text-slate-950 font-semibold'
+                      : 'bg-white/[0.05] text-slate-400 hover:bg-white/[0.1] hover:text-white'
                   }`}
                 >
                   {z}
@@ -221,28 +229,30 @@ export function DriverView({ bins, dispatchPlan, collectingBinId, onCollectBin }
           {visibleBins.map((bin) => (
             <div
               key={bin.binId}
-              className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 transition hover:bg-white hover:shadow-xs"
+              className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-4 transition hover:border-white/15 hover:bg-white/[0.045]"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900">{bin.binId}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-mono text-xs font-semibold text-white">
+                  {bin.binId}
+                </span>
                 <span
-                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getFillBadgeClass(bin.fillPct)}`}
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${getFillBadgeClass(bin.fillPct)}`}
                 >
                   {bin.fillPct}%
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-[11px] text-slate-400">
                 {bin.zoneId} · {bin.subscriberTier}
               </p>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
                 <div
                   className={`h-full rounded-full ${getFillBarColor(bin.fillPct)}`}
                   style={{ width: `${Math.min(100, bin.fillPct)}%` }}
                 />
               </div>
-              <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+              <div className="mt-2.5 flex items-center justify-between font-mono text-[11px] text-slate-400">
                 <span>ETA 85%: {bin.hoursToFull}h</span>
-                <span>Battery: {bin.batteryPct}%</span>
+                <span>BAT {bin.batteryPct}%</span>
               </div>
             </div>
           ))}

@@ -9,12 +9,12 @@ interface AccraBinMapProps {
 
 function getMarkerColor(fillPct: number): string {
   if (fillPct >= 80) {
-    return '#dc2626';
+    return '#f43f5e';
   }
   if (fillPct >= 50) {
-    return '#d97706';
+    return '#f59e0b';
   }
-  return '#059669';
+  return '#10b981';
 }
 
 export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
@@ -24,7 +24,6 @@ export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
 
   useEffect(() => {
     const el = containerRef.current;
-    // Skip Leaflet canvas/DOM setup in jsdom unit tests
     if (!el || typeof window === 'undefined' || navigator.userAgent.includes('jsdom')) {
       return;
     }
@@ -59,33 +58,43 @@ export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
     }
     group.clearLayers();
 
-    // Draw dashed traffic-aware dispatch route across priority stops
     if (priorityStops.length >= 2) {
       const routeCoords: L.LatLngExpression[] = priorityStops.map((s) => [s.lat, s.lng]);
       L.polyline(routeCoords, {
-        color: '#059669',
-        weight: 3.5,
-        dashArray: '8, 8',
-        opacity: 0.85,
+        color: '#34d399',
+        weight: 3,
+        dashArray: '6, 8',
+        opacity: 0.9,
       }).addTo(group);
     }
 
-    // Plot every Accra smart bin with color-coded fill circle
     for (const bin of bins) {
       const color = getMarkerColor(bin.fillPct);
+      // Outer subtle glow ring for critical bins
+      if (bin.fillPct >= 80) {
+        L.circleMarker([bin.lat, bin.lng], {
+          radius: 17,
+          stroke: false,
+          fillColor: color,
+          fillOpacity: 0.22,
+        }).addTo(group);
+      }
       const marker = L.circleMarker([bin.lat, bin.lng], {
-        radius: bin.fillPct >= 80 ? 11 : 8,
-        color: '#ffffff',
-        weight: 2.5,
+        radius: bin.fillPct >= 80 ? 9 : 7,
+        color: '#050911',
+        weight: 2,
         fillColor: color,
-        fillOpacity: 0.92,
+        fillOpacity: 0.96,
       });
       marker.bindPopup(
-        `<div style="font-family:Inter,sans-serif;min-width:150px">
-          <strong style="color:#0f172a">${bin.binId}</strong><br/>
-          <span style="color:#475569;font-size:12px">Zone: ${bin.zoneId}</span><br/>
-          <span style="color:${color};font-weight:700">Fill: ${bin.fillPct}%</span> · ETA: ${bin.hoursToFull}h<br/>
-          <span style="color:#64748b;font-size:11px">Tier: ${bin.subscriberTier} · Battery: ${bin.batteryPct}%</span>
+        `<div style="font-family:'Plus Jakarta Sans',sans-serif;min-width:165px;line-height:1.45">
+          <div style="font-weight:700;color:#f8fafc;font-size:13px">${bin.binId}</div>
+          <div style="color:#94a3b8;font-size:11px;margin-top:2px">Zone: ${bin.zoneId} · ${bin.subscriberTier}</div>
+          <div style="margin-top:6px;font-size:12px">
+            <span style="color:${color};font-weight:700">${bin.fillPct}% Full</span>
+            <span style="color:#64748b"> · ETA ${bin.hoursToFull}h</span>
+          </div>
+          <div style="color:#64748b;font-size:11px;margin-top:2px">Battery: ${bin.batteryPct}%</div>
         </div>`,
       );
       marker.addTo(group);
@@ -93,27 +102,25 @@ export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
   }, [bins, priorityStops]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+    <div className="glass-panel dark-accra-map overflow-hidden rounded-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-5 py-3.5">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">
-            Live Accra Smart-Bin Map (OpenStreetMap)
-          </h2>
-          <p className="text-xs text-slate-500">
-            Dashed emerald line shows traffic-aware priority pickup route
+          <h2 className="text-sm font-semibold text-white">Accra Live Geo-Dispatch Map</h2>
+          <p className="text-xs text-slate-400">
+            Dark vector telemetry overlay · Dashed emerald line indicates optimal pickup route
           </p>
         </div>
-        <div className="flex items-center gap-3 text-xs font-medium text-slate-600">
+        <div className="flex items-center gap-3.5 text-[11px] font-medium text-slate-300">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
+            <span className="h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" />
             &ge;80% Critical
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+            <span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
             50–79%
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
+            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]" />
             &lt;50%
           </span>
         </div>
@@ -121,7 +128,7 @@ export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
       <div
         ref={containerRef}
         data-testid="accra-bin-map"
-        className="h-[420px] w-full bg-slate-100"
+        className="h-[430px] w-full bg-[#070d18]"
       />
     </div>
   );

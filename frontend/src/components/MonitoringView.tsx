@@ -21,7 +21,6 @@ interface TelemetryPoint {
 
 interface AlarmRow {
   id: string;
-  timestamp: string;
   originator: string;
   type: string;
   severity: 'Critical' | 'Major';
@@ -140,7 +139,6 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
       .filter((e) => e.lossOrFaultDetected)
       .map((e) => ({
         id: `ALM_${e.feederId}`,
-        timestamp: 'Live · Realtime',
         originator: e.feederId,
         type: `WLS Unmetered Load / Voltage Sag (${e.estimatedVoltageV}V)`,
         severity: 'Critical' as const,
@@ -150,7 +148,6 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
       .filter((b) => b.fillPct >= 85)
       .map((b) => ({
         id: `ALM_${b.binId}`,
-        timestamp: 'Live · Realtime',
         originator: b.binId,
         type: `Smart Bin Overflow Risk (${b.fillPct}% full)`,
         severity: 'Major' as const,
@@ -160,7 +157,6 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
       .filter((t) => t.congestionLevel === 'SEVERE')
       .map((t) => ({
         id: `ALM_${t.zoneId}`,
-        timestamp: 'Live · Realtime',
         originator: t.corridorName,
         type: `Severe Corridor Gridlock (${t.estimatedSpeedKmh} km/h)`,
         severity: 'Major' as const,
@@ -168,14 +164,13 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
       })),
   ];
 
-  // Donut shares for top 3 monitored feeders
   const latest = series[series.length - 1];
   const totalKw = latest.makolaKw + latest.madinaKw + latest.eastLegonKw;
   const pctMk = Math.round((latest.makolaKw / Math.max(totalKw, 1)) * 100);
   const pctMd = Math.round((latest.madinaKw / Math.max(totalKw, 1)) * 100);
   const pctEl = Math.max(0, 100 - pctMk - pctMd);
 
-  const r = 56;
+  const r = 54;
   const circ = 2 * Math.PI * r;
   const dashMk = (pctMk / 100) * circ;
   const dashMd = (pctMd / 100) * circ;
@@ -191,23 +186,20 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
   const zeros = series.map(() => 0);
 
   return (
-    <section
-      aria-label="Live IoT Telemetry & Alarms Monitor"
-      className="rounded-2xl bg-[#081526] p-5 text-slate-100 shadow-xl ring-1 ring-slate-800 sm:p-6"
-    >
-      {/* Top SCADA Header Bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+    <section aria-label="Live IoT Telemetry & Alarms Monitor" className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30">
             <Activity className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-white">
-              SmartCity Accra · Real-Time IoT Telemetry &amp; SCADA Monitor
-            </h2>
-            <p className="text-xs text-slate-400">
-              Live Feeder Voltage, WLS Load Estimation, Stacked Demand &amp; Active Urban Alarms
+            <p className="text-[11px] font-semibold tracking-widest uppercase text-sky-400">
+              Real-Time SCADA Telemetry
             </p>
+            <h2 className="text-xl font-bold tracking-tight text-white">
+              Live IoT Monitor &amp; Urban Alarms
+            </h2>
           </div>
         </div>
 
@@ -215,10 +207,10 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
           <button
             type="button"
             onClick={() => setLive((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
               live
-                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
-                : 'bg-slate-800 text-slate-300 ring-1 ring-slate-700'
+                ? 'border border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                : 'border border-white/10 bg-white/5 text-slate-300'
             }`}
           >
             {live ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -227,7 +219,7 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
           <button
             type="button"
             onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600/20 px-3 py-1.5 text-xs font-semibold text-sky-300 ring-1 ring-sky-500/30 hover:bg-sky-600/30"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
           >
             <Radio className="h-3.5 w-3.5" />
             <span>Pull API State</span>
@@ -235,34 +227,42 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
         </div>
       </div>
 
-      {/* Row 1: Voltage Line Chart | Stacked Bar Load | Energy Meters Table */}
+      {/* Row 1 */}
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Card 1: Voltage Multi-Series with Threshold Lines */}
-        <div className="rounded-xl border border-slate-800 bg-[#0E2038] p-4">
+        {/* Card 1: Feeder Voltage */}
+        <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-white">Feeder Voltage (V)</h3>
-            <span className="font-mono text-[11px] text-slate-400">Safe: 205V–235V</span>
+            <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] text-slate-300">
+              205V – 235V
+            </span>
           </div>
           <svg viewBox="0 0 360 150" className="mt-3 h-40 w-full overflow-visible">
             {[200, 210, 220, 230, 240].map((v) => {
               const y = 140 - ((v - 200) / 40) * 130;
               return (
                 <g key={v}>
-                  <line x1={0} y1={y} x2={360} y2={y} stroke="#1e3554" strokeWidth={1} />
+                  <line
+                    x1={0}
+                    y1={y}
+                    x2={360}
+                    y2={y}
+                    stroke="rgba(148,163,184,0.12)"
+                    strokeWidth={1}
+                  />
                   <text x={2} y={y - 3} fill="#64748b" fontSize={9}>
                     {v}V
                   </text>
                 </g>
               );
             })}
-            {/* Safe threshold bounds (yellow/red like ThingsBoard) */}
             <line
               x1={0}
               y1={140 - ((235 - 200) / 40) * 130}
               x2={360}
               y2={140 - ((235 - 200) / 40) * 130}
-              stroke="#eab308"
-              strokeWidth={1.2}
+              stroke="#f59e0b"
+              strokeWidth={1.1}
               strokeDasharray="4,3"
             />
             <line
@@ -270,15 +270,15 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
               y1={140 - ((205 - 200) / 40) * 130}
               x2={360}
               y2={140 - ((205 - 200) / 40) * 130}
-              stroke="#ef4444"
-              strokeWidth={1.2}
+              stroke="#f43f5e"
+              strokeWidth={1.1}
               strokeDasharray="4,3"
             />
 
             <polyline
               fill="none"
               stroke="#38bdf8"
-              strokeWidth={2}
+              strokeWidth={2.2}
               points={buildPolyline(
                 series.map((p) => p.makolaV),
                 200,
@@ -289,8 +289,8 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
             />
             <polyline
               fill="none"
-              stroke="#4ade80"
-              strokeWidth={2}
+              stroke="#34d399"
+              strokeWidth={2.2}
               points={buildPolyline(
                 series.map((p) => p.madinaV),
                 200,
@@ -301,8 +301,8 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
             />
             <polyline
               fill="none"
-              stroke="#f87171"
-              strokeWidth={2}
+              stroke="#fb7185"
+              strokeWidth={2.2}
               points={buildPolyline(
                 series.map((p) => p.eastLegonV),
                 200,
@@ -312,7 +312,7 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
               )}
             />
           </svg>
-          <div className="mt-2 space-y-1 border-t border-slate-800 pt-2 font-mono text-xs">
+          <div className="mt-2 space-y-1.5 border-t border-white/[0.07] pt-3 font-mono text-[11px]">
             <div className="flex justify-between text-sky-300">
               <span>— FDR_MAKOLA</span>
               <span>avg {avgMkV} V</span>
@@ -329,16 +329,24 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
         </div>
 
         {/* Card 2: Stacked Bar Energy Consumption */}
-        <div className="rounded-xl border border-slate-800 bg-[#0E2038] p-4">
+        <div className="glass-panel rounded-2xl p-5">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-white">Feeder Energy Consumption (kW)</h3>
-            <span className="text-[11px] text-slate-400">Realtime · last window</span>
+            <span className="text-[11px] text-slate-400">Realtime</span>
           </div>
           <svg viewBox="0 0 360 150" className="mt-3 h-40 w-full">
             {[0, 20, 40, 60].map((v) => {
               const y = 140 - (v / 70) * 130;
               return (
-                <line key={v} x1={0} y1={y} x2={360} y2={y} stroke="#1e3554" strokeWidth={1} />
+                <line
+                  key={v}
+                  x1={0}
+                  y1={y}
+                  x2={360}
+                  y2={y}
+                  stroke="rgba(148,163,184,0.12)"
+                  strokeWidth={1}
+                />
               );
             })}
             {series.map((p, i) => {
@@ -348,14 +356,21 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
               const h3 = (p.makolaKw / 70) * 130;
               return (
                 <g key={p.label + i}>
-                  <rect x={x} y={140 - h1} width={12} height={h1} fill="#38bdf8" rx={1} />
-                  <rect x={x} y={140 - h1 - h2} width={12} height={h2} fill="#4ade80" rx={1} />
-                  <rect x={x} y={140 - h1 - h2 - h3} width={12} height={h3} fill="#f87171" rx={1} />
+                  <rect x={x} y={140 - h1} width={11} height={h1} fill="#38bdf8" rx={1.5} />
+                  <rect x={x} y={140 - h1 - h2} width={11} height={h2} fill="#34d399" rx={1.5} />
+                  <rect
+                    x={x}
+                    y={140 - h1 - h2 - h3}
+                    width={11}
+                    height={h3}
+                    fill="#fb7185"
+                    rx={1.5}
+                  />
                 </g>
               );
             })}
           </svg>
-          <div className="mt-2 space-y-1 border-t border-slate-800 pt-2 font-mono text-xs">
+          <div className="mt-2 space-y-1.5 border-t border-white/[0.07] pt-3 font-mono text-[11px]">
             <div className="flex justify-between text-rose-300">
               <span>■ Makola Feeder</span>
               <span>{latest.makolaKw} kW</span>
@@ -371,33 +386,37 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
           </div>
         </div>
 
-        {/* Card 3: Live Energy Meters Table */}
-        <div className="rounded-xl border border-slate-800 bg-[#0E2038] p-4">
+        {/* Card 3: Smart Meters Table */}
+        <div className="glass-panel rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-white">Accra Smart Meters (WLS Live)</h3>
-          <div className="mt-3 max-h-56 overflow-y-auto">
-            <table className="w-full text-left font-mono text-xs">
+          <div className="mt-3 max-h-60 overflow-y-auto pr-1">
+            <table className="w-full text-left font-mono text-[11px]">
               <thead>
-                <tr className="border-b border-slate-700 text-[11px] text-slate-400">
-                  <th className="py-1.5 pr-2">Feeder</th>
-                  <th className="py-1.5 pr-2">Voltage</th>
-                  <th className="py-1.5 pr-2">Meter</th>
-                  <th className="py-1.5">WLS</th>
+                <tr className="border-b border-white/[0.08] text-slate-400">
+                  <th className="py-2 pr-2 font-sans font-medium">Feeder</th>
+                  <th className="py-2 pr-2 font-sans font-medium">Volt</th>
+                  <th className="py-2 pr-2 font-sans font-medium">Meter</th>
+                  <th className="py-2 font-sans font-medium">WLS</th>
                 </tr>
               </thead>
               <tbody>
                 {energy.map((e) => (
-                  <tr key={e.feederId} className="border-b border-slate-800/80">
-                    <td className="py-2 pr-2 font-sans font-medium text-slate-200">{e.feederId}</td>
+                  <tr key={e.feederId} className="border-b border-white/[0.04]">
+                    <td className="whitespace-nowrap py-2.5 pr-2 font-sans font-medium text-slate-200">
+                      {e.feederId}
+                    </td>
                     <td
-                      className={`py-2 pr-2 ${e.estimatedVoltageV < 213 ? 'text-rose-400' : 'text-sky-300'}`}
+                      className={`whitespace-nowrap py-2.5 pr-2 ${e.estimatedVoltageV < 213 ? 'text-rose-400' : 'text-sky-300'}`}
                     >
                       {e.estimatedVoltageV}V
                     </td>
-                    <td className="py-2 pr-2 text-slate-300">{e.measuredKw} kW</td>
+                    <td className="whitespace-nowrap py-2.5 pr-2 text-slate-300">
+                      {e.measuredKw}kW
+                    </td>
                     <td
-                      className={`py-2 font-semibold ${e.lossOrFaultDetected ? 'text-amber-300' : 'text-emerald-300'}`}
+                      className={`whitespace-nowrap py-2.5 font-semibold ${e.lossOrFaultDetected ? 'text-amber-300' : 'text-emerald-300'}`}
                     >
-                      {e.estimatedKw} kW
+                      {e.estimatedKw}kW
                     </td>
                   </tr>
                 ))}
@@ -407,46 +426,59 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
         </div>
       </div>
 
-      {/* Row 2: Donut Share | Stacked Area Load | Live Alarms Panel */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-12">
+      {/* Row 2 */}
+      <div className="grid gap-4 lg:grid-cols-12">
         {/* Donut Chart */}
-        <div className="rounded-xl border border-slate-800 bg-[#0E2038] p-4 lg:col-span-3">
+        <div className="glass-panel rounded-2xl p-5 lg:col-span-3">
           <h3 className="text-sm font-semibold text-white">Feeder Load Share</h3>
           <div className="mt-3 flex flex-col items-center">
-            <svg viewBox="0 0 160 160" className="h-36 w-36 -rotate-90">
-              <circle cx={80} cy={80} r={r} fill="none" stroke="#1e3554" strokeWidth={22} />
-              <circle
-                cx={80}
-                cy={80}
-                r={r}
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth={22}
-                strokeDasharray={`${dashMk} ${circ}`}
-                strokeDashoffset={0}
-              />
-              <circle
-                cx={80}
-                cy={80}
-                r={r}
-                fill="none"
-                stroke="#4ade80"
-                strokeWidth={22}
-                strokeDasharray={`${dashMd} ${circ}`}
-                strokeDashoffset={-dashMk}
-              />
-              <circle
-                cx={80}
-                cy={80}
-                r={r}
-                fill="none"
-                stroke="#f87171"
-                strokeWidth={22}
-                strokeDasharray={`${dashEl} ${circ}`}
-                strokeDashoffset={-(dashMk + dashMd)}
-              />
-            </svg>
-            <div className="mt-2 flex flex-wrap justify-center gap-3 font-mono text-[11px]">
+            <div className="relative flex items-center justify-center">
+              <svg viewBox="0 0 160 160" className="h-36 w-36 -rotate-90">
+                <circle
+                  cx={80}
+                  cy={80}
+                  r={r}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.06)"
+                  strokeWidth={18}
+                />
+                <circle
+                  cx={80}
+                  cy={80}
+                  r={r}
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth={18}
+                  strokeDasharray={`${dashMk} ${circ}`}
+                  strokeDashoffset={0}
+                />
+                <circle
+                  cx={80}
+                  cy={80}
+                  r={r}
+                  fill="none"
+                  stroke="#34d399"
+                  strokeWidth={18}
+                  strokeDasharray={`${dashMd} ${circ}`}
+                  strokeDashoffset={-dashMk}
+                />
+                <circle
+                  cx={80}
+                  cy={80}
+                  r={r}
+                  fill="none"
+                  stroke="#fb7185"
+                  strokeWidth={18}
+                  strokeDasharray={`${dashEl} ${circ}`}
+                  strokeDashoffset={-(dashMk + dashMd)}
+                />
+              </svg>
+              <div className="absolute text-center">
+                <p className="font-mono text-lg font-bold text-white">{totalKw.toFixed(0)}</p>
+                <p className="text-[10px] uppercase text-slate-400">kW peak</p>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap justify-center gap-3 font-mono text-[11px]">
               <span className="text-sky-300">Makola {pctMk}%</span>
               <span className="text-emerald-300">Madina {pctMd}%</span>
               <span className="text-rose-300">E. Legon {pctEl}%</span>
@@ -455,27 +487,49 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
         </div>
 
         {/* Stacked Area Chart */}
-        <div className="rounded-xl border border-slate-800 bg-[#0E2038] p-4 lg:col-span-4">
+        <div className="glass-panel rounded-2xl p-5 lg:col-span-4">
           <h3 className="text-sm font-semibold text-white">Cumulative Feeder Load (kW)</h3>
           <svg viewBox="0 0 360 150" className="mt-3 h-40 w-full">
+            <defs>
+              <linearGradient id="gradRose" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#fb7185" stopOpacity="0.65" />
+                <stop offset="100%" stopColor="#fb7185" stopOpacity="0.15" />
+              </linearGradient>
+              <linearGradient id="gradEm" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#34d399" stopOpacity="0.65" />
+                <stop offset="100%" stopColor="#34d399" stopOpacity="0.15" />
+              </linearGradient>
+              <linearGradient id="gradSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.7" />
+                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.18" />
+              </linearGradient>
+            </defs>
             {[0, 20, 40, 60].map((v) => {
               const y = 140 - (v / 70) * 130;
               return (
-                <line key={v} x1={0} y1={y} x2={360} y2={y} stroke="#1e3554" strokeWidth={1} />
+                <line
+                  key={v}
+                  x1={0}
+                  y1={y}
+                  x2={360}
+                  y2={y}
+                  stroke="rgba(148,163,184,0.12)"
+                  strokeWidth={1}
+                />
               );
             })}
-            <path d={buildAreaPath(b3, b2, 70, 360, 140)} fill="#f87171" fillOpacity={0.55} />
-            <path d={buildAreaPath(b2, b1, 70, 360, 140)} fill="#4ade80" fillOpacity={0.55} />
-            <path d={buildAreaPath(b1, zeros, 70, 360, 140)} fill="#38bdf8" fillOpacity={0.65} />
+            <path d={buildAreaPath(b3, b2, 70, 360, 140)} fill="url(#gradRose)" />
+            <path d={buildAreaPath(b2, b1, 70, 360, 140)} fill="url(#gradEm)" />
+            <path d={buildAreaPath(b1, zeros, 70, 360, 140)} fill="url(#gradSky)" />
           </svg>
           <p className="mt-1 font-mono text-[11px] text-slate-400">
-            Total Monitored Peak: <b className="text-white">{totalKw.toFixed(1)} kW</b> across top 3
-            Accra feeders
+            Active Monitored Peak: <b className="text-white">{totalKw.toFixed(1)} kW</b> across 3
+            primary Accra feeders
           </p>
         </div>
 
-        {/* Active Alarms Table (ThingsBoard-style) */}
-        <div className="rounded-xl border border-slate-800 bg-[#0E2038] p-4 lg:col-span-5">
+        {/* Active Alarms */}
+        <div className="glass-panel rounded-2xl p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-rose-400" />
@@ -489,7 +543,7 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
             {alarms.map((alm) => (
               <div
                 key={alm.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0A182B] px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5 text-xs"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -498,12 +552,14 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
                         alm.severity === 'Critical' ? 'text-rose-400' : 'text-amber-400'
                       }`}
                     />
-                    <span className="truncate font-semibold text-white">{alm.originator}</span>
+                    <span className="truncate font-mono text-xs font-semibold text-white">
+                      {alm.originator}
+                    </span>
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                         alm.severity === 'Critical'
-                          ? 'bg-rose-500/20 text-rose-300'
-                          : 'bg-amber-500/20 text-amber-300'
+                          ? 'border-rose-500/30 bg-rose-500/15 text-rose-300'
+                          : 'border-amber-500/30 bg-amber-500/15 text-amber-300'
                       }`}
                     >
                       {alm.severity}
@@ -513,7 +569,7 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
                 </div>
 
                 {alm.acknowledged ? (
-                  <span className="shrink-0 rounded bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-300">
+                  <span className="shrink-0 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-300">
                     Ack&apos;d
                   </span>
                 ) : (
@@ -521,7 +577,7 @@ export function MonitoringView({ energy, traffic, bins, onRefresh }: MonitoringV
                     type="button"
                     onClick={() => setAckedIds((prev) => [...prev, alm.id])}
                     aria-label={`Acknowledge ${alm.originator}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded bg-slate-800 px-2 py-1 text-[10px] font-semibold text-slate-200 hover:bg-emerald-600 hover:text-white"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-200 transition hover:border-emerald-500/40 hover:bg-emerald-500 hover:text-slate-950"
                   >
                     <Check className="h-3 w-3" />
                     <span>Ack</span>
