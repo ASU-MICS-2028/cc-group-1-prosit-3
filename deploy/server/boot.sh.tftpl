@@ -1,0 +1,76 @@
+#!/bin/bash
+# First boot of the SmartCity Accra app server (Amazon Linux 2023, arm64).
+# Installs Docker + Compose, writes the non-secret settings for both environments and the
+# deploy script, and starts placeholders on :80 and :8081 until the first deploy.
+set -euo pipefail
+
+dnf install -y docker jq
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m)" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<JSON
+{ "log-driver": "awslogs",
+  "log-opts": { "awslogs-region": "${region}", "awslogs-group": "${log_group}", "tag": "{{.Name}}", "mode": "non-blocking" } }
+JSON
+systemctl enable --now docker
+
+B=/opt/smartcity
+mkdir -p $B/production $B/staging
+cat > $B/common.env <<ENV
+AWS_REGION=${region}
+REGISTRY=${registry}
+DB_HOST=${db_host}
+DB_SECRET_ARN=${db_secret}
+DATALAKE=${datalake}
+ENV
+printf 'HOST_PORT=80\nDB_NAME=smartcity\n'          > $B/production/settings.env
+printf 'HOST_PORT=8081\nDB_NAME=smartcity_staging\n' > $B/staging/settings.env
+
+cat > $B/deploy.sh <<'SCRIPT'
+${deploy_sh}
+SCRIPT
+chmod +x $B/deploy.sh
+
+cat > $B/proxy.conf <<'CONF'
+${proxy}
+CONF
+
+cat > $B/compose.yml <<'YAML'
+${compose}
+YAML
+
+# Refresh the EMR results the API serves every 15 minutes.
+cat > /etc/systemd/system/smartcity-sync.service <<'UNIT'
+[Unit]
+Description=Sync EMR MapReduce results from S3 for both environments
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/smartcity/common.env
+ExecStart=/bin/bash -c 'for e in production staging; do mkdir -p /opt/smartcity/$e/data; aws s3 sync s3://$DATALAKE/output/api/ /opt/smartcity/$e/data/ --region $AWS_REGION --delete --only-show-errors; done'
+UNIT
+cat > /etc/systemd/system/smartcity-sync.timer <<'UNIT'
+[Unit]
+Description=Every 15 minutes
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload && systemctl enable --now smartcity-sync.timer
+
+# Placeholders until the first deploy.
+cat > $B/placeholder.conf <<'CONF'
+server {
+  listen 8080;
+  location = /health { return 200 "ok\n"; }
+  location / { default_type text/plain; return 200 "SmartCity Accra: first deploy pending\n"; }
+}
+CONF
+for port in 80 8081; do
+  docker run -d --name placeholder-$port --restart unless-stopped -p $port:8080 \
+    -v $B/placeholder.conf:/etc/nginx/conf.d/default.conf:ro nginxinc/nginx-unprivileged:stable-alpine
+done

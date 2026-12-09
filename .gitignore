@@ -42,3 +42,18 @@ frontend/.vite/
 !.env.example
 *.pem
 *.key
+
+# Terraform (state lives in S3; never commit local state, plans, secrets or device keys)
+deploy/terraform/**/.terraform/
+deploy/terraform/**/*.tfstate
+deploy/terraform/**/*.tfstate.*
+deploy/terraform/**/tfplan*
+deploy/terraform/**/terraform.tfvars
+deploy/terraform/.certs/
+deploy/terraform/build/
+
+# Generated datasets (uploaded to the data lake, too big for git)
+analytics/data/raw/
+analytics/data/medium/
+analytics/data/train/
+analytics/out/
