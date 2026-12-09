@@ -4,6 +4,7 @@ Usage:
     python -m scripts.update_readme              # sync from live GitHub via `gh`
     python -m scripts.update_readme --offline    # render from docs/issue_cards.yaml only
     python -m scripts.update_readme --check      # exit 1 if README.md is out of date
+    python -m scripts.update_readme --summary    # print live progress without editing files
 """
 from __future__ import annotations
 
@@ -88,9 +89,16 @@ def render_sections(cfg: dict, gh_issues: dict[int, dict] | None, refs: dict[int
     badge_color = "2e7d32" if closed_count == total else "d4a72c"
     badge_html = f'<img alt="Issues" src="https://img.shields.io/badge/issues-{closed_count}_of_{total}_closed-{badge_color}?style=flat-square">'
 
-    # Progress table
+    # Progress bar and remaining work
+    filled = 20 * closed_count // total if total else 0
+    bar = "█" * filled + "░" * (20 - filled)
+    progress = f"{closed_count / total:.1%}" if total else "No issues tracked"
     prog_lines = [
-        f"\nUpdated on **{today}** by `scripts/update_readme.py` (the *README status* Action keeps this synced with GitHub).\n\n",
+        f"\n**{progress}** · **{closed_count}/{total} project issues closed**\n\n",
+        f"{bar}\n\n",
+        f"Updated **{today}** · [Latest progress runs]({url}/actions/workflows/project-progress.yml). "
+        "Each issue in the project scope counts once. Open and in-review issues remain below. "
+        "GitHub refreshes the run summary on pushes, issue closures and reopenings, and PR status changes.\n\n",
         "| Part | Focus | Closed | Open issues |\n",
         "| --- | :---: | :---: | --- |\n",
     ]
@@ -98,22 +106,33 @@ def render_sections(cfg: dict, gh_issues: dict[int, dict] | None, refs: dict[int
         p_cards = [c for c in cards if c["part"] == p["label"]]
         p_closed = sum(1 for c in p_cards if is_closed(c["issue"]))
         p_color = "2e7d32" if p_closed == len(p_cards) else ("9aa0a6" if p_closed == 0 else "d4a72c")
-        open_links = " ".join(
-            f"[#{c['issue']}]({url}/issues/{c['issue']}){' ⏳' if c['issue'] in refs else ''}"
-            for c in p_cards
-            if not is_closed(c["issue"])
-        ) or "—"
+        open_links = []
+        for card in p_cards:
+            issue = card["issue"]
+            if is_closed(issue):
+                continue
+            links = f"[#{issue}]({url}/issues/{issue})"
+            if issue in refs:
+                pull_requests = ", ".join(f"[PR #{pr}]({url}/pull/{pr})" for pr in sorted(refs[issue]))
+                links += f" (⏳ {pull_requests})"
+            open_links.append(links)
         prog_lines.append(
             f"| **{p['name']}** | {p['rubric']} | "
             f"![{p_closed}/{len(p_cards)}](https://img.shields.io/badge/{p_closed}%2F{len(p_cards)}-closed-{p_color}?style=flat-square) | "
-            f"{open_links} |\n"
+            f"{' '.join(open_links) or '—'} |\n"
         )
-    prog_lines.append("\n<sub>⏳ = an open pull request references this issue.</sub>\n")
+    prog_lines.append(
+        "\n⏳ means an open pull request references the issue. To close an issue, "
+        "verify its acceptance steps, link the evidence and record Liza's testing sign-off "
+        "for any feature update. Carry the closing reference into the default-branch "
+        "release PR or close the verified issue explicitly.\n"
+    )
 
     # People summary + collapsible cards
     people_lines = [
         "\nFind your name, expand each issue card, and follow the acceptance steps. "
-        f"Close an issue with a pull request whose description says `Closes #<number>`. "
+        f"Reference the issue in development PRs. GitHub uses `Closes #<number>` "
+        f"for automatic closure when the PR targets and merges into the default branch. "
         f"[View your assigned issues on GitHub]({url}/issues?q=is%3Aopen+assignee%3A%40me).\n\n",
         "<sub>"
         + " &nbsp; ".join(f"{badge(k)} {v[2]}" for k, v in STATUS.items())
@@ -179,7 +198,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--offline", action="store_true", help="Render from YAML without calling gh")
     parser.add_argument("--check", action="store_true", help="Exit 1 if README.md differs")
+    parser.add_argument("--summary", action="store_true", help="Print a live project progress summary")
     args = parser.parse_args()
+    if args.summary and (args.offline or args.check):
+        parser.error("--summary requires live GitHub data and cannot be combined with --check")
 
     cfg = yaml.safe_load(CARDS_FILE.read_text(encoding="utf-8"))
     gh_issues: dict[int, dict] | None = None
@@ -187,10 +209,19 @@ def main() -> int:
     if not args.offline:
         try:
             gh_issues, refs = fetch_github(cfg["repo"])
-        except Exception as exc:
-            print(f"[warn] Could not query GitHub ({exc}); falling back to offline mode.")
+        except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+            print(f"Could not refresh project progress from GitHub: {exc}", file=sys.stderr)
+            return 1
+        missing = sorted({card["issue"] for card in cfg["cards"]} - gh_issues.keys())
+        if missing:
+            print(f"GitHub did not return tracked issues {missing}.", file=sys.stderr)
+            return 1
 
     badge_html, progress_md, people_md = render_sections(cfg, gh_issues, refs)
+    if args.summary:
+        print("# Project progress\n" + progress_md)
+        return 0
+
     original = README.read_text(encoding="utf-8")
     updated = replace_block(original, "badge", badge_html)
     updated = replace_block(updated, "progress", progress_md)

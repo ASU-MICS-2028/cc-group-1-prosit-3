@@ -1,0 +1,33 @@
+name: Project progress
+
+on:
+  push:
+    branches: ['**']
+  issues:
+    types: [closed, reopened]
+  pull_request:
+    types: [opened, edited, closed, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  progress:
+    name: Publish project progress summary
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pyyaml
+      - name: Show progress and remaining issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m scripts.update_readme --summary >> "$GITHUB_STEP_SUMMARY"
