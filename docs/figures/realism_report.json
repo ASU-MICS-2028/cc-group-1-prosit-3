@@ -1,0 +1,27 @@
+{
+  "checks": {
+    "traffic": {
+      "morning_peak_gt_2x_overnight": true,
+      "evening_peak_gt_2x_overnight": true,
+      "negative_speed_volume_correlation": true,
+      "circle_makola_skew_present": true,
+      "speed_volume_r": -0.831,
+      "malformed_records": 122
+    },
+    "energy": {
+      "residential_evening_peak": true,
+      "voltage_sags_with_load": true,
+      "high_loss_feeder_higher_variance": true,
+      "voltage_load_r": -0.62,
+      "makola_variance": 5.72,
+      "east_legon_variance": 0.89
+    },
+    "waste": {
+      "bounds_valid_0_100": true,
+      "commercial_fills_faster_than_residential": true,
+      "makola_pct_over_75": 18.5,
+      "east_legon_pct_over_75": 17.5
+    }
+  },
+  "passed": true
+}

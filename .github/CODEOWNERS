@@ -1,0 +1,6 @@
+# DevOps-owned files: any PR touching these needs approval from the DevOps lead.
+/.github/                 @Xenongt1
+/deploy/                  @Xenongt1
+**/Dockerfile             @Xenongt1
+**/.dockerignore          @Xenongt1
+**/docker-compose*.yml    @Xenongt1

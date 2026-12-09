@@ -1,0 +1,1 @@
+{"root":["./src/app.test.tsx","./src/app.tsx","./src/main.tsx","./src/api/smartcityapi.ts","./src/components/amadashboardview.tsx","./src/components/driverview.tsx","./src/components/subscriberview.tsx","./src/test/setup.ts","./src/types/smartcity.ts"],"version":"5.9.3"}

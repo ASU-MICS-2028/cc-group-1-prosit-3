@@ -1,0 +1,53 @@
+{
+  "combiner_ablation": {
+    "raw_records_shuffled": 24878,
+    "in_mapper_records_shuffled": 3806,
+    "record_reduction_pct": 84.7,
+    "raw_shuffle_kb": 807.81,
+    "in_mapper_shuffle_kb": 127.38,
+    "byte_reduction_pct": 84.23,
+    "map_time_no_combiner_ms": 19.96,
+    "map_time_in_mapper_ms": 18.15,
+    "exact_numerical_equivalence": true
+  },
+  "skew_ablation": {
+    "num_reducers": 4,
+    "naive_zone_key_loads": [
+      6861,
+      10130,
+      2276,
+      5611
+    ],
+    "composite_key_loads": [
+      6537,
+      6665,
+      6293,
+      5383
+    ],
+    "naive_max_to_mean_ratio": 1.629,
+    "composite_max_to_mean_ratio": 1.072
+  },
+  "scale_ablation": [
+    {
+      "rows": 10000,
+      "sequential_sec": 0.0092,
+      "parallel_mr_in_mapper_sec": 0.9867,
+      "seq_rows_per_sec": 1086684,
+      "mr_rows_per_sec": 10134
+    },
+    {
+      "rows": 50000,
+      "sequential_sec": 0.0471,
+      "parallel_mr_in_mapper_sec": 0.9567,
+      "seq_rows_per_sec": 1060798,
+      "mr_rows_per_sec": 52264
+    },
+    {
+      "rows": 150000,
+      "sequential_sec": 0.1741,
+      "parallel_mr_in_mapper_sec": 1.0088,
+      "seq_rows_per_sec": 861551,
+      "mr_rows_per_sec": 148685
+    }
+  ]
+}

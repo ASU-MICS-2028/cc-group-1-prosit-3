@@ -1,0 +1,87 @@
+# Deploy: build images, push to AWS ECR, and optionally submit AWS EMR MapReduce steps.
+#
+#   push to development -> staging
+#   push to main        -> production (requires environment approval)
+#   workflow_dispatch   -> manual release or EMR batch run
+
+name: Deploy
+
+on:
+  push:
+    branches: [development, main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        default: staging
+      run_emr_batch:
+        description: "Trigger AWS EMR MapReduce pipeline after deploy?"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: af-south-1
+
+jobs:
+  release:
+    name: Release to ${{ github.event.inputs.environment || (github.ref_name == 'main' && 'production' || 'staging') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event.inputs.environment || (github.ref_name == 'main' && 'production' || 'staging') }}
+      url: ${{ vars.APP_URL }}
+    concurrency:
+      group: deploy-${{ github.event.inputs.environment || (github.ref_name == 'main' && 'production' || 'staging') }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check AWS OIDC configuration
+        id: aws-check
+        run: |
+          if [ -z "${{ vars.AWS_DEPLOY_ROLE_ARN }}" ]; then
+            echo "AWS_DEPLOY_ROLE_ARN not configured yet; skipping cloud push."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure AWS credentials (OIDC)
+        if: steps.aws-check.outputs.configured == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        if: steps.aws-check.outputs.configured == 'true'
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push backend image
+        if: steps.aws-check.outputs.configured == 'true' && hashFiles('backend/Dockerfile') != ''
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/smartcity-accra/backend:${{ github.sha }}
+
+      - name: Build and push frontend image
+        if: steps.aws-check.outputs.configured == 'true' && hashFiles('frontend/Dockerfile') != ''
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/smartcity-accra/frontend:${{ github.sha }}
+
+      - name: Sync MapReduce scripts to S3
+        if: steps.aws-check.outputs.configured == 'true' && vars.EMR_S3_BUCKET != ''
+        run: |
+          aws s3 sync analytics/mapreduce "s3://${{ vars.EMR_S3_BUCKET }}/scripts/mapreduce" --delete
+          aws s3 sync analytics/emr "s3://${{ vars.EMR_S3_BUCKET }}/scripts/emr" --delete

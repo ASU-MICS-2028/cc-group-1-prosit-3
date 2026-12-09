@@ -1,0 +1,546 @@
+<h1 align="center">SmartCity Accra: IoT, State Estimation &amp; MapReduce Platform</h1>
+
+<p align="center">
+  <b>ICS 534 Cloud Computing · Prosit 3 · Group 1 · Ashesi University</b><br>
+  An integrated urban intelligence platform tackling <b>Traffic Congestion</b>, <b>Smart Waste ("Uber for Waste")</b>,<br>
+  and <b>Energy Grid Inefficiency</b> across Accra using AWS EMR MapReduce, State Estimation, and a .NET 10 + React PWA.
+</p>
+
+<p align="center">
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square">
+  <img alt="React 19 PWA" src="https://img.shields.io/badge/React-19_PWA-1565c0?style=flat-square">
+  <img alt="AWS EMR MapReduce" src="https://img.shields.io/badge/AWS_EMR-MapReduce-e65100?style=flat-square">
+  <img alt="Zero Paid APIs" src="https://img.shields.io/badge/API_keys-zero_paid_APIs-2e7d32?style=flat-square">
+  <!-- status:badge --><img alt="Issues" src="https://img.shields.io/badge/issues-0_of_15_closed-d4a72c?style=flat-square"><!-- /status:badge -->
+  <img alt="Deadline" src="https://img.shields.io/badge/deadline-13_Dec_2026-b03a2e?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#team">Team</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#progress">Progress</a> ·
+  <a href="#whats-left-by-person">What's left</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#repository-structure">Structure</a>
+</p>
+
+---
+
+## Team
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <a href="https://github.com/Xenongt1"><img src="https://github.com/Xenongt1.png?size=120" width="80" alt="Mubarak"><br><b>Mubarak Tijani</b></a><br>
+      <sub><code>Xenongt1</code></sub><br>
+      <sub>Frontend PWA, UI &amp; AWS/DevOps</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/adjeibernardmarfo"><img src="https://github.com/adjeibernardmarfo.png?size=120" width="80" alt="Bernard"><br><b>Bernard Marfo Adjei</b></a><br>
+      <sub><code>adjeibernardmarfo</code></sub><br>
+      <sub>Backend (.NET 10) &amp; State Estimation</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/lnaikins"><img src="https://github.com/lnaikins.png?size=120" width="80" alt="Liza"><br><b>Liza Aikins</b></a><br>
+      <sub><code>lnaikins</code></sub><br>
+      <sub>Data, MapReduce &amp; Ablations</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/germainemil1"><img src="https://github.com/germainemil1.png?size=120" width="80" alt="Germain"><br><b>Germain Emil Allotey-Pappoe</b></a><br>
+      <sub><code>germainemil1</code></sub><br>
+      <sub>Security, Governance &amp; Docs</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top"><sub><code>frontend/</code>, <code>.github/</code>, <code>deploy/</code>, AWS S3, EMR execution, EC2/CloudFront</sub></td>
+    <td valign="top"><sub><code>backend/</code> (.NET 10 Minimal APIs + xUnit), <code>analytics/state_estimation/</code> (WLS &amp; Kalman)</sub></td>
+    <td valign="top"><sub><code>analytics/generator/</code>, <code>analytics/mapreduce/</code>, <code>analytics/validation/</code>, <code>analytics/benchmarks/</code></sub></td>
+    <td valign="top"><sub><code>docs/</code>, Ubuntu governance, privacy/RBAC, FinOps cost model, technical report &amp; slide deck</sub></td>
+  </tr>
+</table>
+
+Reviews rotate **Mubarak → Bernard → Liza → Germain → Mubarak**. Branch flow is strictly `feature/*` → `development` → `main` with `CI passed` required on every PR.
+
+---
+
+## Architecture
+
+SmartCity Accra uses a **Lambda Architecture** combining **AWS EMR MapReduce (Batch Layer)** for city-scale historical analytics and **State Estimation + C# .NET 10 APIs (Speed Layer)** for real-time decisions:
+
+```mermaid
+flowchart LR
+    Sim["Simulated Accra IoT Sensors\n(Traffic, Smart Bins, Smart Meters)"]
+    S3["AWS S3 Data Lake\n(3.5M+ Raw Sensor Readings)"]
+    EMR["AWS EMR MapReduce (Batch Layer)\nJobs 1-4 + Combiners + Skew Partitioner"]
+    SE["State Estimation Engine (Speed Layer)\nWLS Grid Estimator + Kalman Traffic/Waste"]
+    API["C# .NET 10 API (Serving Layer)\nWaste Dispatch · Subscriptions · AMA Intel"]
+    PWA["React 19 + Leaflet PWA\nDriver Map · Subscriber Portal · AMA Dashboard"]
+
+    Sim --> S3 --> EMR --> API
+    Sim --> SE --> API
+    API --> PWA
+```
+
+### Zero Paid API Keys
+Every component is 100% open-source and free to run locally or on AWS:
+- **Maps & Routing:** OpenStreetMap + Leaflet (no Google Maps key).
+- **Energy State Estimation:** Weighted Least Squares (WLS) with $\chi^2$ bad-data/loss detection (`pandapower` / pure NumPy).
+- **Traffic & Waste State Estimation:** Kalman Filter (`filterpy` / pure NumPy) under sensor noise & packet dropouts.
+- **24/7 Bin Subscriptions:** Mock Mobile Money (MTN MoMo / Telecel Cash) checkout flow.
+
+---
+
+## Progress
+
+<!-- status:progress -->
+Updated on **09 Dec 2026** by `scripts/update_readme.py` (the *README status* Action keeps this synced with GitHub).
+
+| Part | Focus | Closed | Open issues |
+| --- | :---: | :---: | --- |
+| **A · Synthetic Data & Realism Validation** | IoT & Data Quality | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#1](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/1) [#2](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/2) |
+| **B · AWS EMR MapReduce & Ablations** | Core Graded (40%) | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#3](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/3) [#4](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/4) [#5](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/5) |
+| **C · State Estimation (Energy, Traffic, Waste)** | AI/ML Optimization | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#6](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/6) [#7](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/7) |
+| **D · C# .NET 10 Backend API & Route Tests** | System Integration | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#8](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/8) [#9](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/9) |
+| **E · React PWA (Driver, Subscriber, AMA)** | User Experience | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#10](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/10) [#11](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/11) |
+| **F · AWS Cloud, EMR Execution & CI/CD** | Cloud Engineering | ![0/1](https://img.shields.io/badge/0%2F1-closed-9aa0a6?style=flat-square) | [#12](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/12) |
+| **G · Governance, Cost Model, Report & Deck** | Ubuntu & Delivery | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#13](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/13) [#14](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/14) [#15](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/15) |
+
+<sub>⏳ = an open pull request references this issue.</sub>
+<!-- /status:progress -->
+
+---
+
+## What's left, by person
+
+<!-- status:people -->
+Find your name, expand each issue card, and follow the acceptance steps. Close an issue with a pull request whose description says `Closes #<number>`. [View your assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3A%40me).
+
+<sub><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> a pull request for it is open &nbsp; <img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> code is ready; owner verifies and closes &nbsp; <img alt="partial evidence exists; owner finishes" src="https://img.shields.io/badge/-partly_done-d4a72c?style=flat-square"> partial evidence exists; owner finishes &nbsp; <img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> not started &nbsp; <img alt="start today" src="https://img.shields.io/badge/-start_now-b03a2e?style=flat-square"> start today</sub>
+
+| | Person | Open | Ready to verify | Not started | Jump to |
+| :---: | --- | :---: | :---: | :---: | --- |
+| <img src="https://github.com/Xenongt1.png?size=60" width="28"> | **Mubarak Tijani** · Frontend PWA, UI & AWS/DevOps | 3 | 0 | 3 | [Mubarak's issues](#xenongt1) |
+| <img src="https://github.com/adjeibernardmarfo.png?size=60" width="28"> | **Bernard Marfo Adjei** · Backend (.NET 10) & State Estimation Lead | 4 | 4 | 0 | [Bernard's issues](#adjeibernardmarfo) |
+| <img src="https://github.com/lnaikins.png?size=60" width="28"> | **Liza Aikins** · Data Engineering, MapReduce & Ablations | 5 | 5 | 0 | [Liza's issues](#lnaikins) |
+| <img src="https://github.com/germainemil1.png?size=60" width="28"> | **Germain Emil Allotey-Pappoe** · Security, Governance, Docs & Presentation | 3 | 0 | 3 | [Germain's issues](#germainemil1) |
+
+### How to pick up an issue
+
+```bash
+git switch development && git pull
+git switch -c feature/10-driver-map
+# ... complete the steps on your card and run tests ...
+git add -A && git commit -m "feat: implement driver map (#10)"
+git push -u origin feature/10-driver-map
+gh pr create --base development --fill   # include: Closes #10
+```
+
+<h3 id="xenongt1"><img src="https://github.com/Xenongt1.png?size=60" width="32" align="center"> Mubarak Tijani</h3>
+
+Frontend PWA, UI & AWS/DevOps · [`Xenongt1`](https://github.com/Xenongt1) · **3 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3AXenongt1)
+
+<details>
+<summary><img alt="start today" src="https://img.shields.io/badge/-start_now-b03a2e?style=flat-square"> <b>#10 · React 19 PWA: Waste Driver Map ('Uber for Waste') & Subscriber Portal</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Interactive Accra Leaflet/OpenStreetMap view showing live smart bins (Green/Amber/Red), traffic-aware pickup queue, 'Collect Bin' action, and Resident 24/7 Subscription portal. |
+| **Why it matters** | Core citizen & driver user experience demonstrating the subscription revenue model and live dispatch. |
+| **Already done** | Backend API contract & OpenAPI endpoints are ready on `/api/v1/waste/*` and `/api/v1/subscriptions`. |
+| **Where to work** | `frontend/src/pages/DriverMap.tsx`, `frontend/src/pages/SubscriberPortal.tsx` |
+| **How to run** | `cd frontend && npm ci && npm run dev` |
+| **Done when** | Driver can view bins on Accra map, accept optimized route, mark bin collected; Subscriber can pick a 24/7 plan; Vitest coverage >=70%. |
+
+**Steps**
+
+1. Scaffold Vite + React 19 + TS + Tailwind 4 + `leaflet` / `react-leaflet` in `frontend/`.
+2. Connect to `GET /api/v1/waste/bins`, `GET /api/v1/waste/dispatch`, and `POST /api/v1/waste/bins/{id}/collect`.
+3. Add Subscriber 24/7 MoMo mock checkout connected to `POST /api/v1/subscriptions`.
+4. Add Vitest component tests covering Driver & Subscriber flows.
+
+[Open issue #10 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/10)
+
+</details>
+
+<details>
+<summary><img alt="start today" src="https://img.shields.io/badge/-start_now-b03a2e?style=flat-square"> <b>#11 · React 19 PWA: AMA SmartCity Operations & MapReduce Dashboard</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Unified AMA dashboard displaying Traffic Hotspots (Top-10 intersections + adaptive signal status), Energy Grid WLS voltage/loss alerts, Waste Zone readiness, and MapReduce ablation metrics. |
+| **Why it matters** | Gives city officials real-time + batch visibility across all 3 urban systems in one view. |
+| **Already done** | Backend serves `/api/v1/traffic/state`, `/api/v1/energy/state`, and `/api/v1/analytics/summary`. |
+| **Where to work** | `frontend/src/pages/AmaDashboard.tsx` |
+| **How to run** | `cd frontend && npm run test:ci && npm run build` |
+| **Done when** | Dashboard renders all 3 domains cleanly on desktop and mobile with offline fallback banner. |
+
+**Steps**
+
+1. Build Traffic Hotspot chart, Energy Feeder Loss cards, and Waste Zone readiness table.
+2. Display SDG 11 impact KPIs (commute delay reduction, energy loss flagged, overflow prevented).
+3. Verify `npm run lint`, `npm run test:ci`, and `npm run build` pass.
+
+[Open issue #11 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/11)
+
+</details>
+
+<details>
+<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#12 · AWS S3 + AWS EMR MapReduce Cluster Run & Production Deploy</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Upload the 3.5M+ row synthetic Accra dataset to S3, run all 4 Hadoop Streaming MapReduce jobs on AWS EMR, capture execution logs/timings, and deploy the app stack on AWS. |
+| **Why it matters** | Proves real cloud MapReduce execution on AWS EMR and provides live URL + cluster timings for the ablation study. |
+| **Already done** | Ready-to-run EMR step scripts in `deploy/emr/submit_emr_jobs.ps1` and `deploy/emr/submit_emr_jobs.sh`. |
+| **Where to work** | `deploy/emr/`, `deploy/docker-compose.yml`, `.github/workflows/deploy.yml` |
+| **How to run** | `./deploy/emr/submit_emr_jobs.sh <s3-bucket> <cluster-id>` |
+| **Done when** | All 4 EMR steps complete with SUCCEEDED status, S3 outputs & screenshots are saved in `docs/evidence/emr/`, and staging URL is live. |
+
+**Steps**
+
+1. Create S3 bucket and upload `analytics/data/raw/` + `analytics/mapreduce/`.
+2. Launch AWS EMR cluster (Hadoop Streaming) and run all 4 steps + combiner/skew ablation steps.
+3. Save EMR console screenshots, step durations, and S3 output samples into `docs/evidence/emr/`.
+4. Deploy Dockerized backend + frontend to EC2/CloudFront and record live URL in README.
+
+[Open issue #12 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/12)
+
+</details>
+
+<h3 id="adjeibernardmarfo"><img src="https://github.com/adjeibernardmarfo.png?size=60" width="32" align="center"> Bernard Marfo Adjei</h3>
+
+Backend (.NET 10) & State Estimation Lead · [`adjeibernardmarfo`](https://github.com/adjeibernardmarfo) · **4 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Aadjeibernardmarfo)
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#6 · Energy Grid State Estimation (WLS + Bad-Data / Loss Detection)</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Weighted Least Squares (WLS) state estimator (with optional `pandapower` backend and pure-NumPy WLS fallback) estimating feeder voltage/load and detecting technical/non-technical losses via chi-square residuals. |
+| **Why it matters** | Directly addresses Accra's 40% distribution energy loss even when smart meters are noisy or drop offline. |
+| **Already done** | Implemented in `analytics/state_estimation/energy_wls.py` with unit tests. |
+| **Where to work** | `analytics/state_estimation/energy_wls.py` |
+| **How to run** | `pytest analytics/tests/test_state_estimation.py -k energy -v` |
+| **Done when** | WLS estimator achieves >90% fault/unmetered-load detection recall on noisy synthetic feeders and generates diagnostic plots. |
+
+**Steps**
+
+1. Run unit tests and inspect estimated vs true bus voltages and normalized residuals.
+2. Verify bad-data injection (e.g., 35% unmetered tap on Makola feeder) is localized accurately.
+3. Export latest feeder state estimates for the C# API.
+
+[Open issue #6 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/6)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#7 · Traffic & Waste Kalman State Estimators + Adaptive Signal / Route Efficiency</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Kalman Filter estimating corridor traffic density/travel time under packet dropouts (plus adaptive green-light split controller) and 1D Kalman Filter tracking smart-bin fill velocity & hours-to-85% full. |
+| **Why it matters** | Delivers measurable urban efficiency gains (reduced intersection delay and zero overflowing subscriber bins). |
+| **Already done** | Implemented in `analytics/state_estimation/traffic_kalman.py` and `waste_kalman.py`. |
+| **Where to work** | `analytics/state_estimation/traffic_kalman.py`, `analytics/state_estimation/waste_kalman.py` |
+| **How to run** | `pytest analytics/tests/test_state_estimation.py -v` |
+| **Done when** | Kalman RMSE beats raw noisy sensor readings by >30% and adaptive timing reduces simulated intersection delay. |
+
+**Steps**
+
+1. Run Kalman filter tests under 20% packet dropout and verify RMSE improvement.
+2. Verify traffic-aware waste route ordering reduces total km compared to fixed daily routes.
+3. Export efficiency comparison numbers for the report.
+
+[Open issue #7 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/7)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#8 · C# .NET 10 API: Smart Bins, Waste Driver Dispatch & 24/7 Subscriptions</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | ASP.NET Core Minimal APIs for live smart bins, driver dispatch queue, traffic-aware route generation, bin-emptied confirmation, and 24/7 MoMo mock subscription management. |
+| **Why it matters** | Powers the 'Uber for Waste' driver and resident subscriber workflows with strict C# type safety. |
+| **Already done** | Implemented in `backend/SmartCityAccra.Api/` with services, DTO records, and route tests. |
+| **Where to work** | `backend/SmartCityAccra.Api/Endpoints/WasteEndpoints.cs`, `Services/WasteDispatchService.cs` |
+| **How to run** | `dotnet test backend/SmartCityAccra.sln` |
+| **Done when** | Every Waste and Subscription route (GET/POST) is tested with xUnit WebApplicationFactory and passes >=70% coverage. |
+
+**Steps**
+
+1. Verify `GET /api/v1/waste/bins`, `GET /api/v1/waste/dispatch`, `POST /api/v1/waste/bins/{id}/collect`, and `POST /api/v1/subscriptions`.
+2. Verify validation rejects invalid fill levels, unknown zones, or bad subscription tiers (HTTP 400/404).
+3. Export OpenAPI spec for the React frontend.
+
+[Open issue #8 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/8)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#9 · C# .NET 10 API: Traffic State, Energy Grid State & MapReduce Analytics Endpoints</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | ASP.NET Core endpoints serving real-time Traffic/Energy state estimates, sensor telemetry ingestion (with offline batch replay), and AWS EMR MapReduce reduced outputs + SDG 11 summary. |
+| **Why it matters** | Unifies the Lambda Architecture Serving Layer so the AMA Dashboard reads both batch (EMR) and speed (live state) views. |
+| **Already done** | Implemented in `backend/SmartCityAccra.Api/Endpoints/TrafficEndpoints.cs`, `EnergyEndpoints.cs`, `AnalyticsEndpoints.cs`. |
+| **Where to work** | `backend/SmartCityAccra.Api/Endpoints/` |
+| **How to run** | `dotnet test backend/SmartCityAccra.sln` |
+| **Done when** | All Traffic, Energy, Telemetry Ingest, and Analytics endpoints pass route integration tests. |
+
+**Steps**
+
+1. Test `GET /api/v1/traffic/state`, `GET /api/v1/energy/state`, `POST /api/v1/telemetry/ingest`, and `GET /api/v1/analytics/summary`.
+2. Verify telemetry ingestion updates live bin/traffic/energy state immediately.
+3. Confirm `dotnet format --verify-no-changes` and Release build pass with zero warnings.
+
+[Open issue #9 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/9)
+
+</details>
+
+<h3 id="lnaikins"><img src="https://github.com/lnaikins.png?size=60" width="32" align="center"> Liza Aikins</h3>
+
+Data Engineering, MapReduce & Ablations · [`lnaikins`](https://github.com/lnaikins) · **5 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Alnaikins)
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#1 · Synthetic Accra IoT Generator (Traffic, Waste Bins, Smart Meters)</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Configurable generator producing 50k (CI) up to 3.5M+ rows across Accra zones (Circle, Makola, East Legon, Osu, Madina, Spintex, Airport, Tema). |
+| **Why it matters** | Proves MapReduce at real urban scale without hardware costs; feeds both local pipes and AWS EMR. |
+| **Already done** | Generator implemented in `analytics/generator/generate_accra_data.py` with realistic rush-hour, market-day, feeder-loss, and packet-dropout profiles. |
+| **Where to work** | `analytics/generator/generate_accra_data.py` |
+| **How to run** | `python -m analytics.generator.generate_accra_data --scale medium --out analytics/data/raw` |
+| **Done when** | Medium (300k+) and EMR-scale (3.5M+) datasets generate cleanly and pass schema validation tests. |
+
+**Steps**
+
+1. Run generator at `--scale sample` and verify CSV schemas for traffic, waste, and energy.
+2. Generate the full benchmark dataset (`--scale large`) and upload raw files to S3.
+3. Verify malformed-record rate and missing-packet simulation behave as documented.
+
+[Open issue #1 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/1)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#2 · Synthetic Data Realism Validation & Statistical Plots</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Automated realism audit comparing generated Accra distributions against urban baselines (bimodal rush-hour traffic, evening residential energy peak & ~40% feeder losses, Makola vs East Legon waste fill curves). |
+| **Why it matters** | Proves synthetic data is statistically grounded and produces clean PNG charts for the PPT and report. |
+| **Already done** | Validation & plotting suite implemented in `analytics/validation/validate_realism.py`. |
+| **Where to work** | `analytics/validation/validate_realism.py`, `docs/figures/` |
+| **How to run** | `python -m analytics.validation.validate_realism --data-dir analytics/data/sample --out-dir docs/figures` |
+| **Done when** | All statistical assertions pass and high-res realism PNG figures are verified for the presentation. |
+
+**Steps**
+
+1. Run `validate_realism.py` and inspect every generated PNG in `docs/figures/`.
+2. Confirm bimodal traffic peaks (07:00–09:00 and 17:00–20:00) and evening energy load peak.
+3. Summarize key realism findings in `docs/DATA_REALISM_REPORT.md`.
+
+[Open issue #2 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/2)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#3 · MapReduce Jobs 1–3: Traffic Hotspots, Energy Variance & Waste Readiness</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Three Hadoop Streaming Python MapReduce jobs with In-Mapper Combining (`(sum, count)` and `(sum, sum_sq, count)`) plus Top-10 congested intersections. |
+| **Why it matters** | Core graded requirement: demonstrates reusable MapReduce patterns, combiner safety, and composite keys. |
+| **Already done** | Implemented in `analytics/mapreduce/` with pytest unit & combiner-associativity tests. |
+| **Where to work** | `analytics/mapreduce/traffic_hotspots.py`, `energy_patterns.py`, `waste_readiness.py` |
+| **How to run** | `pytest analytics/tests/test_mapreduce.py -v` |
+| **Done when** | All 3 jobs pass local pipe execution, unit tests, and AWS EMR execution on S3. |
+
+**Steps**
+
+1. Run `pytest analytics/tests/test_mapreduce.py -v` and confirm combiner associativity tests pass.
+2. Verify Job 2 correctly flags high-variance / high-loss feeders.
+3. Verify Job 3 retains only the latest timestamp per `(zone_id, bin_id)` and rolls up `% bins >= 80%`.
+
+[Open issue #3 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/3)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#4 · MapReduce Job 4 (Original Cross-Domain): Traffic-Aware Waste Dispatch Join</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Reduce-side join combining Traffic hourly congestion profiles with Waste zone fill pressure on `(zone_id, hour_of_day)` to rank optimal truck dispatch windows. |
+| **Why it matters** | Original cross-domain MapReduce job solving a problem neither dataset can answer alone. |
+| **Already done** | Implemented in `analytics/mapreduce/waste_traffic_join.py` with unit tests. |
+| **Where to work** | `analytics/mapreduce/waste_traffic_join.py` |
+| **How to run** | `pytest analytics/tests/test_mapreduce.py -k join -v` |
+| **Done when** | Join outputs ranked dispatch windows per Accra zone and integrates into the C# backend. |
+
+**Steps**
+
+1. Inspect map-side source tagging (`traffic` vs `waste`) and reduce-side pairing.
+2. Verify Circle and Makola dispatch windows avoid 07:00–09:00 and 17:00–19:00 peaks.
+3. Export reduced JSON output to seed the C# backend analytics endpoint.
+
+[Open issue #4 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/4)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#5 · MapReduce Ablation & Benchmark Suite (Scale, Combiner, Key Skew)</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Quantitative ablations comparing sequential vs MapReduce scaling, no-combiner vs combiner vs in-mapper combining shuffle bytes, and naive key vs composite key under Circle/Makola skew. |
+| **Why it matters** | Provides hard numbers and charts proving why MapReduce is needed and what each optimization contributes. |
+| **Already done** | Benchmark runner and plotting implemented in `analytics/benchmarks/run_ablations.py`. |
+| **Where to work** | `analytics/benchmarks/run_ablations.py`, `docs/figures/ablation_*.png` |
+| **How to run** | `python -m analytics.benchmarks.run_ablations --out-dir docs/figures` |
+| **Done when** | Ablation CSV tables and PNG charts are generated and paired with AWS EMR runtime numbers. |
+
+**Steps**
+
+1. Run local ablations and record shuffle-byte reduction (%) and skew load-balance ratio.
+2. Add AWS EMR cluster timing rows from Mubarak's EMR run into the comparison table.
+3. Verify charts are readable at presentation font sizes.
+
+[Open issue #5 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/5)
+
+</details>
+
+<h3 id="germainemil1"><img src="https://github.com/germainemil1.png?size=60" width="32" align="center"> Germain Emil Allotey-Pappoe</h3>
+
+Security, Governance, Docs & Presentation · [`germainemil1`](https://github.com/germainemil1) · **3 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Agermainemil1)
+
+<details>
+<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#13 · Ubuntu Smart City Governance, Privacy & Algorithmic Accountability Doc</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Community governance framework covering AMA & East Legon / Makola stakeholder oversight, IoT device auth & encryption, citizen data rights, and explainable state-estimation alerts. |
+| **Why it matters** | Directly addresses the Community Engagement & Democratic AI Governance rubric (20–25%). |
+| **Already done** | Architecture and data schemas are documented in `docs/ARCHITECTURE.md`. |
+| **Where to work** | `docs/GOVERNANCE_AND_ETHICS.md` |
+| **How to run** | `Review against Prosit 3 rubric checklist` |
+| **Done when** | Document covers democratic oversight, informal-settlement inclusion, IoT security controls, and traditional-leader integration. |
+
+**Steps**
+
+1. Document role-based access control (Driver, Subscriber, AMA Official, Auditor).
+2. Specify how subscriber location/billing data is protected and anonymized before MapReduce.
+3. Detail the 24/7 waste subscription equity tier for low-income / informal settlements.
+
+[Open issue #13 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/13)
+
+</details>
+
+<details>
+<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#14 · FinOps Cost Model, Sustainability Analysis & Final Technical Report</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Consolidated SmartCity Accra technical report combining Lambda Architecture, MapReduce ablation numbers, State Estimation results, AWS EMR/EC2 monthly budget model, and carbon footprint. |
+| **Why it matters** | Primary written deliverable tying technical engineering to real Accra operational feasibility. |
+| **Already done** | Ablation figures, realism plots, and state estimation metrics auto-generate into `docs/figures/`. |
+| **Where to work** | `docs/TECHNICAL_REPORT.md`, `docs/COST_AND_SUSTAINABILITY.md` |
+| **How to run** | `Verify all figures in `docs/figures/` are embedded and cross-referenced` |
+| **Done when** | Report is complete, proofread, and exported to PDF before Sunday feature freeze. |
+
+**Steps**
+
+1. Embed realism validation plots, MapReduce ablation charts, and WLS/Kalman estimation plots.
+2. Build itemized monthly AWS cost estimate (S3, ephemeral EMR, EC2, RDS) + 50% budget-cut fallback.
+3. Include worked combiner-safety proof (why raw avg fails vs `(sum, count)`).
+
+[Open issue #14 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/14)
+
+</details>
+
+<details>
+<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#15 · Final Presentation Slide Deck & End-to-End Demo Script</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Polished slide deck for technical and non-technical audiences plus a timed 8-minute live demo script (EMR MapReduce -> State Estimation -> Uber-for-Waste Driver/Subscriber -> AMA Dashboard). |
+| **Why it matters** | Ensures a crisp, persuasive final presentation on Sunday. |
+| **Already done** | High-res charts in `docs/figures/` ready to drop into slides. |
+| **Where to work** | `docs/presentation/DEMO_SCRIPT.md` |
+| **How to run** | `Rehearse full 8-minute walkthrough with all 4 teammates` |
+| **Done when** | Slides finalized, demo script timed, and backup recorded video ready in case of live network issues. |
+
+**Steps**
+
+1. Structure slides: Problem -> Lambda Architecture -> Data Realism -> MapReduce Ablations -> State Estimation -> Live App Demo -> Governance & Cost.
+2. Assign speaking sections equally across Mubarak, Bernard, Liza, and Germain.
+3. Run one full timed rehearsal on Saturday evening.
+
+[Open issue #15 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/15)
+
+</details>
+
+<!-- /status:people -->
+
+---
+
+## Quick Start
+
+### 1. Analytics, Synthetic Data, Realism Validation, MapReduce & State Estimation (Python)
+```bash
+cd analytics
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+
+# Generate realistic Accra IoT data (sample=50k, medium=300k, large=3.5M+ for AWS EMR)
+python -m generator.generate_accra_data --scale sample --out data/sample
+
+# Validate synthetic data realism & generate presentation PNG charts
+python -m validation.validate_realism --data-dir data/sample --out-dir ../docs/figures
+
+# Run MapReduce ablations (Scale, Combiner/In-Mapper shuffle reduction, Key Skew)
+python -m benchmarks.run_ablations --out-dir ../docs/figures
+
+# Run full pytest suite (MapReduce + Combiner safety + State Estimation + Realism)
+pytest -v
+```
+
+### 2. Backend API (C# / .NET 10)
+```bash
+cd backend
+dotnet restore
+dotnet build -c Release
+dotnet test -c Release
+dotnet run --project SmartCityAccra.Api   # http://localhost:8000 (OpenAPI at /openapi/v1.json)
+```
+
+### 3. Push Issues to GitHub (One-Time Setup)
+```bash
+python -m scripts.create_github_issues
+python -m scripts.update_readme
+```
+
+---
+
+## Repository Structure
+
+```text
+cc-group-1-prosit-3/
+├── .github/                  # CI/CD workflows (ci.yml, deploy.yml, readme-status.yml), CODEOWNERS
+├── analytics/                # Python: synthetic data, realism validation, 4 MapReduce jobs,
+│   ├── generator/            #   WLS/Kalman state estimators, ablation benchmarks, pytest suite
+│   ├── mapreduce/
+│   ├── state_estimation/
+│   ├── validation/
+│   ├── benchmarks/
+│   └── tests/
+├── backend/                  # C# / .NET 10 Minimal APIs + xUnit route integration tests
+├── deploy/                   # AWS EMR step scripts (PowerShell & Bash), Docker configs
+├── docs/                     # Issue cards YAML, figures for PPT/report, governance & cost docs
+├── frontend/                 # React 19 + TypeScript + Vite + Tailwind + Leaflet PWA
+└── scripts/                  # GitHub issue seeder & README status auto-updater
+```

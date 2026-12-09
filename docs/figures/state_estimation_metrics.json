@@ -1,0 +1,22 @@
+{
+  "energy_wls_loss_pct": 17.85,
+  "energy_flagged_zones": [
+    "MAKOLA",
+    "MADINA"
+  ],
+  "traffic_kalman_rmse_raw": 7.081,
+  "traffic_kalman_rmse_est": 5.431,
+  "traffic_rmse_improvement_pct": 23.31,
+  "adaptive_signal_efficiency": {
+    "fixed_avg_delay_sec": 52.38,
+    "adaptive_avg_delay_sec": 23.06,
+    "delay_reduction_pct": 55.97
+  },
+  "waste_dispatch_efficiency": {
+    "total_bins": 12.0,
+    "dispatched_bins": 5.0,
+    "fixed_route_km": 27.76,
+    "smart_dispatch_km": 23.11,
+    "distance_saved_pct": 16.74
+  }
+}

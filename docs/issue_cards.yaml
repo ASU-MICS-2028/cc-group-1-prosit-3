@@ -1,0 +1,290 @@
+repo: ASU-MICS-2028/cc-group-1-prosit-3
+deadline: 13 Dec 2026
+
+members:
+  - handle: Xenongt1
+    name: Mubarak Tijani
+    role: Frontend PWA, UI & AWS/DevOps
+    owns: "`frontend/`, `.github/`, `deploy/`, AWS S3 + EMR + EC2"
+  - handle: adjeibernardmarfo
+    name: Bernard Marfo Adjei
+    role: Backend (.NET 10) & State Estimation Lead
+    owns: "`backend/`, `analytics/state_estimation/`, API contracts & route tests"
+  - handle: lnaikins
+    name: Liza Aikins
+    role: Data Engineering, MapReduce & Ablations
+    owns: "`analytics/generator/`, `analytics/mapreduce/`, `analytics/validation/`, `analytics/benchmarks/`"
+  - handle: germainemil1
+    name: Germain Emil Allotey-Pappoe
+    role: Security, Governance, Docs & Presentation
+    owns: "`docs/`, Ubuntu governance, FinOps cost model, report & slide deck"
+
+parts:
+  - label: part-data
+    name: "A · Synthetic Data & Realism Validation"
+    rubric: "IoT & Data Quality"
+  - label: part-mapreduce
+    name: "B · AWS EMR MapReduce & Ablations"
+    rubric: "Core Graded (40%)"
+  - label: part-estimation
+    name: "C · State Estimation (Energy, Traffic, Waste)"
+    rubric: "AI/ML Optimization"
+  - label: part-backend
+    name: "D · C# .NET 10 Backend API & Route Tests"
+    rubric: "System Integration"
+  - label: part-frontend
+    name: "E · React PWA (Driver, Subscriber, AMA)"
+    rubric: "User Experience"
+  - label: part-cloud
+    name: "F · AWS Cloud, EMR Execution & CI/CD"
+    rubric: "Cloud Engineering"
+  - label: part-docs
+    name: "G · Governance, Cost Model, Report & Deck"
+    rubric: "Ubuntu & Delivery"
+
+cards:
+  # ---------------- LIZA (Data, MapReduce, Validation, Ablations) ----------------
+  - issue: 1
+    owner: lnaikins
+    part: part-data
+    status: merged
+    title: "Synthetic Accra IoT Generator (Traffic, Waste Bins, Smart Meters)"
+    what: "Configurable generator producing 50k (CI) up to 3.5M+ rows across Accra zones (Circle, Makola, East Legon, Osu, Madina, Spintex, Airport, Tema)."
+    why: "Proves MapReduce at real urban scale without hardware costs; feeds both local pipes and AWS EMR."
+    already_done: "Generator implemented in `analytics/generator/generate_accra_data.py` with realistic rush-hour, market-day, feeder-loss, and packet-dropout profiles."
+    where: "`analytics/generator/generate_accra_data.py`"
+    how_to_run: "python -m analytics.generator.generate_accra_data --scale medium --out analytics/data/raw"
+    done_when: "Medium (300k+) and EMR-scale (3.5M+) datasets generate cleanly and pass schema validation tests."
+    steps:
+      - "Run generator at `--scale sample` and verify CSV schemas for traffic, waste, and energy."
+      - "Generate the full benchmark dataset (`--scale large`) and upload raw files to S3."
+      - "Verify malformed-record rate and missing-packet simulation behave as documented."
+
+  - issue: 2
+    owner: lnaikins
+    part: part-data
+    status: merged
+    title: "Synthetic Data Realism Validation & Statistical Plots"
+    what: "Automated realism audit comparing generated Accra distributions against urban baselines (bimodal rush-hour traffic, evening residential energy peak & ~40% feeder losses, Makola vs East Legon waste fill curves)."
+    why: "Proves synthetic data is statistically grounded and produces clean PNG charts for the PPT and report."
+    already_done: "Validation & plotting suite implemented in `analytics/validation/validate_realism.py`."
+    where: "`analytics/validation/validate_realism.py`, `docs/figures/`"
+    how_to_run: "python -m analytics.validation.validate_realism --data-dir analytics/data/sample --out-dir docs/figures"
+    done_when: "All statistical assertions pass and high-res realism PNG figures are verified for the presentation."
+    steps:
+      - "Run `validate_realism.py` and inspect every generated PNG in `docs/figures/`."
+      - "Confirm bimodal traffic peaks (07:00–09:00 and 17:00–20:00) and evening energy load peak."
+      - "Summarize key realism findings in `docs/DATA_REALISM_REPORT.md`."
+
+  - issue: 3
+    owner: lnaikins
+    part: part-mapreduce
+    status: merged
+    title: "MapReduce Jobs 1–3: Traffic Hotspots, Energy Variance & Waste Readiness"
+    what: "Three Hadoop Streaming Python MapReduce jobs with In-Mapper Combining (`(sum, count)` and `(sum, sum_sq, count)`) plus Top-10 congested intersections."
+    why: "Core graded requirement: demonstrates reusable MapReduce patterns, combiner safety, and composite keys."
+    already_done: "Implemented in `analytics/mapreduce/` with pytest unit & combiner-associativity tests."
+    where: "`analytics/mapreduce/traffic_hotspots.py`, `energy_patterns.py`, `waste_readiness.py`"
+    how_to_run: "pytest analytics/tests/test_mapreduce.py -v"
+    done_when: "All 3 jobs pass local pipe execution, unit tests, and AWS EMR execution on S3."
+    steps:
+      - "Run `pytest analytics/tests/test_mapreduce.py -v` and confirm combiner associativity tests pass."
+      - "Verify Job 2 correctly flags high-variance / high-loss feeders."
+      - "Verify Job 3 retains only the latest timestamp per `(zone_id, bin_id)` and rolls up `% bins >= 80%`."
+
+  - issue: 4
+    owner: lnaikins
+    part: part-mapreduce
+    status: merged
+    title: "MapReduce Job 4 (Original Cross-Domain): Traffic-Aware Waste Dispatch Join"
+    what: "Reduce-side join combining Traffic hourly congestion profiles with Waste zone fill pressure on `(zone_id, hour_of_day)` to rank optimal truck dispatch windows."
+    why: "Original cross-domain MapReduce job solving a problem neither dataset can answer alone."
+    already_done: "Implemented in `analytics/mapreduce/waste_traffic_join.py` with unit tests."
+    where: "`analytics/mapreduce/waste_traffic_join.py`"
+    how_to_run: "pytest analytics/tests/test_mapreduce.py -k join -v"
+    done_when: "Join outputs ranked dispatch windows per Accra zone and integrates into the C# backend."
+    steps:
+      - "Inspect map-side source tagging (`traffic` vs `waste`) and reduce-side pairing."
+      - "Verify Circle and Makola dispatch windows avoid 07:00–09:00 and 17:00–19:00 peaks."
+      - "Export reduced JSON output to seed the C# backend analytics endpoint."
+
+  - issue: 5
+    owner: lnaikins
+    part: part-mapreduce
+    status: merged
+    title: "MapReduce Ablation & Benchmark Suite (Scale, Combiner, Key Skew)"
+    what: "Quantitative ablations comparing sequential vs MapReduce scaling, no-combiner vs combiner vs in-mapper combining shuffle bytes, and naive key vs composite key under Circle/Makola skew."
+    why: "Provides hard numbers and charts proving why MapReduce is needed and what each optimization contributes."
+    already_done: "Benchmark runner and plotting implemented in `analytics/benchmarks/run_ablations.py`."
+    where: "`analytics/benchmarks/run_ablations.py`, `docs/figures/ablation_*.png`"
+    how_to_run: "python -m analytics.benchmarks.run_ablations --out-dir docs/figures"
+    done_when: "Ablation CSV tables and PNG charts are generated and paired with AWS EMR runtime numbers."
+    steps:
+      - "Run local ablations and record shuffle-byte reduction (%) and skew load-balance ratio."
+      - "Add AWS EMR cluster timing rows from Mubarak's EMR run into the comparison table."
+      - "Verify charts are readable at presentation font sizes."
+
+  # ---------------- BERNARD (Backend .NET 10 + State Estimation) ----------------
+  - issue: 6
+    owner: adjeibernardmarfo
+    part: part-estimation
+    status: merged
+    title: "Energy Grid State Estimation (WLS + Bad-Data / Loss Detection)"
+    what: "Weighted Least Squares (WLS) state estimator (with optional `pandapower` backend and pure-NumPy WLS fallback) estimating feeder voltage/load and detecting technical/non-technical losses via chi-square residuals."
+    why: "Directly addresses Accra's 40% distribution energy loss even when smart meters are noisy or drop offline."
+    already_done: "Implemented in `analytics/state_estimation/energy_wls.py` with unit tests."
+    where: "`analytics/state_estimation/energy_wls.py`"
+    how_to_run: "pytest analytics/tests/test_state_estimation.py -k energy -v"
+    done_when: "WLS estimator achieves >90% fault/unmetered-load detection recall on noisy synthetic feeders and generates diagnostic plots."
+    steps:
+      - "Run unit tests and inspect estimated vs true bus voltages and normalized residuals."
+      - "Verify bad-data injection (e.g., 35% unmetered tap on Makola feeder) is localized accurately."
+      - "Export latest feeder state estimates for the C# API."
+
+  - issue: 7
+    owner: adjeibernardmarfo
+    part: part-estimation
+    status: merged
+    title: "Traffic & Waste Kalman State Estimators + Adaptive Signal / Route Efficiency"
+    what: "Kalman Filter estimating corridor traffic density/travel time under packet dropouts (plus adaptive green-light split controller) and 1D Kalman Filter tracking smart-bin fill velocity & hours-to-85% full."
+    why: "Delivers measurable urban efficiency gains (reduced intersection delay and zero overflowing subscriber bins)."
+    already_done: "Implemented in `analytics/state_estimation/traffic_kalman.py` and `waste_kalman.py`."
+    where: "`analytics/state_estimation/traffic_kalman.py`, `analytics/state_estimation/waste_kalman.py`"
+    how_to_run: "pytest analytics/tests/test_state_estimation.py -v"
+    done_when: "Kalman RMSE beats raw noisy sensor readings by >30% and adaptive timing reduces simulated intersection delay."
+    steps:
+      - "Run Kalman filter tests under 20% packet dropout and verify RMSE improvement."
+      - "Verify traffic-aware waste route ordering reduces total km compared to fixed daily routes."
+      - "Export efficiency comparison numbers for the report."
+
+  - issue: 8
+    owner: adjeibernardmarfo
+    part: part-backend
+    status: merged
+    title: "C# .NET 10 API: Smart Bins, Waste Driver Dispatch & 24/7 Subscriptions"
+    what: "ASP.NET Core Minimal APIs for live smart bins, driver dispatch queue, traffic-aware route generation, bin-emptied confirmation, and 24/7 MoMo mock subscription management."
+    why: "Powers the 'Uber for Waste' driver and resident subscriber workflows with strict C# type safety."
+    already_done: "Implemented in `backend/SmartCityAccra.Api/` with services, DTO records, and route tests."
+    where: "`backend/SmartCityAccra.Api/Endpoints/WasteEndpoints.cs`, `Services/WasteDispatchService.cs`"
+    how_to_run: "dotnet test backend/SmartCityAccra.sln"
+    done_when: "Every Waste and Subscription route (GET/POST) is tested with xUnit WebApplicationFactory and passes >=70% coverage."
+    steps:
+      - "Verify `GET /api/v1/waste/bins`, `GET /api/v1/waste/dispatch`, `POST /api/v1/waste/bins/{id}/collect`, and `POST /api/v1/subscriptions`."
+      - "Verify validation rejects invalid fill levels, unknown zones, or bad subscription tiers (HTTP 400/404)."
+      - "Export OpenAPI spec for the React frontend."
+
+  - issue: 9
+    owner: adjeibernardmarfo
+    part: part-backend
+    status: merged
+    title: "C# .NET 10 API: Traffic State, Energy Grid State & MapReduce Analytics Endpoints"
+    what: "ASP.NET Core endpoints serving real-time Traffic/Energy state estimates, sensor telemetry ingestion (with offline batch replay), and AWS EMR MapReduce reduced outputs + SDG 11 summary."
+    why: "Unifies the Lambda Architecture Serving Layer so the AMA Dashboard reads both batch (EMR) and speed (live state) views."
+    already_done: "Implemented in `backend/SmartCityAccra.Api/Endpoints/TrafficEndpoints.cs`, `EnergyEndpoints.cs`, `AnalyticsEndpoints.cs`."
+    where: "`backend/SmartCityAccra.Api/Endpoints/`"
+    how_to_run: "dotnet test backend/SmartCityAccra.sln"
+    done_when: "All Traffic, Energy, Telemetry Ingest, and Analytics endpoints pass route integration tests."
+    steps:
+      - "Test `GET /api/v1/traffic/state`, `GET /api/v1/energy/state`, `POST /api/v1/telemetry/ingest`, and `GET /api/v1/analytics/summary`."
+      - "Verify telemetry ingestion updates live bin/traffic/energy state immediately."
+      - "Confirm `dotnet format --verify-no-changes` and Release build pass with zero warnings."
+
+  # ---------------- MUBARAK / TIQHCA (Frontend PWA + AWS Cloud/EMR) ----------------
+  - issue: 10
+    owner: Xenongt1
+    part: part-frontend
+    status: urgent
+    title: "React 19 PWA: Waste Driver Map ('Uber for Waste') & Subscriber Portal"
+    what: "Interactive Accra Leaflet/OpenStreetMap view showing live smart bins (Green/Amber/Red), traffic-aware pickup queue, 'Collect Bin' action, and Resident 24/7 Subscription portal."
+    why: "Core citizen & driver user experience demonstrating the subscription revenue model and live dispatch."
+    already_done: "Backend API contract & OpenAPI endpoints are ready on `/api/v1/waste/*` and `/api/v1/subscriptions`."
+    where: "`frontend/src/pages/DriverMap.tsx`, `frontend/src/pages/SubscriberPortal.tsx`"
+    how_to_run: "cd frontend && npm ci && npm run dev"
+    done_when: "Driver can view bins on Accra map, accept optimized route, mark bin collected; Subscriber can pick a 24/7 plan; Vitest coverage >=70%."
+    steps:
+      - "Scaffold Vite + React 19 + TS + Tailwind 4 + `leaflet` / `react-leaflet` in `frontend/`."
+      - "Connect to `GET /api/v1/waste/bins`, `GET /api/v1/waste/dispatch`, and `POST /api/v1/waste/bins/{id}/collect`."
+      - "Add Subscriber 24/7 MoMo mock checkout connected to `POST /api/v1/subscriptions`."
+      - "Add Vitest component tests covering Driver & Subscriber flows."
+
+  - issue: 11
+    owner: Xenongt1
+    part: part-frontend
+    status: urgent
+    title: "React 19 PWA: AMA SmartCity Operations & MapReduce Dashboard"
+    what: "Unified AMA dashboard displaying Traffic Hotspots (Top-10 intersections + adaptive signal status), Energy Grid WLS voltage/loss alerts, Waste Zone readiness, and MapReduce ablation metrics."
+    why: "Gives city officials real-time + batch visibility across all 3 urban systems in one view."
+    already_done: "Backend serves `/api/v1/traffic/state`, `/api/v1/energy/state`, and `/api/v1/analytics/summary`."
+    where: "`frontend/src/pages/AmaDashboard.tsx`"
+    how_to_run: "cd frontend && npm run test:ci && npm run build"
+    done_when: "Dashboard renders all 3 domains cleanly on desktop and mobile with offline fallback banner."
+    steps:
+      - "Build Traffic Hotspot chart, Energy Feeder Loss cards, and Waste Zone readiness table."
+      - "Display SDG 11 impact KPIs (commute delay reduction, energy loss flagged, overflow prevented)."
+      - "Verify `npm run lint`, `npm run test:ci`, and `npm run build` pass."
+
+  - issue: 12
+    owner: Xenongt1
+    part: part-cloud
+    status: todo
+    title: "AWS S3 + AWS EMR MapReduce Cluster Run & Production Deploy"
+    what: "Upload the 3.5M+ row synthetic Accra dataset to S3, run all 4 Hadoop Streaming MapReduce jobs on AWS EMR, capture execution logs/timings, and deploy the app stack on AWS."
+    why: "Proves real cloud MapReduce execution on AWS EMR and provides live URL + cluster timings for the ablation study."
+    already_done: "Ready-to-run EMR step scripts in `deploy/emr/submit_emr_jobs.ps1` and `deploy/emr/submit_emr_jobs.sh`."
+    where: "`deploy/emr/`, `deploy/docker-compose.yml`, `.github/workflows/deploy.yml`"
+    how_to_run: "./deploy/emr/submit_emr_jobs.sh <s3-bucket> <cluster-id>"
+    done_when: "All 4 EMR steps complete with SUCCEEDED status, S3 outputs & screenshots are saved in `docs/evidence/emr/`, and staging URL is live."
+    steps:
+      - "Create S3 bucket and upload `analytics/data/raw/` + `analytics/mapreduce/`."
+      - "Launch AWS EMR cluster (Hadoop Streaming) and run all 4 steps + combiner/skew ablation steps."
+      - "Save EMR console screenshots, step durations, and S3 output samples into `docs/evidence/emr/`."
+      - "Deploy Dockerized backend + frontend to EC2/CloudFront and record live URL in README."
+
+  # ---------------- GERMAIN (Security, Governance, Report, Slides) ----------------
+  - issue: 13
+    owner: germainemil1
+    part: part-docs
+    status: todo
+    title: "Ubuntu Smart City Governance, Privacy & Algorithmic Accountability Doc"
+    what: "Community governance framework covering AMA & East Legon / Makola stakeholder oversight, IoT device auth & encryption, citizen data rights, and explainable state-estimation alerts."
+    why: "Directly addresses the Community Engagement & Democratic AI Governance rubric (20–25%)."
+    already_done: "Architecture and data schemas are documented in `docs/ARCHITECTURE.md`."
+    where: "`docs/GOVERNANCE_AND_ETHICS.md`"
+    how_to_run: "Review against Prosit 3 rubric checklist"
+    done_when: "Document covers democratic oversight, informal-settlement inclusion, IoT security controls, and traditional-leader integration."
+    steps:
+      - "Document role-based access control (Driver, Subscriber, AMA Official, Auditor)."
+      - "Specify how subscriber location/billing data is protected and anonymized before MapReduce."
+      - "Detail the 24/7 waste subscription equity tier for low-income / informal settlements."
+
+  - issue: 14
+    owner: germainemil1
+    part: part-docs
+    status: todo
+    title: "FinOps Cost Model, Sustainability Analysis & Final Technical Report"
+    what: "Consolidated SmartCity Accra technical report combining Lambda Architecture, MapReduce ablation numbers, State Estimation results, AWS EMR/EC2 monthly budget model, and carbon footprint."
+    why: "Primary written deliverable tying technical engineering to real Accra operational feasibility."
+    already_done: "Ablation figures, realism plots, and state estimation metrics auto-generate into `docs/figures/`."
+    where: "`docs/TECHNICAL_REPORT.md`, `docs/COST_AND_SUSTAINABILITY.md`"
+    how_to_run: "Verify all figures in `docs/figures/` are embedded and cross-referenced"
+    done_when: "Report is complete, proofread, and exported to PDF before Sunday feature freeze."
+    steps:
+      - "Embed realism validation plots, MapReduce ablation charts, and WLS/Kalman estimation plots."
+      - "Build itemized monthly AWS cost estimate (S3, ephemeral EMR, EC2, RDS) + 50% budget-cut fallback."
+      - "Include worked combiner-safety proof (why raw avg fails vs `(sum, count)`)."
+
+  - issue: 15
+    owner: germainemil1
+    part: part-docs
+    status: todo
+    title: "Final Presentation Slide Deck & End-to-End Demo Script"
+    what: "Polished slide deck for technical and non-technical audiences plus a timed 8-minute live demo script (EMR MapReduce -> State Estimation -> Uber-for-Waste Driver/Subscriber -> AMA Dashboard)."
+    why: "Ensures a crisp, persuasive final presentation on Sunday."
+    already_done: "High-res charts in `docs/figures/` ready to drop into slides."
+    where: "`docs/presentation/DEMO_SCRIPT.md`"
+    how_to_run: "Rehearse full 8-minute walkthrough with all 4 teammates"
+    done_when: "Slides finalized, demo script timed, and backup recorded video ready in case of live network issues."
+    steps:
+      - "Structure slides: Problem -> Lambda Architecture -> Data Realism -> MapReduce Ablations -> State Estimation -> Live App Demo -> Governance & Cost."
+      - "Assign speaking sections equally across Mubarak, Bernard, Liza, and Germain."
+      - "Run one full timed rehearsal on Saturday evening."

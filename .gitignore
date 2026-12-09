@@ -1,0 +1,41 @@
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Generated datasets (regenerate locally via analytics/generator/generate_accra_data.py)
+analytics/data/raw/
+analytics/data/sample/
+analytics/data/emr_output/
+
+# .NET / C#
+backend/**/bin/
+backend/**/obj/
+backend/**/coverage/
+*.user
+*.suo
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+
+# Secrets / Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key

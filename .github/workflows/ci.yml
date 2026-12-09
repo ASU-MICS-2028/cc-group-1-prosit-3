@@ -1,0 +1,218 @@
+# CI — runs on every pull request into development and main.
+#
+# Branch protection requires one aggregate check: "CI passed".
+# Every suite (C# .NET 10 backend, React/Vite frontend, Python MapReduce &
+# State Estimation analytics, secret scanning, and branch naming) must pass
+# or be legitimately skipped when untouched.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [development, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  COVERAGE_MIN: 70
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "24"
+  DOTNET_VERSION: "10.0.x"
+  BACKEND_DIR: backend
+  FRONTEND_DIR: frontend
+  ANALYTICS_DIR: analytics
+
+jobs:
+  branch-flow:
+    name: Branch flow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source branch convention
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            echo "Manual dispatch — skipping branch flow check."
+            exit 0
+          fi
+          echo "PR: $HEAD -> $BASE"
+          case "$BASE" in
+            development)
+              pattern='^(feature|fix|hotfix|devops|docs|refactor|test|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
+              if [[ "$HEAD" == dependabot/* ]]; then
+                echo "Dependabot branch — skipped."
+              elif ! [[ "$HEAD" =~ $pattern ]]; then
+                echo "::error::Branch '$HEAD' must follow <type>/<short-name> (e.g. feature/waste-dispatch)."
+                exit 1
+              fi ;;
+            main)
+              if [ "$HEAD" != "development" ] && [[ "$HEAD" != hotfix/* ]]; then
+                echo "::error::Only 'development' or 'hotfix/*' can merge into 'main' (got '$HEAD')."
+                exit 1
+              fi ;;
+          esac
+          echo "Branch flow OK"
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+      - name: Scan commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            gitleaks git --redact --verbose --log-opts="${BASE_SHA}..${HEAD_SHA}"
+          else
+            gitleaks git --redact --verbose
+          fi
+
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend == 'true' && steps.exists.outputs.backend == 'true' }}
+      frontend: ${{ steps.filter.outputs.frontend == 'true' && steps.exists.outputs.frontend == 'true' }}
+      analytics: ${{ steps.filter.outputs.analytics == 'true' && steps.exists.outputs.analytics == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: exists
+        run: |
+          [ -f "$BACKEND_DIR/SmartCityAccra.sln" ] && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
+          [ -f "$FRONTEND_DIR/package.json" ] && echo "frontend=true" >> "$GITHUB_OUTPUT" || echo "frontend=false" >> "$GITHUB_OUTPUT"
+          [ -f "$ANALYTICS_DIR/requirements.txt" ] && echo "analytics=true" >> "$GITHUB_OUTPUT" || echo "analytics=false" >> "$GITHUB_OUTPUT"
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - '.github/workflows/ci.yml'
+            frontend:
+              - 'frontend/**'
+              - '.github/workflows/ci.yml'
+            analytics:
+              - 'analytics/**'
+              - '.github/workflows/ci.yml'
+
+  backend:
+    name: Backend (.NET 10 format + build + tests)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.BACKEND_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Restore
+        run: dotnet restore
+      - name: Format check
+        run: dotnet format --verify-no-changes --no-restore
+      - name: Build (Release)
+        run: dotnet build --no-restore -c Release
+      - name: Tests with coverage gate
+        run: >
+          dotnet test --no-restore --no-build -c Release
+          -p:CollectCoverage=true -p:CoverletOutputFormat=cobertura -p:CoverletOutput=./coverage/
+          -p:Threshold="${COVERAGE_MIN}" -p:ThresholdType=line -p:ThresholdStat=total
+      - name: Upload backend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: ${{ env.BACKEND_DIR }}/**/coverage/*.xml
+          if-no-files-found: ignore
+
+  analytics:
+    name: Analytics (MapReduce + State Estimation + Realism tests)
+    needs: changes
+    if: needs.changes.outputs.analytics == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.ANALYTICS_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ env.ANALYTICS_DIR }}/requirements.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Unit, MapReduce associativity & State Estimation tests
+        run: pytest -v --cov=. --cov-report=term-missing --cov-fail-under=${COVERAGE_MIN}
+
+  frontend:
+    name: Frontend (React/Vite lint + tests + build)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.FRONTEND_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.FRONTEND_DIR }}/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Format check
+        run: npm run format:check
+      - name: Dependency audit (production deps)
+        run: npm audit --omit=dev
+      - name: Unit tests with coverage
+        run: npm run test:ci
+      - name: Production build
+        run: npm run build
+
+  ci-passed:
+    name: CI passed
+    needs: [branch-flow, secrets, backend, analytics, frontend]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all required checks passed or legitimately skipped
+        run: |
+          for result in \
+            "${{ needs.branch-flow.result }}" \
+            "${{ needs.secrets.result }}" \
+            "${{ needs.backend.result }}" \
+            "${{ needs.analytics.result }}" \
+            "${{ needs.frontend.result }}"; do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "::error::A required CI check failed or was cancelled ($result)."
+              exit 1
+            fi
+          done
+          echo "All CI gates passed."
