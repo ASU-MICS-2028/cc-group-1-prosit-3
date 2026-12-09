@@ -93,7 +93,11 @@ Every component is 100% open-source and free to run locally or on AWS:
 ## Progress
 
 <!-- status:progress -->
-Updated on **09 Dec 2026** by `scripts/update_readme.py` (the *README status* Action keeps this synced with GitHub).
+**0.0%** · **0/19 project issues closed**
+
+░░░░░░░░░░░░░░░░░░░░
+
+Updated **09 Dec 2026** · [Latest progress runs](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/actions/workflows/project-progress.yml). Each issue in the project scope counts once. Open and in-review issues remain below. GitHub refreshes the run summary on pushes, issue closures and reopenings, and PR status changes.
 
 | Part | Focus | Closed | Open issues |
 | --- | :---: | :---: | --- |
@@ -104,9 +108,9 @@ Updated on **09 Dec 2026** by `scripts/update_readme.py` (the *README status* Ac
 | **E · React PWA (Driver, Subscriber, AMA)** | User Experience | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#10](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/10) [#11](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/11) |
 | **F · AWS Cloud, EMR Execution & CI/CD** | Cloud Engineering | ![0/1](https://img.shields.io/badge/0%2F1-closed-9aa0a6?style=flat-square) | [#12](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/12) |
 | **G · QA, Unit, Integration, E2E & Regression Testing** | Quality & Sign-Off | ![0/4](https://img.shields.io/badge/0%2F4-closed-9aa0a6?style=flat-square) | [#16](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/16) [#17](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/17) [#18](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/18) [#19](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/19) |
-| **H · Governance, Cost Model, Report & Deck** | Ubuntu & Delivery | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#13](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/13) [#14](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/14) [#15](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/15) |
+| **H · Governance, Cost Model, Report & Deck** | Ubuntu & Delivery | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#13](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/13) (⏳ [PR #23](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/pull/23)) [#14](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/14) [#15](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/15) |
 
-<sub>⏳ = an open pull request references this issue.</sub>
+⏳ means an open pull request references the issue. To close an issue, verify its acceptance steps, link the evidence and record Liza's testing sign-off for any feature update. Carry the closing reference into the default-branch release PR or close the verified issue explicitly.
 <!-- /status:progress -->
 
 ---
@@ -114,7 +118,7 @@ Updated on **09 Dec 2026** by `scripts/update_readme.py` (the *README status* Ac
 ## What's left, by person
 
 <!-- status:people -->
-Find your name, expand each issue card, and follow the acceptance steps. Close an issue with a pull request whose description says `Closes #<number>`. [View your assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3A%40me).
+Find your name, expand each issue card, and follow the acceptance steps. Reference the issue in development PRs. GitHub uses `Closes #<number>` for automatic closure when the PR targets and merges into the default branch. [View your assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3A%40me).
 
 <sub><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> a pull request for it is open &nbsp; <img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> code is ready; owner verifies and closes &nbsp; <img alt="partial evidence exists; owner finishes" src="https://img.shields.io/badge/-partly_done-d4a72c?style=flat-square"> partial evidence exists; owner finishes &nbsp; <img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> not started &nbsp; <img alt="start today" src="https://img.shields.io/badge/-start_now-b03a2e?style=flat-square"> start today</sub>
 
@@ -123,7 +127,7 @@ Find your name, expand each issue card, and follow the acceptance steps. Close a
 | <img src="https://github.com/Xenongt1.png?size=60" width="28"> | **Mubarak Tijani** · Frontend PWA, UI & AWS/DevOps | 3 | 0 | 3 | [Mubarak's issues](#xenongt1) |
 | <img src="https://github.com/adjeibernardmarfo.png?size=60" width="28"> | **Bernard Marfo Adjei** · Backend (.NET 10), Data, MapReduce & State Estimation Lead | 9 | 9 | 0 | [Bernard's issues](#adjeibernardmarfo) |
 | <img src="https://github.com/lnaikins.png?size=60" width="28"> | **Liza Aikins** · QA & Testing Lead (Unit, Integration, E2E & Regression) | 4 | 0 | 4 | [Liza's issues](#lnaikins) |
-| <img src="https://github.com/germainemil1.png?size=60" width="28"> | **Germain Emil Allotey-Pappoe** · Security, Governance, Docs & Presentation | 3 | 0 | 3 | [Germain's issues](#germainemil1) |
+| <img src="https://github.com/germainemil1.png?size=60" width="28"> | **Germain Emil Allotey-Pappoe** · Security, Governance, Docs & Presentation | 3 | 1 | 2 | [Germain's issues](#germainemil1) |
 
 ### How to pick up an issue
 
@@ -507,7 +511,7 @@ QA & Testing Lead (Unit, Integration, E2E & Regression) · [`lnaikins`](https://
 Security, Governance, Docs & Presentation · [`germainemil1`](https://github.com/germainemil1) · **3 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Agermainemil1)
 
 <details>
-<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#13 · Ubuntu Smart City Governance, Privacy & Algorithmic Accountability Doc</b></summary>
+<summary><img alt="a pull request for it is open" src="https://img.shields.io/badge/-in_review-1f4e79?style=flat-square"> <b>#13 · Ubuntu Smart City Governance, Privacy & Algorithmic Accountability Doc</b></summary>
 
 | | |
 | --- | --- |
