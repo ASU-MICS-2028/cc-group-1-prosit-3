@@ -24,6 +24,7 @@ LABEL_COLORS = {
     "part-backend": "00695c",
     "part-frontend": "1565c0",
     "part-cloud": "e65100",
+    "part-qa": "8e24aa",
     "part-docs": "2e7d32",
 }
 

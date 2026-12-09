@@ -8,12 +8,12 @@ members:
     owns: "`frontend/`, `.github/`, `deploy/`, AWS S3 + EMR + EC2"
   - handle: adjeibernardmarfo
     name: Bernard Marfo Adjei
-    role: Backend (.NET 10) & State Estimation Lead
-    owns: "`backend/`, `analytics/state_estimation/`, API contracts & route tests"
+    role: Backend (.NET 10), Data, MapReduce & State Estimation Lead
+    owns: "`backend/`, `analytics/generator/`, `analytics/mapreduce/`, `analytics/state_estimation/`, `analytics/benchmarks/`"
   - handle: lnaikins
     name: Liza Aikins
-    role: Data Engineering, MapReduce & Ablations
-    owns: "`analytics/generator/`, `analytics/mapreduce/`, `analytics/validation/`, `analytics/benchmarks/`"
+    role: QA & Testing Lead (Unit, Integration, E2E & Regression)
+    owns: "`backend/SmartCityAccra.Tests/`, `analytics/tests/`, `frontend/src/**/*.test.tsx`, E2E & regression sign-off on all PRs"
   - handle: germainemil1
     name: Germain Emil Allotey-Pappoe
     role: Security, Governance, Docs & Presentation
@@ -38,14 +38,17 @@ parts:
   - label: part-cloud
     name: "F · AWS Cloud, EMR Execution & CI/CD"
     rubric: "Cloud Engineering"
+  - label: part-qa
+    name: "G · QA, Unit, Integration, E2E & Regression Testing"
+    rubric: "Quality & Sign-Off"
   - label: part-docs
-    name: "G · Governance, Cost Model, Report & Deck"
+    name: "H · Governance, Cost Model, Report & Deck"
     rubric: "Ubuntu & Delivery"
 
 cards:
-  # ---------------- LIZA (Data, MapReduce, Validation, Ablations) ----------------
+  # ---------------- BERNARD (Data, MapReduce, Validation, Ablations) ----------------
   - issue: 1
-    owner: lnaikins
+    owner: adjeibernardmarfo
     part: part-data
     status: merged
     title: "Synthetic Accra IoT Generator (Traffic, Waste Bins, Smart Meters)"
@@ -54,14 +57,14 @@ cards:
     already_done: "Generator implemented in `analytics/generator/generate_accra_data.py` with realistic rush-hour, market-day, feeder-loss, and packet-dropout profiles."
     where: "`analytics/generator/generate_accra_data.py`"
     how_to_run: "python -m analytics.generator.generate_accra_data --scale medium --out analytics/data/raw"
-    done_when: "Medium (300k+) and EMR-scale (3.5M+) datasets generate cleanly and pass schema validation tests."
+    done_when: "Medium (300k+) and EMR-scale (3.5M+) datasets generate cleanly and pass QA sign-off from @lnaikins."
     steps:
       - "Run generator at `--scale sample` and verify CSV schemas for traffic, waste, and energy."
       - "Generate the full benchmark dataset (`--scale large`) and upload raw files to S3."
-      - "Verify malformed-record rate and missing-packet simulation behave as documented."
+      - "Hand off to @lnaikins to verify malformed-record rate and missing-packet simulation."
 
   - issue: 2
-    owner: lnaikins
+    owner: adjeibernardmarfo
     part: part-data
     status: merged
     title: "Synthetic Data Realism Validation & Statistical Plots"
@@ -70,14 +73,14 @@ cards:
     already_done: "Validation & plotting suite implemented in `analytics/validation/validate_realism.py`."
     where: "`analytics/validation/validate_realism.py`, `docs/figures/`"
     how_to_run: "python -m analytics.validation.validate_realism --data-dir analytics/data/sample --out-dir docs/figures"
-    done_when: "All statistical assertions pass and high-res realism PNG figures are verified for the presentation."
+    done_when: "All statistical assertions pass, high-res realism PNG figures are verified, and @lnaikins signs off."
     steps:
       - "Run `validate_realism.py` and inspect every generated PNG in `docs/figures/`."
       - "Confirm bimodal traffic peaks (07:00–09:00 and 17:00–20:00) and evening energy load peak."
-      - "Summarize key realism findings in `docs/DATA_REALISM_REPORT.md`."
+      - "Hand off to @lnaikins for QA verification and link results."
 
   - issue: 3
-    owner: lnaikins
+    owner: adjeibernardmarfo
     part: part-mapreduce
     status: merged
     title: "MapReduce Jobs 1–3: Traffic Hotspots, Energy Variance & Waste Readiness"
@@ -86,14 +89,14 @@ cards:
     already_done: "Implemented in `analytics/mapreduce/` with pytest unit & combiner-associativity tests."
     where: "`analytics/mapreduce/traffic_hotspots.py`, `energy_patterns.py`, `waste_readiness.py`"
     how_to_run: "pytest analytics/tests/test_mapreduce.py -v"
-    done_when: "All 3 jobs pass local pipe execution, unit tests, and AWS EMR execution on S3."
+    done_when: "All 3 jobs pass local pipe execution, AWS EMR execution on S3, and QA sign-off from @lnaikins."
     steps:
       - "Run `pytest analytics/tests/test_mapreduce.py -v` and confirm combiner associativity tests pass."
       - "Verify Job 2 correctly flags high-variance / high-loss feeders."
-      - "Verify Job 3 retains only the latest timestamp per `(zone_id, bin_id)` and rolls up `% bins >= 80%`."
+      - "Hand off to @lnaikins for edge-case & regression sign-off (#16)."
 
   - issue: 4
-    owner: lnaikins
+    owner: adjeibernardmarfo
     part: part-mapreduce
     status: merged
     title: "MapReduce Job 4 (Original Cross-Domain): Traffic-Aware Waste Dispatch Join"
@@ -102,14 +105,14 @@ cards:
     already_done: "Implemented in `analytics/mapreduce/waste_traffic_join.py` with unit tests."
     where: "`analytics/mapreduce/waste_traffic_join.py`"
     how_to_run: "pytest analytics/tests/test_mapreduce.py -k join -v"
-    done_when: "Join outputs ranked dispatch windows per Accra zone and integrates into the C# backend."
+    done_when: "Join outputs ranked dispatch windows per Accra zone, integrates into the C# backend, and passes @lnaikins QA sign-off."
     steps:
       - "Inspect map-side source tagging (`traffic` vs `waste`) and reduce-side pairing."
       - "Verify Circle and Makola dispatch windows avoid 07:00–09:00 and 17:00–19:00 peaks."
-      - "Export reduced JSON output to seed the C# backend analytics endpoint."
+      - "Hand off to @lnaikins for integration verification (#16)."
 
   - issue: 5
-    owner: lnaikins
+    owner: adjeibernardmarfo
     part: part-mapreduce
     status: merged
     title: "MapReduce Ablation & Benchmark Suite (Scale, Combiner, Key Skew)"
@@ -118,11 +121,11 @@ cards:
     already_done: "Benchmark runner and plotting implemented in `analytics/benchmarks/run_ablations.py`."
     where: "`analytics/benchmarks/run_ablations.py`, `docs/figures/ablation_*.png`"
     how_to_run: "python -m analytics.benchmarks.run_ablations --out-dir docs/figures"
-    done_when: "Ablation CSV tables and PNG charts are generated and paired with AWS EMR runtime numbers."
+    done_when: "Ablation CSV/JSON tables and PNG charts are generated, paired with AWS EMR timings, and verified by @lnaikins."
     steps:
       - "Run local ablations and record shuffle-byte reduction (%) and skew load-balance ratio."
       - "Add AWS EMR cluster timing rows from Mubarak's EMR run into the comparison table."
-      - "Verify charts are readable at presentation font sizes."
+      - "Hand off to @lnaikins for reproducibility verification (#16)."
 
   # ---------------- BERNARD (Backend .NET 10 + State Estimation) ----------------
   - issue: 6
@@ -288,3 +291,68 @@ cards:
       - "Structure slides: Problem -> Lambda Architecture -> Data Realism -> MapReduce Ablations -> State Estimation -> Live App Demo -> Governance & Cost."
       - "Assign speaking sections equally across Mubarak, Bernard, Liza, and Germain."
       - "Run one full timed rehearsal on Saturday evening."
+
+  # ---------------- LIZA (QA & Testing Lead Across Every Stage) ----------------
+  - issue: 16
+    owner: lnaikins
+    part: part-qa
+    status: urgent
+    title: "QA: Data Realism, MapReduce Unit & Combiner-Safety Verification"
+    what: "End-to-end QA verification of the synthetic Accra generator, realism checks, all 4 MapReduce jobs, combiner associativity proofs, and ablation reproducibility (#1–#5)."
+    why: "Guarantees our MapReduce outputs, shuffle-reduction claims, and synthetic data realism are defect-free before EMR submission and presentation."
+    already_done: "Initial unit tests exist in `analytics/tests/test_mapreduce.py` (74% coverage)."
+    where: "`analytics/tests/test_mapreduce.py`, `analytics/validation/validate_realism.py`"
+    how_to_run: "cd analytics && pytest -v --cov=. --cov-report=term-missing"
+    done_when: "All edge cases (corrupt lines, empty inputs, skew partitions, exact combiner equivalence) are tested, results posted on #1–#5, and sign-off recorded."
+    steps:
+      - "Run `pytest -v --cov=.` and add edge-case tests for malformed CSV rows, empty streams, and CLI `--mode` streaming pipes."
+      - "Re-run `validate_realism.py` and `run_ablations.py` to independently confirm numbers and plots."
+      - "Record test evidence on issues #1–#5, flag any failures, and retest fixes before signing off."
+
+  - issue: 17
+    owner: lnaikins
+    part: part-qa
+    status: urgent
+    title: "QA: State Estimation & C# .NET 10 Backend API Route & Regression Testing"
+    what: "Unit, integration, boundary, and regression testing across Energy WLS, Traffic/Waste Kalman estimators, and every C# .NET 10 API route (#6–#9)."
+    why: "Ensures every backend endpoint handles valid payloads, bad inputs (400/404), and state updates reliably without breaking existing flows."
+    already_done: "Starter tests exist in `backend/SmartCityAccra.Tests/SmartCityRouteTests.cs` (76.17% line coverage) and `analytics/tests/test_state_estimation.py`."
+    where: "`backend/SmartCityAccra.Tests/`, `analytics/tests/test_state_estimation.py`"
+    how_to_run: "dotnet test backend/SmartCityAccra.sln -c Release -p:CollectCoverage=true -p:Threshold=70"
+    done_when: "Every API route and estimator boundary case is verified in dev, regression checks pass, and sign-off is linked on #6–#9."
+    steps:
+      - "Test every endpoint (`GET/POST /api/v1/waste/*`, `/subscriptions`, `/traffic/state`, `/energy/state`, `/telemetry/ingest`, `/analytics/summary`) with valid and invalid payloads."
+      - "Verify telemetry ingestion updates live bin/traffic/energy state and doesn't break dispatch or summary routes."
+      - "Record pass/fail results on PRs/issues #6–#9, flag defects, and retest fixes before sign-off."
+
+  - issue: 18
+    owner: lnaikins
+    part: part-qa
+    status: todo
+    title: "QA: Frontend PWA End-to-End Workflow Testing (Driver, Subscriber, AMA)"
+    what: "Component, integration, and live dev-environment E2E testing of the React 19 PWA connected to the .NET 10 API (#10–#11)."
+    why: "Confirms drivers can collect bins, subscribers can activate 24/7 MoMo plans, and AMA officials see live state without UI regressions."
+    already_done: "Starter Vitest suite exists in `frontend/src/App.test.tsx` (76.38% line coverage)."
+    where: "`frontend/src/App.test.tsx`, dev environment (`http://localhost:5173` + `:8000`)"
+    how_to_run: "cd frontend && npm run lint && npm run test:ci && npm run build"
+    done_when: "All 3 user journeys (Driver, Subscriber, AMA Dashboard) + offline fallback banner pass E2E testing in dev and are signed off on #10–#11."
+    steps:
+      - "Run backend (`:8000`) and frontend (`:5173`) together in dev and walk through Driver collect, Subscriber signup, and AMA Dashboard views."
+      - "Stop the backend temporarily to verify the offline fallback banner behaves cleanly and recovers on refresh."
+      - "Expand Vitest tests for any untested UI states, log results on #10–#11, and retest fixes."
+
+  - issue: 19
+    owner: lnaikins
+    part: part-qa
+    status: todo
+    title: "QA: Pre-Release Full-Stack Regression, AWS EMR Verification & Final Sign-Off"
+    what: "Final pre-submission regression matrix covering all 3 domains, AWS EMR S3 outputs (#12), CI green checks, and end-to-end demo rehearsal sign-off."
+    why: "Prevents last-minute regressions before Sunday's deadline and gives the team documented QA sign-off evidence for the technical report."
+    already_done: "CI enforces automated test & 70% coverage gates on every PR."
+    where: "`docs/QA_TEST_REPORT.md`, linked PRs & issues"
+    how_to_run: "Execute full backend + analytics + frontend test suites and staging E2E checklist"
+    done_when: "Full regression checklist passes with zero open critical bugs, EMR outputs are verified, and final QA sign-off is published in `docs/QA_TEST_REPORT.md`."
+    steps:
+      - "Verify all 4 AWS EMR MapReduce step outputs in S3 match local expected schemas and values."
+      - "Run full regression across Driver, Subscriber, AMA Dashboard, Telemetry Ingest, and State Estimation."
+      - "Publish final test summary and sign-off in `docs/QA_TEST_REPORT.md` for Germain to include in the report."

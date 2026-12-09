@@ -11,7 +11,7 @@
   <img alt="React 19 PWA" src="https://img.shields.io/badge/React-19_PWA-1565c0?style=flat-square">
   <img alt="AWS EMR MapReduce" src="https://img.shields.io/badge/AWS_EMR-MapReduce-e65100?style=flat-square">
   <img alt="Zero Paid APIs" src="https://img.shields.io/badge/API_keys-zero_paid_APIs-2e7d32?style=flat-square">
-  <!-- status:badge --><img alt="Issues" src="https://img.shields.io/badge/issues-0_of_15_closed-d4a72c?style=flat-square"><!-- /status:badge -->
+  <!-- status:badge --><img alt="Issues" src="https://img.shields.io/badge/issues-0_of_19_closed-d4a72c?style=flat-square"><!-- /status:badge -->
   <img alt="Deadline" src="https://img.shields.io/badge/deadline-13_Dec_2026-b03a2e?style=flat-square">
 </p>
 
@@ -38,12 +38,12 @@
     <td align="center" width="25%">
       <a href="https://github.com/adjeibernardmarfo"><img src="https://github.com/adjeibernardmarfo.png?size=120" width="80" alt="Bernard"><br><b>Bernard Marfo Adjei</b></a><br>
       <sub><code>adjeibernardmarfo</code></sub><br>
-      <sub>Backend (.NET 10) &amp; State Estimation</sub>
+      <sub>Backend (.NET 10), Data, MapReduce &amp; State Estimation</sub>
     </td>
     <td align="center" width="25%">
       <a href="https://github.com/lnaikins"><img src="https://github.com/lnaikins.png?size=120" width="80" alt="Liza"><br><b>Liza Aikins</b></a><br>
       <sub><code>lnaikins</code></sub><br>
-      <sub>Data, MapReduce &amp; Ablations</sub>
+      <sub>QA &amp; Testing Lead (Unit, Integration, E2E &amp; Regression)</sub>
     </td>
     <td align="center" width="25%">
       <a href="https://github.com/germainemil1"><img src="https://github.com/germainemil1.png?size=120" width="80" alt="Germain"><br><b>Germain Emil Allotey-Pappoe</b></a><br>
@@ -53,13 +53,13 @@
   </tr>
   <tr>
     <td valign="top"><sub><code>frontend/</code>, <code>.github/</code>, <code>deploy/</code>, AWS S3, EMR execution, EC2/CloudFront</sub></td>
-    <td valign="top"><sub><code>backend/</code> (.NET 10 Minimal APIs + xUnit), <code>analytics/state_estimation/</code> (WLS &amp; Kalman)</sub></td>
-    <td valign="top"><sub><code>analytics/generator/</code>, <code>analytics/mapreduce/</code>, <code>analytics/validation/</code>, <code>analytics/benchmarks/</code></sub></td>
+    <td valign="top"><sub><code>backend/</code> (.NET 10 APIs), <code>analytics/generator/</code>, <code>analytics/mapreduce/</code>, <code>analytics/state_estimation/</code>, <code>analytics/benchmarks/</code></sub></td>
+    <td valign="top"><sub><code>backend/SmartCityAccra.Tests/</code>, <code>analytics/tests/</code>, <code>frontend/src/**/*.test.tsx</code>, E2E &amp; regression sign-off on all PRs</sub></td>
     <td valign="top"><sub><code>docs/</code>, Ubuntu governance, privacy/RBAC, FinOps cost model, technical report &amp; slide deck</sub></td>
   </tr>
 </table>
 
-Reviews rotate **Mubarak → Bernard → Liza → Germain → Mubarak**. Branch flow is strictly `feature/*` → `development` → `main` with `CI passed` required on every PR.
+Reviews rotate **Mubarak → Bernard → Liza → Germain → Mubarak**. Branch flow is strictly `feature/*` → `development` → `main` with `CI passed` required on every PR. Every feature update is handed to **Liza (`@lnaikins`)** for unit, integration, E2E, and regression sign-off before completion.
 
 ---
 
@@ -103,7 +103,8 @@ Updated on **09 Dec 2026** by `scripts/update_readme.py` (the *README status* Ac
 | **D · C# .NET 10 Backend API & Route Tests** | System Integration | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#8](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/8) [#9](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/9) |
 | **E · React PWA (Driver, Subscriber, AMA)** | User Experience | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#10](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/10) [#11](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/11) |
 | **F · AWS Cloud, EMR Execution & CI/CD** | Cloud Engineering | ![0/1](https://img.shields.io/badge/0%2F1-closed-9aa0a6?style=flat-square) | [#12](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/12) |
-| **G · Governance, Cost Model, Report & Deck** | Ubuntu & Delivery | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#13](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/13) [#14](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/14) [#15](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/15) |
+| **G · QA, Unit, Integration, E2E & Regression Testing** | Quality & Sign-Off | ![0/4](https://img.shields.io/badge/0%2F4-closed-9aa0a6?style=flat-square) | [#16](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/16) [#17](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/17) [#18](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/18) [#19](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/19) |
+| **H · Governance, Cost Model, Report & Deck** | Ubuntu & Delivery | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#13](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/13) [#14](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/14) [#15](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/15) |
 
 <sub>⏳ = an open pull request references this issue.</sub>
 <!-- /status:progress -->
@@ -120,8 +121,8 @@ Find your name, expand each issue card, and follow the acceptance steps. Close a
 | | Person | Open | Ready to verify | Not started | Jump to |
 | :---: | --- | :---: | :---: | :---: | --- |
 | <img src="https://github.com/Xenongt1.png?size=60" width="28"> | **Mubarak Tijani** · Frontend PWA, UI & AWS/DevOps | 3 | 0 | 3 | [Mubarak's issues](#xenongt1) |
-| <img src="https://github.com/adjeibernardmarfo.png?size=60" width="28"> | **Bernard Marfo Adjei** · Backend (.NET 10) & State Estimation Lead | 4 | 4 | 0 | [Bernard's issues](#adjeibernardmarfo) |
-| <img src="https://github.com/lnaikins.png?size=60" width="28"> | **Liza Aikins** · Data Engineering, MapReduce & Ablations | 5 | 5 | 0 | [Liza's issues](#lnaikins) |
+| <img src="https://github.com/adjeibernardmarfo.png?size=60" width="28"> | **Bernard Marfo Adjei** · Backend (.NET 10), Data, MapReduce & State Estimation Lead | 9 | 9 | 0 | [Bernard's issues](#adjeibernardmarfo) |
+| <img src="https://github.com/lnaikins.png?size=60" width="28"> | **Liza Aikins** · QA & Testing Lead (Unit, Integration, E2E & Regression) | 4 | 0 | 4 | [Liza's issues](#lnaikins) |
 | <img src="https://github.com/germainemil1.png?size=60" width="28"> | **Germain Emil Allotey-Pappoe** · Security, Governance, Docs & Presentation | 3 | 0 | 3 | [Germain's issues](#germainemil1) |
 
 ### How to pick up an issue
@@ -209,7 +210,117 @@ Frontend PWA, UI & AWS/DevOps · [`Xenongt1`](https://github.com/Xenongt1) · **
 
 <h3 id="adjeibernardmarfo"><img src="https://github.com/adjeibernardmarfo.png?size=60" width="32" align="center"> Bernard Marfo Adjei</h3>
 
-Backend (.NET 10) & State Estimation Lead · [`adjeibernardmarfo`](https://github.com/adjeibernardmarfo) · **4 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Aadjeibernardmarfo)
+Backend (.NET 10), Data, MapReduce & State Estimation Lead · [`adjeibernardmarfo`](https://github.com/adjeibernardmarfo) · **9 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Aadjeibernardmarfo)
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#1 · Synthetic Accra IoT Generator (Traffic, Waste Bins, Smart Meters)</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Configurable generator producing 50k (CI) up to 3.5M+ rows across Accra zones (Circle, Makola, East Legon, Osu, Madina, Spintex, Airport, Tema). |
+| **Why it matters** | Proves MapReduce at real urban scale without hardware costs; feeds both local pipes and AWS EMR. |
+| **Already done** | Generator implemented in `analytics/generator/generate_accra_data.py` with realistic rush-hour, market-day, feeder-loss, and packet-dropout profiles. |
+| **Where to work** | `analytics/generator/generate_accra_data.py` |
+| **How to run** | `python -m analytics.generator.generate_accra_data --scale medium --out analytics/data/raw` |
+| **Done when** | Medium (300k+) and EMR-scale (3.5M+) datasets generate cleanly and pass QA sign-off from @lnaikins. |
+
+**Steps**
+
+1. Run generator at `--scale sample` and verify CSV schemas for traffic, waste, and energy.
+2. Generate the full benchmark dataset (`--scale large`) and upload raw files to S3.
+3. Hand off to @lnaikins to verify malformed-record rate and missing-packet simulation.
+
+[Open issue #1 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/1)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#2 · Synthetic Data Realism Validation & Statistical Plots</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Automated realism audit comparing generated Accra distributions against urban baselines (bimodal rush-hour traffic, evening residential energy peak & ~40% feeder losses, Makola vs East Legon waste fill curves). |
+| **Why it matters** | Proves synthetic data is statistically grounded and produces clean PNG charts for the PPT and report. |
+| **Already done** | Validation & plotting suite implemented in `analytics/validation/validate_realism.py`. |
+| **Where to work** | `analytics/validation/validate_realism.py`, `docs/figures/` |
+| **How to run** | `python -m analytics.validation.validate_realism --data-dir analytics/data/sample --out-dir docs/figures` |
+| **Done when** | All statistical assertions pass, high-res realism PNG figures are verified, and @lnaikins signs off. |
+
+**Steps**
+
+1. Run `validate_realism.py` and inspect every generated PNG in `docs/figures/`.
+2. Confirm bimodal traffic peaks (07:00–09:00 and 17:00–20:00) and evening energy load peak.
+3. Hand off to @lnaikins for QA verification and link results.
+
+[Open issue #2 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/2)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#3 · MapReduce Jobs 1–3: Traffic Hotspots, Energy Variance & Waste Readiness</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Three Hadoop Streaming Python MapReduce jobs with In-Mapper Combining (`(sum, count)` and `(sum, sum_sq, count)`) plus Top-10 congested intersections. |
+| **Why it matters** | Core graded requirement: demonstrates reusable MapReduce patterns, combiner safety, and composite keys. |
+| **Already done** | Implemented in `analytics/mapreduce/` with pytest unit & combiner-associativity tests. |
+| **Where to work** | `analytics/mapreduce/traffic_hotspots.py`, `energy_patterns.py`, `waste_readiness.py` |
+| **How to run** | `pytest analytics/tests/test_mapreduce.py -v` |
+| **Done when** | All 3 jobs pass local pipe execution, AWS EMR execution on S3, and QA sign-off from @lnaikins. |
+
+**Steps**
+
+1. Run `pytest analytics/tests/test_mapreduce.py -v` and confirm combiner associativity tests pass.
+2. Verify Job 2 correctly flags high-variance / high-loss feeders.
+3. Hand off to @lnaikins for edge-case & regression sign-off (#16).
+
+[Open issue #3 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/3)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#4 · MapReduce Job 4 (Original Cross-Domain): Traffic-Aware Waste Dispatch Join</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Reduce-side join combining Traffic hourly congestion profiles with Waste zone fill pressure on `(zone_id, hour_of_day)` to rank optimal truck dispatch windows. |
+| **Why it matters** | Original cross-domain MapReduce job solving a problem neither dataset can answer alone. |
+| **Already done** | Implemented in `analytics/mapreduce/waste_traffic_join.py` with unit tests. |
+| **Where to work** | `analytics/mapreduce/waste_traffic_join.py` |
+| **How to run** | `pytest analytics/tests/test_mapreduce.py -k join -v` |
+| **Done when** | Join outputs ranked dispatch windows per Accra zone, integrates into the C# backend, and passes @lnaikins QA sign-off. |
+
+**Steps**
+
+1. Inspect map-side source tagging (`traffic` vs `waste`) and reduce-side pairing.
+2. Verify Circle and Makola dispatch windows avoid 07:00–09:00 and 17:00–19:00 peaks.
+3. Hand off to @lnaikins for integration verification (#16).
+
+[Open issue #4 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/4)
+
+</details>
+
+<details>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#5 · MapReduce Ablation & Benchmark Suite (Scale, Combiner, Key Skew)</b></summary>
+
+| | |
+| --- | --- |
+| **What it is** | Quantitative ablations comparing sequential vs MapReduce scaling, no-combiner vs combiner vs in-mapper combining shuffle bytes, and naive key vs composite key under Circle/Makola skew. |
+| **Why it matters** | Provides hard numbers and charts proving why MapReduce is needed and what each optimization contributes. |
+| **Already done** | Benchmark runner and plotting implemented in `analytics/benchmarks/run_ablations.py`. |
+| **Where to work** | `analytics/benchmarks/run_ablations.py`, `docs/figures/ablation_*.png` |
+| **How to run** | `python -m analytics.benchmarks.run_ablations --out-dir docs/figures` |
+| **Done when** | Ablation CSV/JSON tables and PNG charts are generated, paired with AWS EMR timings, and verified by @lnaikins. |
+
+**Steps**
+
+1. Run local ablations and record shuffle-byte reduction (%) and skew load-balance ratio.
+2. Add AWS EMR cluster timing rows from Mubarak's EMR run into the comparison table.
+3. Hand off to @lnaikins for reproducibility verification (#16).
+
+[Open issue #5 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/5)
+
+</details>
 
 <details>
 <summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#6 · Energy Grid State Estimation (WLS + Bad-Data / Loss Detection)</b></summary>
@@ -301,115 +412,93 @@ Backend (.NET 10) & State Estimation Lead · [`adjeibernardmarfo`](https://githu
 
 <h3 id="lnaikins"><img src="https://github.com/lnaikins.png?size=60" width="32" align="center"> Liza Aikins</h3>
 
-Data Engineering, MapReduce & Ablations · [`lnaikins`](https://github.com/lnaikins) · **5 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Alnaikins)
+QA & Testing Lead (Unit, Integration, E2E & Regression) · [`lnaikins`](https://github.com/lnaikins) · **4 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Alnaikins)
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#1 · Synthetic Accra IoT Generator (Traffic, Waste Bins, Smart Meters)</b></summary>
+<summary><img alt="start today" src="https://img.shields.io/badge/-start_now-b03a2e?style=flat-square"> <b>#16 · QA: Data Realism, MapReduce Unit & Combiner-Safety Verification</b></summary>
 
 | | |
 | --- | --- |
-| **What it is** | Configurable generator producing 50k (CI) up to 3.5M+ rows across Accra zones (Circle, Makola, East Legon, Osu, Madina, Spintex, Airport, Tema). |
-| **Why it matters** | Proves MapReduce at real urban scale without hardware costs; feeds both local pipes and AWS EMR. |
-| **Already done** | Generator implemented in `analytics/generator/generate_accra_data.py` with realistic rush-hour, market-day, feeder-loss, and packet-dropout profiles. |
-| **Where to work** | `analytics/generator/generate_accra_data.py` |
-| **How to run** | `python -m analytics.generator.generate_accra_data --scale medium --out analytics/data/raw` |
-| **Done when** | Medium (300k+) and EMR-scale (3.5M+) datasets generate cleanly and pass schema validation tests. |
+| **What it is** | End-to-end QA verification of the synthetic Accra generator, realism checks, all 4 MapReduce jobs, combiner associativity proofs, and ablation reproducibility (#1–#5). |
+| **Why it matters** | Guarantees our MapReduce outputs, shuffle-reduction claims, and synthetic data realism are defect-free before EMR submission and presentation. |
+| **Already done** | Initial unit tests exist in `analytics/tests/test_mapreduce.py` (74% coverage). |
+| **Where to work** | `analytics/tests/test_mapreduce.py`, `analytics/validation/validate_realism.py` |
+| **How to run** | `cd analytics && pytest -v --cov=. --cov-report=term-missing` |
+| **Done when** | All edge cases (corrupt lines, empty inputs, skew partitions, exact combiner equivalence) are tested, results posted on #1–#5, and sign-off recorded. |
 
 **Steps**
 
-1. Run generator at `--scale sample` and verify CSV schemas for traffic, waste, and energy.
-2. Generate the full benchmark dataset (`--scale large`) and upload raw files to S3.
-3. Verify malformed-record rate and missing-packet simulation behave as documented.
+1. Run `pytest -v --cov=.` and add edge-case tests for malformed CSV rows, empty streams, and CLI `--mode` streaming pipes.
+2. Re-run `validate_realism.py` and `run_ablations.py` to independently confirm numbers and plots.
+3. Record test evidence on issues #1–#5, flag any failures, and retest fixes before signing off.
 
-[Open issue #1 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/1)
+[Open issue #16 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/16)
 
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#2 · Synthetic Data Realism Validation & Statistical Plots</b></summary>
+<summary><img alt="start today" src="https://img.shields.io/badge/-start_now-b03a2e?style=flat-square"> <b>#17 · QA: State Estimation & C# .NET 10 Backend API Route & Regression Testing</b></summary>
 
 | | |
 | --- | --- |
-| **What it is** | Automated realism audit comparing generated Accra distributions against urban baselines (bimodal rush-hour traffic, evening residential energy peak & ~40% feeder losses, Makola vs East Legon waste fill curves). |
-| **Why it matters** | Proves synthetic data is statistically grounded and produces clean PNG charts for the PPT and report. |
-| **Already done** | Validation & plotting suite implemented in `analytics/validation/validate_realism.py`. |
-| **Where to work** | `analytics/validation/validate_realism.py`, `docs/figures/` |
-| **How to run** | `python -m analytics.validation.validate_realism --data-dir analytics/data/sample --out-dir docs/figures` |
-| **Done when** | All statistical assertions pass and high-res realism PNG figures are verified for the presentation. |
+| **What it is** | Unit, integration, boundary, and regression testing across Energy WLS, Traffic/Waste Kalman estimators, and every C# .NET 10 API route (#6–#9). |
+| **Why it matters** | Ensures every backend endpoint handles valid payloads, bad inputs (400/404), and state updates reliably without breaking existing flows. |
+| **Already done** | Starter tests exist in `backend/SmartCityAccra.Tests/SmartCityRouteTests.cs` (76.17% line coverage) and `analytics/tests/test_state_estimation.py`. |
+| **Where to work** | `backend/SmartCityAccra.Tests/`, `analytics/tests/test_state_estimation.py` |
+| **How to run** | `dotnet test backend/SmartCityAccra.sln -c Release -p:CollectCoverage=true -p:Threshold=70` |
+| **Done when** | Every API route and estimator boundary case is verified in dev, regression checks pass, and sign-off is linked on #6–#9. |
 
 **Steps**
 
-1. Run `validate_realism.py` and inspect every generated PNG in `docs/figures/`.
-2. Confirm bimodal traffic peaks (07:00–09:00 and 17:00–20:00) and evening energy load peak.
-3. Summarize key realism findings in `docs/DATA_REALISM_REPORT.md`.
+1. Test every endpoint (`GET/POST /api/v1/waste/*`, `/subscriptions`, `/traffic/state`, `/energy/state`, `/telemetry/ingest`, `/analytics/summary`) with valid and invalid payloads.
+2. Verify telemetry ingestion updates live bin/traffic/energy state and doesn't break dispatch or summary routes.
+3. Record pass/fail results on PRs/issues #6–#9, flag defects, and retest fixes before sign-off.
 
-[Open issue #2 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/2)
+[Open issue #17 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/17)
 
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#3 · MapReduce Jobs 1–3: Traffic Hotspots, Energy Variance & Waste Readiness</b></summary>
+<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#18 · QA: Frontend PWA End-to-End Workflow Testing (Driver, Subscriber, AMA)</b></summary>
 
 | | |
 | --- | --- |
-| **What it is** | Three Hadoop Streaming Python MapReduce jobs with In-Mapper Combining (`(sum, count)` and `(sum, sum_sq, count)`) plus Top-10 congested intersections. |
-| **Why it matters** | Core graded requirement: demonstrates reusable MapReduce patterns, combiner safety, and composite keys. |
-| **Already done** | Implemented in `analytics/mapreduce/` with pytest unit & combiner-associativity tests. |
-| **Where to work** | `analytics/mapreduce/traffic_hotspots.py`, `energy_patterns.py`, `waste_readiness.py` |
-| **How to run** | `pytest analytics/tests/test_mapreduce.py -v` |
-| **Done when** | All 3 jobs pass local pipe execution, unit tests, and AWS EMR execution on S3. |
+| **What it is** | Component, integration, and live dev-environment E2E testing of the React 19 PWA connected to the .NET 10 API (#10–#11). |
+| **Why it matters** | Confirms drivers can collect bins, subscribers can activate 24/7 MoMo plans, and AMA officials see live state without UI regressions. |
+| **Already done** | Starter Vitest suite exists in `frontend/src/App.test.tsx` (76.38% line coverage). |
+| **Where to work** | `frontend/src/App.test.tsx`, dev environment (`http://localhost:5173` + `:8000`) |
+| **How to run** | `cd frontend && npm run lint && npm run test:ci && npm run build` |
+| **Done when** | All 3 user journeys (Driver, Subscriber, AMA Dashboard) + offline fallback banner pass E2E testing in dev and are signed off on #10–#11. |
 
 **Steps**
 
-1. Run `pytest analytics/tests/test_mapreduce.py -v` and confirm combiner associativity tests pass.
-2. Verify Job 2 correctly flags high-variance / high-loss feeders.
-3. Verify Job 3 retains only the latest timestamp per `(zone_id, bin_id)` and rolls up `% bins >= 80%`.
+1. Run backend (`:8000`) and frontend (`:5173`) together in dev and walk through Driver collect, Subscriber signup, and AMA Dashboard views.
+2. Stop the backend temporarily to verify the offline fallback banner behaves cleanly and recovers on refresh.
+3. Expand Vitest tests for any untested UI states, log results on #10–#11, and retest fixes.
 
-[Open issue #3 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/3)
+[Open issue #18 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/18)
 
 </details>
 
 <details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#4 · MapReduce Job 4 (Original Cross-Domain): Traffic-Aware Waste Dispatch Join</b></summary>
+<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#19 · QA: Pre-Release Full-Stack Regression, AWS EMR Verification & Final Sign-Off</b></summary>
 
 | | |
 | --- | --- |
-| **What it is** | Reduce-side join combining Traffic hourly congestion profiles with Waste zone fill pressure on `(zone_id, hour_of_day)` to rank optimal truck dispatch windows. |
-| **Why it matters** | Original cross-domain MapReduce job solving a problem neither dataset can answer alone. |
-| **Already done** | Implemented in `analytics/mapreduce/waste_traffic_join.py` with unit tests. |
-| **Where to work** | `analytics/mapreduce/waste_traffic_join.py` |
-| **How to run** | `pytest analytics/tests/test_mapreduce.py -k join -v` |
-| **Done when** | Join outputs ranked dispatch windows per Accra zone and integrates into the C# backend. |
+| **What it is** | Final pre-submission regression matrix covering all 3 domains, AWS EMR S3 outputs (#12), CI green checks, and end-to-end demo rehearsal sign-off. |
+| **Why it matters** | Prevents last-minute regressions before Sunday's deadline and gives the team documented QA sign-off evidence for the technical report. |
+| **Already done** | CI enforces automated test & 70% coverage gates on every PR. |
+| **Where to work** | `docs/QA_TEST_REPORT.md`, linked PRs & issues |
+| **How to run** | `Execute full backend + analytics + frontend test suites and staging E2E checklist` |
+| **Done when** | Full regression checklist passes with zero open critical bugs, EMR outputs are verified, and final QA sign-off is published in `docs/QA_TEST_REPORT.md`. |
 
 **Steps**
 
-1. Inspect map-side source tagging (`traffic` vs `waste`) and reduce-side pairing.
-2. Verify Circle and Makola dispatch windows avoid 07:00–09:00 and 17:00–19:00 peaks.
-3. Export reduced JSON output to seed the C# backend analytics endpoint.
+1. Verify all 4 AWS EMR MapReduce step outputs in S3 match local expected schemas and values.
+2. Run full regression across Driver, Subscriber, AMA Dashboard, Telemetry Ingest, and State Estimation.
+3. Publish final test summary and sign-off in `docs/QA_TEST_REPORT.md` for Germain to include in the report.
 
-[Open issue #4 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/4)
-
-</details>
-
-<details>
-<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#5 · MapReduce Ablation & Benchmark Suite (Scale, Combiner, Key Skew)</b></summary>
-
-| | |
-| --- | --- |
-| **What it is** | Quantitative ablations comparing sequential vs MapReduce scaling, no-combiner vs combiner vs in-mapper combining shuffle bytes, and naive key vs composite key under Circle/Makola skew. |
-| **Why it matters** | Provides hard numbers and charts proving why MapReduce is needed and what each optimization contributes. |
-| **Already done** | Benchmark runner and plotting implemented in `analytics/benchmarks/run_ablations.py`. |
-| **Where to work** | `analytics/benchmarks/run_ablations.py`, `docs/figures/ablation_*.png` |
-| **How to run** | `python -m analytics.benchmarks.run_ablations --out-dir docs/figures` |
-| **Done when** | Ablation CSV tables and PNG charts are generated and paired with AWS EMR runtime numbers. |
-
-**Steps**
-
-1. Run local ablations and record shuffle-byte reduction (%) and skew load-balance ratio.
-2. Add AWS EMR cluster timing rows from Mubarak's EMR run into the comparison table.
-3. Verify charts are readable at presentation font sizes.
-
-[Open issue #5 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/5)
+[Open issue #19 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/19)
 
 </details>
 
