@@ -1,0 +1,5 @@
+job4-waste-traffic-join: Map input records=2750002;Map output records=2740190;Reduce shuffle bytes=17492305;Reduce output records=192;
+job3-waste-readiness: Map input records=750001;Map output records=750000;Reduce shuffle bytes=8699228;Reduce output records=8;
+job2-energy-variance: Map input records=750001;Map output records=1536;Reduce shuffle bytes=56293;Reduce output records=192;
+job1-ablation-no-combiner: Map input records=2000001;Map output records=1990190;Reduce shuffle bytes=17668606;Reduce output records=960;
+job1-traffic-hotspots: Map input records=2000001;Map output records=7680;Reduce shuffle bytes=163409;Reduce output records=960;
