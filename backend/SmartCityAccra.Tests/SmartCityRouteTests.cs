@@ -128,5 +128,15 @@ public sealed class SmartCityRouteTests : IClassFixture<WebApplicationFactory<Pr
         Assert.NotNull(summary);
         Assert.True(summary.ActiveSmartBins >= 8);
         Assert.True(summary.FlaggedEnergyFeeders >= 2);
+
+        var mrResp = await _client.GetAsync("/api/v1/analytics/mapreduce");
+        Assert.Equal(HttpStatusCode.OK, mrResp.StatusCode);
+        var mrText = await mrResp.Content.ReadAsStringAsync();
+        Assert.Contains("job1_top10_congested_intersections", mrText);
+
+        var abResp = await _client.GetAsync("/api/v1/analytics/ablations");
+        Assert.Equal(HttpStatusCode.OK, abResp.StatusCode);
+        var abText = await abResp.Content.ReadAsStringAsync();
+        Assert.Contains("combiner_ablation", abText);
     }
 }
