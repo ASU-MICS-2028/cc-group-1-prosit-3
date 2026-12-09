@@ -61,11 +61,11 @@ resource "aws_iam_role_policy" "github_deploy" {
         Resource = "*"
       },
       {
-        # MapReduce scripts and batch data for EMR; EMR results the API serves.
+        # MapReduce scripts and batch data for EMR; results the API serves; the model registry.
         Effect = "Allow"
         Action = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
         Resource = ["${aws_s3_bucket.datalake.arn}/scripts/*", "${aws_s3_bucket.datalake.arn}/output/api/*",
-        "${aws_s3_bucket.datalake.arn}/raw/batch/*"]
+        "${aws_s3_bucket.datalake.arn}/raw/batch/*", "${aws_s3_bucket.datalake.arn}/models/*"]
       },
       {
         Effect   = "Allow"

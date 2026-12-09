@@ -1,0 +1,55 @@
+# Nightly ML retraining (orchestration for the brief's "model monitoring and retraining").
+#
+# 1. Pulls the batch dataset from the data lake (raw/batch/medium/)
+# 2. Retrains the traffic forecast and evaluates it against the naive baseline
+# 3. Registers the version in s3://<datalake>/models/ and promotes it only if it is no worse
+#    than the live version (deploy/ml/register_model.py)
+# The API picks up the live metrics from output/api/ within 15 minutes.
+
+name: ML retrain
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 03:00 UTC = 03:00 Accra
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: analytics/requirements.txt
+
+      - run: pip install -r analytics/requirements.txt boto3
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: af-south-1
+
+      - name: Pull training data from the data lake
+        run: |
+          mkdir -p analytics/data/train
+          aws s3 sync "s3://${{ vars.DATALAKE_BUCKET }}/raw/batch/medium/" analytics/data/train/ --only-show-errors
+          ls -la analytics/data/train
+
+      - name: Train and evaluate
+        working-directory: analytics
+        run: python -m state_estimation.ml_forecast --data-dir data/train --out-dir out
+
+      - name: Register the version
+        run: |
+          python deploy/ml/register_model.py --bucket "${{ vars.DATALAKE_BUCKET }}" --model traffic-forecast \
+            --metrics analytics/out/ml_forecast_metrics.json --figure analytics/out/ml_traffic_forecast_vs_baseline.png \
+            --version "${{ github.run_number }}" --git-sha "${{ github.sha }}" | tee card.json
+          echo "### Traffic forecast v${{ github.run_number }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat card.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
