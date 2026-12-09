@@ -4,8 +4,14 @@ from __future__ import annotations
 import numpy as np
 
 from state_estimation.energy_wls import run_wls_grid_estimation
-from state_estimation.traffic_kalman import run_traffic_kalman_filter, simulate_adaptive_signal_efficiency
-from state_estimation.waste_kalman import compare_dispatch_efficiency, estimate_bin_state
+from state_estimation.traffic_kalman import (
+    run_traffic_kalman_filter,
+    simulate_adaptive_signal_efficiency,
+)
+from state_estimation.waste_kalman import (
+    compare_dispatch_efficiency,
+    estimate_bin_state,
+)
 
 
 def test_energy_wls_detects_unmetered_load_on_makola_feeder() -> None:

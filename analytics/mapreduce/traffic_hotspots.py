@@ -50,8 +50,7 @@ def map_records(lines: Iterable[str], in_mapper_combining: bool = False) -> Iter
             entry = acc[key]
             entry[0] += float(veh)
             entry[1] += 1
-            if spd < entry[2]:
-                entry[2] = spd
+            entry[2] = min(entry[2], spd)
             if veh > entry[3]:
                 entry[3] = float(veh)
     for key, entry in acc.items():
@@ -67,10 +66,8 @@ def combine_values(values: Iterable[tuple[float, int, float, int]]) -> tuple[flo
     for s_veh, cnt, spd, m_veh in values:
         total_veh += s_veh
         total_cnt += cnt
-        if spd < min_spd:
-            min_spd = spd
-        if m_veh > max_veh:
-            max_veh = m_veh
+        min_spd = min(min_spd, spd)
+        max_veh = max(max_veh, m_veh)
     return total_veh, total_cnt, min_spd, max_veh
 
 
