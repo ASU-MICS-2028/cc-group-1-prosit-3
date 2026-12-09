@@ -71,7 +71,7 @@ aws emr wait cluster-terminated --region $REGION --cluster-id "$CID" || true
 
 echo "4/4 Collect timings"
 mkdir -p docs/evidence/emr
-aws emr describe-cluster --region $REGION --cluster-id "$CID" --output json > "docs/evidence/emr/cluster-$RUN.json"
+# Cluster description is not saved: its security group IDs trip the secret scanner.
 aws emr list-steps --region $REGION --cluster-id "$CID" --output json > "docs/evidence/emr/steps-$RUN.json"
 python3 - "$RUN" "$CID" "$OUT" <<'EOF' > "docs/evidence/emr/emr_run_summary.json"
 import json, sys, datetime as dt

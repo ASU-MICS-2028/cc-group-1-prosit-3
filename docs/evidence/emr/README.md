@@ -14,4 +14,4 @@ Run with `deploy/emr/run_pipeline.sh`.
 
 **Combiner ablation:** in-mapper combining cut Job 1's shuffle from 17.7 MB to 0.16 MB, 99.1% less, with the same 960 output records. Wall time is about the same at this size, because start-up dominates each step. The saving in network traffic grows with the data.
 
-Files: `emr_run_summary.json` (step timings), `steps-*.json` and `cluster-*.json` (raw EMR API output), `shuffle_counters.txt` (Hadoop counters from the step logs), `sample-*.tsv` (first lines of each output).
+Files: `emr_run_summary.json` (step timings), `steps-*.json` (raw EMR step list), `shuffle_counters.txt` (Hadoop counters from the step logs), `sample-*.tsv` (first lines of each output).
