@@ -78,13 +78,13 @@ resource "aws_iam_role_policy" "app" {
         # The API serves EMR MapReduce results synced from the data lake.
         Effect   = "Allow"
         Action   = ["s3:GetObject"]
-        Resource = "${aws_s3_bucket.datalake.arn}/output/*"
+        Resource = ["${aws_s3_bucket.datalake.arn}/output/*", "${aws_s3_bucket.datalake.arn}/scripts/server/*"]
       },
       {
         Effect    = "Allow"
         Action    = ["s3:ListBucket"]
         Resource  = aws_s3_bucket.datalake.arn
-        Condition = { StringLike = { "s3:prefix" = ["output/*"] } }
+        Condition = { StringLike = { "s3:prefix" = ["output/*", "scripts/server/*"] } }
       },
       {
         Effect   = "Allow"

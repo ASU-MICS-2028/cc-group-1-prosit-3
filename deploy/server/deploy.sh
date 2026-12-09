@@ -25,6 +25,8 @@ docker rm -f "placeholder-$HOST_PORT" >/dev/null 2>&1 || true
 up() {
   TAG="$1" docker compose -p "sc-$ENV" -f "$BASE/compose.yml" pull --quiet
   TAG="$1" docker compose -p "sc-$ENV" -f "$BASE/compose.yml" up -d --remove-orphans
+  # proxy.conf may have been replaced by this release; a bind-mounted file needs a restart.
+  TAG="$1" docker compose -p "sc-$ENV" -f "$BASE/compose.yml" restart proxy
 }
 
 healthy() {

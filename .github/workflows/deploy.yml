@@ -86,13 +86,16 @@ jobs:
               || aws s3 cp "$f" "s3://${{ vars.DATALAKE_BUCKET }}/$key" --only-show-errors
           done
 
+      - name: Ship the server files (proxy, compose, deploy script)
+        run: aws s3 sync deploy/server "s3://${{ vars.DATALAKE_BUCKET }}/scripts/server" --delete --exclude "*.tftpl" --only-show-errors
+
       - name: Release on the app server (SSM Run Command)
         run: |
           id=$(aws ssm send-command \
             --instance-ids "${{ vars.APP_INSTANCE_ID }}" \
             --document-name AWS-RunShellScript \
             --comment "deploy $TARGET ${GITHUB_SHA::7}" \
-            --parameters "commands=[\"/opt/smartcity/deploy.sh $TARGET $GITHUB_SHA\"]" \
+            --parameters "commands=[\"aws s3 cp s3://${{ vars.DATALAKE_BUCKET }}/scripts/server/ /opt/smartcity/ --recursive --exclude '*' --include proxy.conf --include compose.yml --include deploy.sh --region $AWS_REGION --only-show-errors && chmod +x /opt/smartcity/deploy.sh && /opt/smartcity/deploy.sh $TARGET $GITHUB_SHA\"]" \
             --timeout-seconds 600 \
             --query Command.CommandId --output text)
           echo "SSM command $id"
