@@ -14,7 +14,9 @@
 3. Build the screens in the order of section 11, using the screen specs in section 8. Each spec lists the data the screen shows, its states, and example copy.
 4. Before handing anything over, run the checklist in section 10 on every frame.
 
-What we want back is in section 12.
+What we want back is in section 12. Section 14 describes the clickable prototype, section 15 explains how the whole system behaves from the user's side, and section 16 lists backend work the screens depend on.
+
+**The process after the design:** Liza builds the design system, Mubarak reviews it; Liza builds the screens and the prototype, Mubarak reviews them; then the team meets, walks through the prototype, and agrees on final changes. Only after that meeting is the frontend coded. Anything the screens need that the backend doesn't do yet goes to Bernard (section 16).
 
 **What this document is not.** It is not a moodboard and it has no pictures of a finished design. The screenshots in `docs/design/current/` are the screens we have today. They are there to show what to move away from, not to copy.
 
@@ -588,7 +590,8 @@ Everything else, Twi/Ga layouts, audio prompts
 
 ## 12. What we want back
 
-1. A Figma file with pages: **Cover · Foundations · Components · Resident · Driver · Console · Portal · Flows (prototypes) · Archive**.
+1. A Figma file with pages: **Cover · Foundations · Components · Resident · Driver · Console · Portal · Prototype · Archive**.
+1a. A **clickable prototype** (section 14) that the team can walk through in one meeting.
 2. Foundations as Figma **variables** (colour light and dark, spacing, radius, type) so we can export them into `frontend/src/index.css`.
 3. Components with variants and states named the way the code will name them (`Button/Primary/Default`, `StatusTag/ActNow`).
 4. Each screen at 390 px (phone) or 1440 px (console), plus 768 px for resident Home and Report, with its offline and empty states next to it.
@@ -606,3 +609,102 @@ Questions to Mubarak. Data and API questions go to Bernard; wording on privacy a
 - **Liza:** test plan for the offline report flow and the driver's offline route.
 - **Team:** is MapReduce a separate course requirement? The brief doesn't mention it, so the console keeps it in Analytics (C12) and nowhere else.
 - **Team:** product name. "SmartCity Accra" is the project name; a resident-facing name could be shorter and local. Not needed before the demo.
+
+
+---
+
+## 14. The prototype
+
+We want a clickable Figma prototype good enough to run the team meeting from, and to show the examiners if the live app has a problem. It joins the four apps into one story.
+
+### 14.1 Setup
+- One Figma page called **Prototype**. Phone frames at 390 × 844 inside an iPhone/Android device frame; console and portal at 1440 × 900.
+- One **start screen** per flow, named `▶ Flow 1 · Report a blocked drain` and so on, so anyone can open a flow from Figma's prototype menu.
+- Interactions: tap / click to move, "Navigate to" with Smart Animate for sheets and steps (300 ms, the easing curve from 5.6), "Back" on every back arrow, overlays for sheets and dialogs, scroll inside long screens.
+- Use **variables** for the few things that change during a flow (bin fill %, report status, offline on/off) so one screen can show several states instead of copying it ten times.
+- Show **one offline moment** in each phone flow (toggle a variable: banner appears, the action is queued, then it sends).
+- Data in the prototype is the same everywhere: the same bins, the same corridor names, the same report number across apps.
+
+### 14.2 Flows to prototype (in this order)
+
+| # | Flow | Apps it crosses | Screens |
+|---|---|---|---|
+| 1 | **A resident reports a blocked drain and sees it fixed** | Resident → Console → Driver/crew → Resident | A3 → A4 (photo, place, category suggested, details, sent) → C8 report arrives, officer assigns → crew marks done → A6 shows "Fixed", resident taps "Yes, it's fixed" |
+| 2 | **A bin fills up and gets collected** | Sensor → Console → Driver → Resident | C1 shows Makola bin 1 turn red → C3 dispatch → B2 route updates ("1 stop added") → B3 Collected → A3 resident's bin shows "Collected 10:42" |
+| 3 | **The system suggests a longer green at Circle; the officer decides** | Console → Portal | C4 suggestion with explanation card → officer taps Change, adds a reason → C9 decision log entry → D1 public view shows the change |
+| 4 | **Residents vote on a rule** | Resident → Console → Portal | A12 proposal "Collect Makola bins at 85% instead of 80%?" → Support → C13 officer closes the vote and publishes the response → D5 result |
+| 5 | **A resident subscribes to 24/7 collection** | Resident | A9 plans → A10 MoMo demo prompt → waiting → success → A11 my plan |
+| 6 | **Air quality warning before school** | Resident | A13 alert "Unhealthy for sensitive groups until 11:00 in Madina" → A8 forecast with advice |
+| 7 | **A journalist downloads data** | Portal | D2 SDG 11 → D3 catalogue → D4 dataset page → download |
+| 8 | **A sensor goes offline** | Console → Resident | C11 gateway "Offline since 09:40" → C2 alert → resident's A3 shows the stale freshness mark |
+
+Flows 1 to 3 are the core of the demo. If time runs out, stop after flow 5.
+
+### 14.3 Meeting script (10 minutes)
+1. Flow 2 (2 min): sensors to collection, the whole loop.
+2. Flow 1 (3 min): what a resident does, what the AMA does.
+3. Flow 3 (2 min): automated suggestion, human decision, public record.
+4. Flow 4 (1 min): residents control the rules.
+5. Open questions (2 min): note each change agreed in the Figma file as a comment.
+
+---
+
+## 15. How the whole system works, from the user's side
+
+This is what the screens must make true. The designer doesn't need to know the cloud details, but every screen should fit this picture.
+
+### 15.1 Where data comes from
+1. **Sensors** in each zone (bins, junctions, feeders, air stations, water meters, drain gauges) report to their zone's **edge gateway** every few seconds.
+2. The gateway sends one batch over the internet to AWS IoT Core. If the network is down, it keeps the readings and sends them later. **This is why every reading shows its freshness**: a reading can arrive late.
+3. Within about a second the reading reaches the API, which updates the **live state** (the current fill of each bin, speed on each corridor, load on each feeder) using estimators that fill gaps when sensors drop out.
+4. Every reading is also kept in the data lake. Every night, **batch jobs** (MapReduce on EMR) compute the longer patterns: busiest hours, best collection windows, feeders with suspicious losses. These feed the console's Analytics page and the public portal.
+5. **Models** (traffic forecast, bin fill forecast, air forecast, complaint classifier) are retrained on a schedule. The console's Models page shows each model's version and accuracy.
+
+So on any screen there are two kinds of numbers: **live** (seconds old, with a freshness mark) and **batch** (computed overnight, labelled "Updated last night at 02:00"). Design them to look different.
+
+### 15.2 How decisions are made
+- The system **suggests**; people **decide** for anything that affects residents directly (traffic timings, collection rules, alerts to the public). Officers accept, change or keep the current setting; each choice and reason goes to the decision log (C9).
+- Some actions are automatic within limits set by vote or by the AMA (for example, adding a full bin to today's route). The rule that allowed it is linked from the decision log.
+- Residents can see the rules, vote on changes (A12) and read every decision in the public log (D6).
+
+### 15.3 Accounts and roles
+- **Resident:** phone number and SMS code, or anonymous. Anonymous residents can browse, report and vote on nothing (votes need an account, one per phone number).
+- **Driver:** signs in on a shared truck phone with a crew code; sees only today's route.
+- **AMA officer, auditor, community leader:** sign in on the console; what they see depends on role (C14).
+- For the demo, a role picker on the sign-in screen is fine ("Continue as resident / driver / officer"), clearly marked as a demo.
+
+### 15.4 Notifications
+- Push (PWA) when the app is installed, SMS as fallback: report status changes, bin collected, collection delayed, air or flood warning for the resident's area.
+- Console: in-app alerts list plus email for "act now" alerts.
+
+### 15.5 Offline behaviour
+- Resident and driver apps open and show the last known data offline, with "Offline since …".
+- Reports, collections and votes made offline are queued and sent automatically; the sync queue (A15, B4) shows what is waiting.
+- The console assumes a connection; if it drops, it shows a banner and stops accepting decisions until it is back.
+
+### 15.6 Environments (for the meeting)
+- **Staging** is where the team tries changes; **production** is the demo URL. Every merge to `development` updates staging; every merge to `main` updates production after Mubarak approves. Links are in the README.
+
+---
+
+## 16. Backend work the screens depend on (for Bernard)
+
+Bernard's API covers waste, traffic, energy, subscriptions, telemetry ingest, the audit log and analytics. The screens in this spec also need the following. Agree priorities at the design review meeting; Tier 1 screens (section 11) need the first group.
+
+**Needed for Tier 1 screens**
+- `displayName` on bins, zones, feeders and corridors (section 7.2).
+- **Air quality:** accept `air` readings at ingest (PM2.5 already arrives from the gateways), `GET /api/v1/air/stations`, `GET /api/v1/air/forecast?station=` (48 h, AQI category per hour).
+- **Citizen reports:** `POST /api/v1/reports` (photo upload by presigned S3 URL, location, category, description, anonymous allowed), `GET /reports?mine=true`, `GET /reports/{id}`, `GET /reports/nearby?lat&lng`, status changes by officers, `POST /reports/classify` (category suggestion with confidence).
+- **Decisions:** suggestions with explanation fields (decision, top inputs with values, model and version) and `POST /decisions/{id}` accept / change / keep with reason; `GET /decisions` for the log. The current audit log is a start.
+- **Alerts:** `GET /api/v1/alerts?zoneId=` with severity, status, assignee; acknowledge / assign / resolve.
+
+**Needed for Tier 2**
+- Proposals and votes: `GET/POST /proposals`, `POST /proposals/{id}/votes` (one per account), result publishing.
+- Water and flooding: accept `water` and `flood` readings, `GET /water/state`, `GET /flood/state`.
+- Models registry: `GET /models` (name, version, metric vs baseline, trained at, drift, status).
+- Sensors: `GET /devices` (type, zone, battery, last seen, gateway).
+- Driver: shift start/end, "couldn't collect" with reason, crew identity.
+- Open data: `GET /open-data/datasets`, `GET /open-data/datasets/{id}` with download links (files in S3 `open-data/`).
+- Auth: phone + SMS code for residents, roles for console users (today the role comes from a header, which is fine for the demo only).
+
+The cloud side for all of these exists or is being built (S3 for photos and open data, Kinesis for readings, EMR for batch). Ask Mubarak for bucket paths or queues.
