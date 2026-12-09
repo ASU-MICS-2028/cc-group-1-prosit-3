@@ -18,12 +18,16 @@ resource "aws_iam_role" "github_deploy" {
       Condition = {
         StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" }
         StringLike = {
-          "token.actions.githubusercontent.com:sub" = [
-            "repo:${var.github_repo}:environment:production",
-            "repo:${var.github_repo}:environment:staging",
-            "repo:${var.github_repo}:ref:refs/heads/main",
-            "repo:${var.github_repo}:ref:refs/heads/development",
-          ]
+          # GitHub may send either the classic subject (repo:owner/name:...) or the immutable one
+          # (repo:owner@<id>/name@<id>:...), so both are allowed.
+          "token.actions.githubusercontent.com:sub" = flatten([
+            for prefix in ["repo:${var.github_repo}", var.github_sub_prefix] : [
+              "${prefix}:environment:production",
+              "${prefix}:environment:staging",
+              "${prefix}:ref:refs/heads/main",
+              "${prefix}:ref:refs/heads/development",
+            ]
+          ])
         }
       }
     }]

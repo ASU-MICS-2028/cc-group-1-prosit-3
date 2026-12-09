@@ -73,6 +73,12 @@ variable "db_instance_class" {
   default     = "db.t4g.micro"
 }
 
+variable "github_sub_prefix" {
+  description = "Immutable OIDC subject prefix for the repo (gh api repos/<repo>/actions/oidc/customization/sub)"
+  type        = string
+  default     = "repo:ASU-MICS-2028@326597623/cc-group-1-prosit-3@1452234171"
+}
+
 variable "github_repo" {
   description = "Repository allowed to deploy through the GitHub OIDC role"
   type        = string
