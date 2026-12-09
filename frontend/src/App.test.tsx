@@ -158,6 +158,19 @@ describe('SmartCity Accra PWA', () => {
     expect(screen.getByText('LOSS / FAULT')).toBeInTheDocument();
   });
 
+  it('displays Live IoT Telemetry & Alarms Monitor and acknowledges an alarm', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /Live IoT Monitor/i }));
+    expect(await screen.findByText(/Feeder Voltage \(V\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Feeder Load Share/i)).toBeInTheDocument();
+
+    const ackBtn = screen.getByRole('button', { name: /Acknowledge FDR_MAKOLA/i });
+    await user.click(ackBtn);
+    expect(screen.getByText(/Ack'd/i)).toBeInTheDocument();
+  });
+
   it('shows offline banner when backend API is unreachable', async () => {
     mockedApi.getBins.mockRejectedValueOnce(new Error('network error'));
     render(<App />);

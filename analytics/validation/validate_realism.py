@@ -27,6 +27,11 @@ import matplotlib.pyplot as plt
 
 
 def validate_and_plot(data_dir: Path, out_dir: Path) -> dict[str, object]:
+    if not (data_dir / "traffic_readings.csv").exists():
+        from generator.generate_accra_data import generate_all
+
+        print(f"[info] Dataset not found in '{data_dir}' — generating deterministic Accra sample (seed=42)...")
+        generate_all(data_dir, scale="sample", seed=42)
     out_dir.mkdir(parents=True, exist_ok=True)
     report: dict[str, object] = {"checks": {}, "passed": True}
 

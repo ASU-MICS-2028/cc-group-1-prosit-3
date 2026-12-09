@@ -1,0 +1,83 @@
+#nullable enable
+
+using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
+
+namespace SmartCityAccra.Api.Data;
+
+public sealed class SmartBinEntity
+{
+    [Key]
+    public string BinId { get; set; } = string.Empty;
+    public string ZoneId { get; set; } = string.Empty;
+    public double Lat { get; set; }
+    public double Lng { get; set; }
+    public string SubscriberTier { get; set; } = string.Empty;
+    public double FillPct { get; set; }
+    public double FillVelocityPerHr { get; set; }
+    public double HoursToFull { get; set; }
+    public double BatteryPct { get; set; }
+    public double KalmanVariance { get; set; } = 9.0;
+    public DateTimeOffset LastUpdatedUtc { get; set; }
+}
+
+public sealed class TrafficCorridorEntity
+{
+    [Key]
+    public string ZoneId { get; set; } = string.Empty;
+    public string CorridorName { get; set; } = string.Empty;
+    public double EstimatedVehicleCount { get; set; }
+    public double EstimatedSpeedKmh { get; set; }
+    public string CongestionLevel { get; set; } = string.Empty;
+    public int RecommendedGreenSplitSec { get; set; }
+    public double KalmanVariance { get; set; } = 16.0;
+    public DateTimeOffset LastUpdatedUtc { get; set; }
+}
+
+public sealed class EnergyFeederEntity
+{
+    [Key]
+    public string ZoneId { get; set; } = string.Empty;
+    public string FeederId { get; set; } = string.Empty;
+    public double MeasuredKw { get; set; }
+    public double EstimatedKw { get; set; }
+    public double EstimatedVoltageV { get; set; }
+    public double NormalizedResidual { get; set; }
+    public bool LossOrFaultDetected { get; set; }
+    public DateTimeOffset LastUpdatedUtc { get; set; }
+}
+
+public sealed class SubscriptionEntity
+{
+    [Key]
+    public string SubscriptionId { get; set; } = string.Empty;
+    public string SubscriberName { get; set; } = string.Empty;
+    public string PhoneNumber { get; set; } = string.Empty;
+    public string ZoneId { get; set; } = string.Empty;
+    public string Tier { get; set; } = string.Empty;
+    public decimal MonthlyFeeGhs { get; set; }
+    public string AssignedBinId { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAtUtc { get; set; }
+}
+
+public sealed class AuditLogEntity
+{
+    [Key]
+    public long Id { get; set; }
+    public DateTimeOffset TimestampUtc { get; set; }
+    public string ActorId { get; set; } = string.Empty;
+    public string ActorRole { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty;
+    public string TargetId { get; set; } = string.Empty;
+    public string Details { get; set; } = string.Empty;
+}
+
+public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> options) : DbContext(options)
+{
+    public DbSet<SmartBinEntity> SmartBins => Set<SmartBinEntity>();
+    public DbSet<TrafficCorridorEntity> TrafficCorridors => Set<TrafficCorridorEntity>();
+    public DbSet<EnergyFeederEntity> EnergyFeeders => Set<EnergyFeederEntity>();
+    public DbSet<SubscriptionEntity> Subscriptions => Set<SubscriptionEntity>();
+    public DbSet<AuditLogEntity> AuditLogs => Set<AuditLogEntity>();
+}

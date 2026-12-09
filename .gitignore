@@ -24,6 +24,9 @@ analytics/data/emr_output/
 backend/**/bin/
 backend/**/obj/
 backend/**/coverage/
+*.db
+*.db-shm
+*.db-wal
 *.user
 *.suo
 
