@@ -24,40 +24,40 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
   return (
     <section className="space-y-6" aria-label="AMA SmartCity Operations Dashboard">
       <div>
-        <p className="text-[11px] font-semibold tracking-widest uppercase text-sky-400">
-          Lambda Architecture Intelligence
-        </p>
-        <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-white">
+        <h2 className="text-2xl font-bold tracking-tight text-white">
           AMA SmartCity Command Center
         </h2>
+        <p className="mt-0.5 text-sm text-slate-400">
+          Unified Lambda Architecture · Live State Estimation (Speed) + AWS EMR MapReduce (Batch)
+        </p>
       </div>
 
       {/* 4 Elevated KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="glass-panel rounded-2xl p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B1221] p-5 shadow-lg shadow-black/30">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
               Avg Corridor Speed
             </span>
-            <span className="rounded-lg bg-sky-500/15 p-2 text-sky-400 ring-1 ring-sky-500/25">
+            <span className="rounded-lg bg-sky-500/15 p-2 text-sky-400">
               <Gauge className="h-4 w-4" />
             </span>
           </div>
           <p className="mt-3 font-mono text-3xl font-bold text-white">
-            {summary?.avgCorridorSpeedKmh ?? 0}
-            <span className="ml-1 font-sans text-xs font-normal text-slate-400">km/h</span>
+            {summary?.avgCorridorSpeedKmh ?? 0}{' '}
+            <span className="font-sans text-sm font-normal text-slate-400">km/h</span>
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            Hotspot: <b className="text-rose-400">{summary?.mostCongestedZone ?? '—'}</b>
+            Worst hotspot: <b className="text-rose-400">{summary?.mostCongestedZone ?? '—'}</b>
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B1221] p-5 shadow-lg shadow-black/30">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
               WLS Grid Loss
             </span>
-            <span className="rounded-lg bg-rose-500/15 p-2 text-rose-400 ring-1 ring-rose-500/25">
+            <span className="rounded-lg bg-rose-500/15 p-2 text-rose-400">
               <Zap className="h-4 w-4" />
             </span>
           </div>
@@ -65,32 +65,31 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
             {summary?.estimatedGridLossPct ?? 0}%
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            {summary?.flaggedEnergyFeeders ?? 0} feeders flagged for faults/theft
+            {summary?.flaggedEnergyFeeders ?? 0} feeders flagged for loss/theft
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B1221] p-5 shadow-lg shadow-black/30">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
               Critical Smart Bins
             </span>
-            <span className="rounded-lg bg-amber-500/15 p-2 text-amber-400 ring-1 ring-amber-500/25">
+            <span className="rounded-lg bg-amber-500/15 p-2 text-amber-400">
               <AlertTriangle className="h-4 w-4" />
             </span>
           </div>
           <p className="mt-3 font-mono text-3xl font-bold text-white">
-            {summary?.criticalBinsCount ?? 0}
-            <span className="text-lg text-slate-500"> / {summary?.activeSmartBins ?? 0}</span>
+            {summary?.criticalBinsCount ?? 0} / {summary?.activeSmartBins ?? 0}
           </p>
           <p className="mt-1 text-xs text-slate-400">Bins &ge;80% full awaiting pickup</p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B1221] p-5 shadow-lg shadow-black/30">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
               ML Forecast MAE
             </span>
-            <span className="rounded-lg bg-emerald-500/15 p-2 text-emerald-400 ring-1 ring-emerald-500/25">
+            <span className="rounded-lg bg-emerald-500/15 p-2 text-emerald-400">
               <Cpu className="h-4 w-4" />
             </span>
           </div>
@@ -100,18 +99,18 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
       </div>
 
       {/* MapReduce EMR Ablation Proof Strip */}
-      <div className="glass-panel grid gap-4 rounded-2xl border-emerald-500/15 bg-gradient-to-r from-[#0B172B] via-[#0F1F38] to-[#0B1E26] p-5 sm:grid-cols-3">
+      <div className="grid gap-4 rounded-2xl border border-emerald-500/20 bg-gradient-to-r from-[#0C1829] via-[#0D1E2E] to-[#0B2227] p-5 shadow-xl shadow-black/30 sm:grid-cols-3">
         <div className="flex items-center gap-3.5">
-          <span className="rounded-xl bg-emerald-500/15 p-2.5 text-emerald-400 ring-1 ring-emerald-500/25">
+          <span className="rounded-xl bg-emerald-500/15 p-2.5 text-emerald-400 ring-1 ring-emerald-400/25">
             <Activity className="h-5 w-5" />
           </span>
           <div>
             <p className="text-xs text-slate-400">In-Mapper Combining Shuffle</p>
-            <p className="font-mono text-lg font-bold text-emerald-400">-97.21% Bytes</p>
+            <p className="font-mono text-lg font-bold text-emerald-300">-97.21% Bytes Shuffled</p>
           </div>
         </div>
         <div className="flex items-center gap-3.5">
-          <span className="rounded-xl bg-sky-500/15 p-2.5 text-sky-400 ring-1 ring-sky-500/25">
+          <span className="rounded-xl bg-sky-500/15 p-2.5 text-sky-400 ring-1 ring-sky-400/25">
             <Gauge className="h-5 w-5" />
           </span>
           <div>
@@ -122,19 +121,19 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
           </div>
         </div>
         <div className="flex items-center gap-3.5">
-          <span className="rounded-xl bg-amber-500/15 p-2.5 text-amber-400 ring-1 ring-amber-500/25">
+          <span className="rounded-xl bg-amber-500/15 p-2.5 text-amber-400 ring-1 ring-amber-400/25">
             <Zap className="h-5 w-5" />
           </span>
           <div>
             <p className="text-xs text-slate-400">Adaptive Signal Delay Saved</p>
-            <p className="font-mono text-lg font-bold text-amber-300">-55.97% Wait</p>
+            <p className="font-mono text-lg font-bold text-amber-300">-55.97% Mean Wait</p>
           </div>
         </div>
       </div>
 
-      {/* 2-Column Live State Panels */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="glass-panel rounded-2xl p-5">
+      {/* 2-Column Live State Tables */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B1221] p-5 shadow-lg shadow-black/30">
           <h3 className="text-sm font-semibold text-white">
             Traffic Kalman State &amp; Adaptive Signal Splits
           </h3>
@@ -147,7 +146,7 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
               return (
                 <div
                   key={t.zoneId}
-                  className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3"
+                  className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -157,14 +156,14 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
                       </span>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${getCongestionBadge(t.congestionLevel)}`}
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${getCongestionBadge(t.congestionLevel)}`}
                     >
                       {t.congestionLevel} · {t.recommendedGreenSplitSec}s
                     </span>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-sky-500 to-violet-400"
+                      className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-400"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -174,7 +173,7 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
           </div>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0B1221] p-5 shadow-lg shadow-black/30">
           <h3 className="text-sm font-semibold text-white">
             Energy Grid WLS State &amp; Loss Detection
           </h3>
@@ -190,7 +189,7 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
               return (
                 <div
                   key={e.feederId}
-                  className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3"
+                  className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -201,16 +200,16 @@ export function AmaDashboardView({ summary, traffic, energy }: AmaDashboardViewP
                       </span>
                     </div>
                     {e.lossOrFaultDetected ? (
-                      <span className="shrink-0 rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                      <span className="shrink-0 rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-300">
                         LOSS / FAULT
                       </span>
                     ) : (
-                      <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                      <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
                         NORMAL
                       </span>
                     )}
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
                     <div
                       className={`h-full rounded-full ${
                         e.lossOrFaultDetected

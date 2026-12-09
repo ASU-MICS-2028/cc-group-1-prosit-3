@@ -98,8 +98,8 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
   return (
     <section className="space-y-6" aria-label="24/7 Smart Bin Subscriptions">
       {/* Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-[#0B172A] via-[#0E2238] to-[#082B27] p-6 shadow-xl sm:p-8">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold tracking-wider uppercase text-emerald-300">
+      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-[#0B172A] via-[#0B1D2C] to-[#082A29] p-6 shadow-2xl shadow-black/40 sm:p-8">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold tracking-wider uppercase text-emerald-300">
           <Sparkles className="h-3.5 w-3.5" />
           24/7 Automated Smart Bin Care · Zero Overflows
         </span>
@@ -107,8 +107,8 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
           Never Worry About Your Waste Bin Again
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-slate-300">
-          Ultrasonic IoT sensors monitor your bin around the clock and automatically dispatch the
-          nearest Accra truck through uncongested corridors before it ever overflows.
+          IoT ultrasonic sensors monitor your bin around the clock and automatically dispatch the
+          nearest Accra waste truck via low-congestion corridors before it ever overflows.
         </p>
       </div>
 
@@ -117,14 +117,14 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
         {PLANS.map((plan) => {
           const selected = tier === plan.tier;
           const borderClass = selected
-            ? 'border-emerald-400/70 ring-2 ring-emerald-500/25 bg-emerald-500/[0.06]'
-            : 'border-white/[0.08] hover:border-white/20';
+            ? 'border-emerald-400/60 bg-emerald-500/[0.06] shadow-[0_0_30px_rgba(16,185,129,0.12)]'
+            : 'border-white/[0.08] bg-[#0B1221] hover:border-white/[0.18]';
           return (
             <button
               key={plan.tier}
               type="button"
               onClick={() => setTier(plan.tier)}
-              className={`glass-panel flex flex-col justify-between rounded-2xl border p-6 text-left transition ${borderClass}`}
+              className={`flex flex-col justify-between rounded-2xl border p-6 text-left transition ${borderClass}`}
             >
               <div>
                 <span
@@ -132,10 +132,10 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
                 >
                   {plan.badge}
                 </span>
-                <h3 className="mt-3.5 text-lg font-bold text-white">{plan.name}</h3>
-                <p className="mt-2 font-mono text-3xl font-bold text-emerald-400">
+                <h3 className="mt-3 text-lg font-bold text-white">{plan.name}</h3>
+                <p className="mt-2 font-mono text-3xl font-extrabold text-emerald-400">
                   GHS {plan.priceGhs}
-                  <span className="font-sans text-xs font-normal text-slate-400"> / month</span>
+                  <span className="font-sans text-sm font-normal text-slate-400"> / mo</span>
                 </p>
                 <p className="mt-2 text-xs text-slate-400">{plan.description}</p>
                 <ul className="mt-4 space-y-2 text-xs text-slate-300">
@@ -147,7 +147,7 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
                   ))}
                 </ul>
               </div>
-              <div className="mt-5 border-t border-white/[0.07] pt-3 text-xs font-semibold text-white">
+              <div className="mt-5 pt-3 text-xs font-semibold text-emerald-300">
                 {selected ? '✓ Selected Plan' : 'Select Plan →'}
               </div>
             </button>
@@ -156,12 +156,15 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
       </div>
 
       {/* Checkout Form */}
-      <form onSubmit={handleSubmit} className="glass-panel rounded-2xl p-6">
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-2xl border border-white/[0.08] bg-[#0B1221] p-6 shadow-xl shadow-black/30"
+      >
         <h3 className="text-base font-bold text-white">
           Activate 24/7 Smart Bin Care (Mock MTN MoMo / Telecel Cash)
         </h3>
         <p className="mt-1 text-xs text-slate-400">
-          Persists directly to EF Core database &amp; records an immutable audit log entry.
+          Persists directly to EF Core database &amp; writes an immutable audit log entry.
         </p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -173,7 +176,7 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
               value={subscriberName}
               onChange={(e) => setSubscriberName(e.target.value)}
               placeholder="e.g. Ama Mensah"
-              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#070D19] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#060B16] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
             />
           </label>
 
@@ -186,7 +189,7 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               placeholder="0244123456"
-              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#070D19] px-3.5 py-2.5 font-mono text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#060B16] px-3.5 py-2.5 font-mono text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
             />
           </label>
 
@@ -195,7 +198,7 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
             <select
               value={zoneId}
               onChange={(e) => setZoneId(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#070D19] px-3.5 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#060B16] px-3.5 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
             >
               {ACCRA_ZONES.map((z) => (
                 <option key={z} value={z}>
@@ -210,13 +213,13 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.28)] transition hover:bg-emerald-400 disabled:opacity-50"
           >
             <ShieldCheck className="h-4 w-4" />
             <span>{submitting ? 'Activating...' : 'Activate 24/7 Subscription'}</span>
           </button>
           {feedback && (
-            <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300">
+            <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-sm font-medium text-emerald-300">
               {feedback}
             </span>
           )}
@@ -224,13 +227,13 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
       </form>
 
       {/* Active Subscriptions */}
-      <div className="glass-panel rounded-2xl p-6">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0B1221] p-6 shadow-lg shadow-black/30">
         <h3 className="text-sm font-semibold text-white">
           Active Subscriptions ({subscriptions.length})
         </h3>
         {subscriptions.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-400">
-            No subscriptions created yet in this session—activate one above to verify persistence.
+          <p className="mt-2 text-sm text-slate-400">
+            No subscriptions created yet in this session—activate one above to see live persistence.
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-white/[0.06] text-sm">
@@ -242,8 +245,8 @@ export function SubscriberView({ subscriptions, onSubscribe }: SubscriberViewPro
                 <div>
                   <span className="font-semibold text-white">{sub.subscriberName}</span>
                   <span className="mx-2 text-slate-600">·</span>
-                  <span className="text-slate-300">{sub.zoneId}</span>
-                  <span className="ml-2 rounded bg-white/[0.06] px-2 py-0.5 font-mono text-xs text-slate-300">
+                  <span className="text-slate-400">{sub.zoneId}</span>
+                  <span className="ml-2 rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-xs text-slate-300">
                     {sub.assignedBinId}
                   </span>
                 </div>

@@ -61,7 +61,7 @@ export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
     if (priorityStops.length >= 2) {
       const routeCoords: L.LatLngExpression[] = priorityStops.map((s) => [s.lat, s.lng]);
       L.polyline(routeCoords, {
-        color: '#34d399',
+        color: '#10b981',
         weight: 3,
         dashArray: '6, 8',
         opacity: 0.9,
@@ -70,31 +70,27 @@ export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
 
     for (const bin of bins) {
       const color = getMarkerColor(bin.fillPct);
-      // Outer subtle glow ring for critical bins
       if (bin.fillPct >= 80) {
         L.circleMarker([bin.lat, bin.lng], {
           radius: 17,
-          stroke: false,
+          color: 'transparent',
           fillColor: color,
           fillOpacity: 0.22,
         }).addTo(group);
       }
       const marker = L.circleMarker([bin.lat, bin.lng], {
         radius: bin.fillPct >= 80 ? 9 : 7,
-        color: '#050911',
+        color: '#050811',
         weight: 2,
         fillColor: color,
-        fillOpacity: 0.96,
+        fillOpacity: 1,
       });
       marker.bindPopup(
-        `<div style="font-family:'Plus Jakarta Sans',sans-serif;min-width:165px;line-height:1.45">
+        `<div style="font-family:'Plus Jakarta Sans',sans-serif;min-width:160px;line-height:1.45">
           <div style="font-weight:700;color:#f8fafc;font-size:13px">${bin.binId}</div>
-          <div style="color:#94a3b8;font-size:11px;margin-top:2px">Zone: ${bin.zoneId} · ${bin.subscriberTier}</div>
-          <div style="margin-top:6px;font-size:12px">
-            <span style="color:${color};font-weight:700">${bin.fillPct}% Full</span>
-            <span style="color:#64748b"> · ETA ${bin.hoursToFull}h</span>
-          </div>
-          <div style="color:#64748b;font-size:11px;margin-top:2px">Battery: ${bin.batteryPct}%</div>
+          <div style="color:#94a3b8;font-size:11px;margin-bottom:4px">Zone: ${bin.zoneId}</div>
+          <div style="color:${color};font-weight:700;font-size:12px">Fill: ${bin.fillPct}% · ETA ${bin.hoursToFull}h</div>
+          <div style="color:#64748b;font-size:11px;margin-top:2px">Tier: ${bin.subscriberTier} · Bat ${bin.batteryPct}%</div>
         </div>`,
       );
       marker.addTo(group);
@@ -102,18 +98,18 @@ export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
   }, [bins, priorityStops]);
 
   return (
-    <div className="glass-panel dark-accra-map overflow-hidden rounded-2xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-5 py-3.5">
+    <div className="smartcity-dark-map overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1221] shadow-2xl shadow-black/40">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-5 py-3.5">
         <div>
-          <h2 className="text-sm font-semibold text-white">Accra Live Geo-Dispatch Map</h2>
+          <h3 className="text-sm font-semibold text-white">Live Accra Smart-Bin Map</h3>
           <p className="text-xs text-slate-400">
-            Dark vector telemetry overlay · Dashed emerald line indicates optimal pickup route
+            Dark tactical OpenStreetMap · dashed emerald dispatch corridor
           </p>
         </div>
         <div className="flex items-center gap-3.5 text-[11px] font-medium text-slate-300">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" />
-            &ge;80% Critical
+            &ge;80%
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
@@ -128,7 +124,7 @@ export function AccraBinMap({ bins, priorityStops }: AccraBinMapProps) {
       <div
         ref={containerRef}
         data-testid="accra-bin-map"
-        className="h-[430px] w-full bg-[#070d18]"
+        className="h-[430px] w-full bg-[#070d19]"
       />
     </div>
   );
