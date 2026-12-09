@@ -28,6 +28,11 @@ import matplotlib.pyplot as plt
 
 def train_and_evaluate_traffic_ml(data_dir: Path, out_dir: Path) -> dict[str, object]:
     """Build hourly zone series from traffic CSV, train GBDT vs naive persistence baseline."""
+    if not (data_dir / "traffic_readings.csv").exists():
+        from generator.generate_accra_data import generate_all
+
+        print(f"[info] Dataset not found in '{data_dir}' — generating deterministic Accra sample (seed=42)...")
+        generate_all(data_dir, scale="sample", seed=42)
     # Aggregate to (zone_id, day_hour_index) -> mean vehicle count
     buckets: dict[tuple[str, str], list[int]] = defaultdict(list)
     with (data_dir / "traffic_readings.csv").open(encoding="utf-8") as f:
