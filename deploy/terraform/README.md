@@ -40,7 +40,7 @@ terraform apply tfplan
 Gateway certificates are written to `deploy/terraform/.certs/` (git-ignored, mode 600).
 
 ## Cost (rough, at the simulator's rate)
-Kinesis 1 shard about $0.45 a day, Firehose and S3 cents, IoT Core and Lambda cents. About $15 a month for ingestion. Hosting: t4g.small ~$15, t4g.nano NAT ~$4, db.t4g.micro ~$16, CloudFront and VPC origins free at this traffic. EMR is about $1 a run. Total about $50-55 a month; budget alert at $60.
+Kinesis 1 shard about $0.45 a day, Firehose and S3 cents, IoT Core and Lambda cents. About $64 a month always-on (Kinesis shard $17.50, app server $19, database $18.75, NAT $8.40), plus usage. EMR is about $0.20 a run. Full breakdown: `docs/finops/COST_MODEL.md`.
 
 ## Tear down
 `terraform destroy`. The data lake has `force_destroy` on, so it empties itself.
