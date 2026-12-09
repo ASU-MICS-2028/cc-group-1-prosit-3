@@ -23,7 +23,7 @@ from generator.accra_config import (
     SUBSCRIBER_TIERS,
 )
 
-START_EPOCH = dt.datetime(2026, 11, 1, 0, 0, 0, tzinfo=dt.timezone.utc)
+START_EPOCH = dt.datetime(2026, 11, 1, 0, 0, 0, tzinfo=dt.UTC)
 
 
 def _traffic_hour_multiplier(hour: np.ndarray, is_weekend: np.ndarray) -> np.ndarray:

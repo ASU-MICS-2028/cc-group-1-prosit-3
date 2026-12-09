@@ -5,15 +5,24 @@ from collections import defaultdict
 
 from mapreduce.energy_patterns import (
     combine_values as energy_combine,
+)
+from mapreduce.energy_patterns import (
     map_records as energy_map,
+)
+from mapreduce.energy_patterns import (
     reduce_key as energy_reduce,
 )
 from mapreduce.traffic_hotspots import (
     combine_values as traffic_combine,
+)
+from mapreduce.traffic_hotspots import (
     map_records as traffic_map,
+)
+from mapreduce.traffic_hotspots import (
     reduce_key as traffic_reduce,
 )
-from mapreduce.waste_readiness import map_records as waste_map, reduce_zone
+from mapreduce.waste_readiness import map_records as waste_map
+from mapreduce.waste_readiness import reduce_zone
 from mapreduce.waste_traffic_join import map_tagged_lines, reduce_joined
 
 

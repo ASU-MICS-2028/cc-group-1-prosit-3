@@ -1,0 +1,10 @@
+{
+  "train_samples": 2137,
+  "test_samples": 535,
+  "naive_mae": 2.821,
+  "ml_mae": 0.659,
+  "naive_rmse": 3.979,
+  "ml_rmse": 0.928,
+  "mae_improvement_pct": 76.64,
+  "beats_baseline": true
+}

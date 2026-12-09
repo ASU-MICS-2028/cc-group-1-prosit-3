@@ -7,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<ISmartCityStore, InMemorySmartCityStore>();
+builder.Services.AddSingleton<IMapReduceArtifactService, MapReduceArtifactService>();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
@@ -74,9 +75,15 @@ app.MapPost("/api/v1/telemetry/ingest", async (
     return Results.Ok(await store.IngestTelemetryAsync(readings, ct));
 });
 
-// Unified AMA Operations & MapReduce Summary Route
+// Unified AMA Operations & MapReduce Summary Routes
 app.MapGet("/api/v1/analytics/summary", async (ISmartCityStore store, CancellationToken ct) =>
     Results.Ok(await store.GetSummaryAsync(ct)));
+
+app.MapGet("/api/v1/analytics/mapreduce", async (IMapReduceArtifactService artifacts, CancellationToken ct) =>
+    Results.Ok(await artifacts.GetMapReduceOutputsAsync(ct)));
+
+app.MapGet("/api/v1/analytics/ablations", async (IMapReduceArtifactService artifacts, CancellationToken ct) =>
+    Results.Ok(await artifacts.GetAblationResultsAsync(ct)));
 
 app.Run();
 

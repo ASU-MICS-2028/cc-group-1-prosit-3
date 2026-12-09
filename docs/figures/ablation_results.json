@@ -1,53 +1,53 @@
 {
   "combiner_ablation": {
-    "raw_records_shuffled": 24878,
-    "in_mapper_records_shuffled": 3806,
-    "record_reduction_pct": 84.7,
-    "raw_shuffle_kb": 807.81,
-    "in_mapper_shuffle_kb": 127.38,
-    "byte_reduction_pct": 84.23,
-    "map_time_no_combiner_ms": 19.96,
-    "map_time_in_mapper_ms": 18.15,
+    "raw_records_shuffled": 149284,
+    "in_mapper_records_shuffled": 3841,
+    "record_reduction_pct": 97.43,
+    "raw_shuffle_kb": 4846.81,
+    "in_mapper_shuffle_kb": 135.01,
+    "byte_reduction_pct": 97.21,
+    "map_time_no_combiner_ms": 144.9,
+    "map_time_in_mapper_ms": 100.4,
     "exact_numerical_equivalence": true
   },
   "skew_ablation": {
     "num_reducers": 4,
     "naive_zone_key_loads": [
-      6861,
-      10130,
-      2276,
-      5611
+      41252,
+      60744,
+      13781,
+      33507
     ],
     "composite_key_loads": [
-      6537,
-      6665,
-      6293,
-      5383
+      39666,
+      39692,
+      37591,
+      32335
     ],
-    "naive_max_to_mean_ratio": 1.629,
-    "composite_max_to_mean_ratio": 1.072
+    "naive_max_to_mean_ratio": 1.628,
+    "composite_max_to_mean_ratio": 1.064
   },
   "scale_ablation": [
     {
       "rows": 10000,
-      "sequential_sec": 0.0092,
-      "parallel_mr_in_mapper_sec": 0.9867,
-      "seq_rows_per_sec": 1086684,
-      "mr_rows_per_sec": 10134
+      "sequential_sec": 0.0091,
+      "parallel_mr_in_mapper_sec": 1.0051,
+      "seq_rows_per_sec": 1095938,
+      "mr_rows_per_sec": 9949
     },
     {
       "rows": 50000,
-      "sequential_sec": 0.0471,
-      "parallel_mr_in_mapper_sec": 0.9567,
-      "seq_rows_per_sec": 1060798,
-      "mr_rows_per_sec": 52264
+      "sequential_sec": 0.0535,
+      "parallel_mr_in_mapper_sec": 0.9823,
+      "seq_rows_per_sec": 934890,
+      "mr_rows_per_sec": 50903
     },
     {
       "rows": 150000,
-      "sequential_sec": 0.1741,
-      "parallel_mr_in_mapper_sec": 1.0088,
-      "seq_rows_per_sec": 861551,
-      "mr_rows_per_sec": 148685
+      "sequential_sec": 0.1522,
+      "parallel_mr_in_mapper_sec": 1.0173,
+      "seq_rows_per_sec": 985294,
+      "mr_rows_per_sec": 147455
     }
   ]
 }
