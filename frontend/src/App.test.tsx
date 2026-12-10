@@ -1,8 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { smartCityApi } from './api/smartCityApi';
+import type { MapViewProps } from './components/MapView';
+import * as fx from './test/fixtures';
 
 vi.mock('./api/smartCityApi', () => ({
   smartCityApi: {
@@ -17,164 +19,265 @@ vi.mock('./api/smartCityApi', () => ({
   },
 }));
 
-const mockedApi = vi.mocked(smartCityApi);
+// Leaflet needs a real layout engine; the list view is what jsdom can check.
+vi.mock('./components/MapView', () => ({
+  MAP_CREDIT: '',
+  MapView: (p: MapViewProps) => (
+    <section aria-label={p.title}>
+      {p.toolbar}
+      <ul>
+        {(p.stops ?? []).map((s) => (
+          <li key={s.n}>
+            Stop {s.n}, {s.label}
+          </li>
+        ))}
+        {(p.markers ?? []).map((m) => (
+          <li key={m.id}>{m.label}</li>
+        ))}
+      </ul>
+    </section>
+  ),
+}));
 
-function seedMocks(): void {
-  mockedApi.getBins.mockResolvedValue([
-    {
-      binId: 'BIN_MAKOLA_001',
-      zoneId: 'MAKOLA',
-      lat: 5.5476,
-      lng: -0.2072,
-      subscriberTier: 'commercial_247',
-      fillPct: 91.5,
-      fillVelocityPerHr: 6.2,
-      hoursToFull: 0,
-      batteryPct: 92,
-      lastUpdatedUtc: '2026-12-09T12:00:00Z',
-    },
-    {
-      binId: 'BIN_EAST_LEGON_001',
-      zoneId: 'EAST_LEGON',
-      lat: 5.6358,
-      lng: -0.1614,
-      subscriberTier: 'household_247',
-      fillPct: 42.0,
-      fillVelocityPerHr: 2.3,
-      hoursToFull: 18.7,
-      batteryPct: 96,
-      lastUpdatedUtc: '2026-12-09T12:00:00Z',
-    },
-  ]);
-  mockedApi.getDispatchPlan.mockResolvedValue({
-    generatedAtUtc: '2026-12-09T12:00:00Z',
-    totalBinsMonitored: 8,
-    priorityStopsCount: 1,
-    estimatedDistanceSavedPct: 31.5,
-    stops: [
-      {
-        priorityRank: 1,
-        binId: 'BIN_MAKOLA_001',
-        zoneId: 'MAKOLA',
-        lat: 5.5476,
-        lng: -0.2072,
-        fillPct: 91.5,
-        corridorSpeedKmh: 21.0,
-        priorityScore: 77.3,
-      },
-    ],
-  });
-  mockedApi.collectBin.mockResolvedValue({
-    binId: 'BIN_MAKOLA_001',
-    driverId: 'DRV_ACCRA_01',
-    previousFillPct: 91.5,
-    newFillPct: 5.0,
-    collectedAtUtc: '2026-12-09T12:05:00Z',
-  });
-  mockedApi.getSubscriptions.mockResolvedValue([]);
-  mockedApi.createSubscription.mockResolvedValue({
-    subscriptionId: 'SUB-12345678',
-    subscriberName: 'Ama Mensah',
-    phoneNumber: '0244123456',
-    zoneId: 'EAST_LEGON',
-    tier: 'household_247',
-    monthlyFeeGhs: 85,
-    assignedBinId: 'BIN_EAST_LEGON_001',
-    status: 'ACTIVE_24_7_MOCK_MOMO',
-    createdAtUtc: '2026-12-09T12:05:00Z',
-  });
-  mockedApi.getTrafficStates.mockResolvedValue([
-    {
-      zoneId: 'CIRCLE',
-      corridorName: 'Kwame Nkrumah Circle',
-      estimatedVehicleCount: 112,
-      estimatedSpeedKmh: 14.5,
-      congestionLevel: 'SEVERE',
-      recommendedGreenSplitSec: 66,
-    },
-  ]);
-  mockedApi.getEnergyStates.mockResolvedValue([
-    {
-      feederId: 'FDR_MAKOLA',
-      zoneId: 'MAKOLA',
-      measuredKw: 13.2,
-      estimatedKw: 23.8,
-      estimatedVoltageV: 209.8,
-      normalizedResidual: 4.92,
-      lossOrFaultDetected: true,
-    },
-  ]);
-  mockedApi.getSummary.mockResolvedValue({
-    generatedAtUtc: '2026-12-09T12:00:00Z',
-    activeSmartBins: 8,
-    criticalBinsCount: 4,
-    activeSubscriptions: 1,
-    flaggedEnergyFeeders: 2,
-    mostCongestedZone: 'CIRCLE',
-    avgCorridorSpeedKmh: 32.1,
-    estimatedGridLossPct: 17.8,
-  });
+const api = vi.mocked(smartCityApi);
+
+function go(hash: string) {
+  window.location.hash = hash;
 }
 
-describe('SmartCity Accra PWA', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    seedMocks();
+beforeEach(() => {
+  localStorage.clear();
+  api.getBins.mockImplementation(async (zoneId?: string) =>
+    fx.bins().filter((b) => !zoneId || b.zoneId === zoneId),
+  );
+  api.getDispatchPlan.mockResolvedValue(fx.dispatch());
+  api.getSubscriptions.mockResolvedValue(fx.subscriptions());
+  api.getTrafficStates.mockResolvedValue(fx.traffic());
+  api.getEnergyStates.mockResolvedValue(fx.energy());
+  api.collectBin.mockResolvedValue({
+    binId: 'BIN_MAKOLA_001',
+    driverId: 'DRV_GR4821',
+    previousFillPct: 91.5,
+    newFillPct: 0,
+    collectedAtUtc: new Date().toISOString(),
+  });
+  api.createSubscription.mockImplementation(async (p) => ({
+    subscriptionId: 'SUB_1',
+    subscriberName: p.subscriberName,
+    phoneNumber: p.phoneNumber,
+    zoneId: p.zoneId,
+    tier: p.tier,
+    monthlyFeeGhs: 45,
+    assignedBinId: 'BIN_EAST_LEGON_001',
+    status: 'active',
+    createdAtUtc: new Date().toISOString(),
+  }));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  go('');
+});
+
+describe('landing', () => {
+  it('links to the four apps', () => {
+    go('#/');
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'SmartCity Accra' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Driver app/ })).toHaveAttribute('href', '#/driver');
+  });
+});
+
+describe('resident', () => {
+  it('offers plans and shows area alerts when there is no bin plan', async () => {
+    go('#/resident');
+    render(<App />);
+    expect(await screen.findByText(/You don't have a bin plan yet/)).toBeInTheDocument();
+    expect(await screen.findByText('Heavy rain from 15:00')).toBeInTheDocument();
   });
 
-  it('renders Driver Dispatch queue and collects a bin', async () => {
-    const user = userEvent.setup();
+  it('shows the resident’s bin with a status word', async () => {
+    api.getSubscriptions.mockResolvedValue([
+      {
+        subscriptionId: 'SUB_1',
+        subscriberName: 'Resident',
+        phoneNumber: '0241234567',
+        zoneId: 'EAST_LEGON',
+        tier: 'household_247',
+        monthlyFeeGhs: 85,
+        assignedBinId: 'BIN_EAST_LEGON_001',
+        status: 'active',
+        createdAtUtc: new Date().toISOString(),
+      },
+    ]);
+    localStorage.setItem(
+      'sc:resident',
+      JSON.stringify({ zoneId: 'EAST_LEGON', phone: '0241234567', subscriptionId: 'SUB_1' }),
+    );
+    go('#/resident');
     render(<App />);
+    expect((await screen.findAllByText('Room left')).length).toBeGreaterThan(0);
+  });
 
-    expect(await screen.findByText('31.5%')).toBeInTheDocument();
-    const collectBtn = await screen.findByRole('button', { name: /Mark Collected/i });
-    await user.click(collectBtn);
+  it('shows the offline banner when the connection is down', async () => {
+    go('#/resident?state=offline');
+    render(<App />);
+    expect((await screen.findAllByText(/You're offline/)).length).toBeGreaterThan(0);
+  });
 
-    await waitFor(() => {
-      expect(mockedApi.collectBin).toHaveBeenCalledWith('BIN_MAKOLA_001', 'DRV_ACCRA_01');
+  it('pays for a plan with mobile money and saves the subscription', async () => {
+    go('#/resident/plans');
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Choose community' }));
+    const dialog = screen.getByRole('dialog', { name: 'Pay with mobile money' });
+    const number = within(dialog).getByLabelText('Mobile money number');
+    await user.clear(number);
+    await user.type(number, '123');
+    await user.click(within(dialog).getByRole('button', { name: /Pay GH₵ 45/ }));
+    expect(within(dialog).getByText(/Enter a 10-digit number/)).toBeInTheDocument();
+    await user.clear(number);
+    await user.type(number, '0241234567');
+    await user.click(within(dialog).getByRole('button', { name: /Pay GH₵ 45/ }));
+    expect(within(dialog).getByText('Approve on your phone')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('Payment approved', {}, { timeout: 6000 }),
+    ).toBeInTheDocument();
+    expect(api.createSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({ tier: 'basic', zoneId: 'EAST_LEGON', phoneNumber: '0241234567' }),
+    );
+  }, 10_000);
+
+  it('shows air quality with advice for each group', async () => {
+    go('#/resident/air');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'What to do' })).toBeInTheDocument();
+    expect(screen.getByText(/American House station/)).toBeInTheDocument();
+  });
+});
+
+describe('driver', () => {
+  it('lists today’s stops, next stop first', async () => {
+    go('#/driver');
+    render(<App />);
+    const next = await screen.findByRole('region', { name: 'Next stop' });
+    expect(within(next).getByText('Makola Market, bin 1')).toBeInTheDocument();
+    expect(screen.getByText(/0 of 4 stops done/)).toBeInTheDocument();
+  });
+
+  it('waits 10 seconds before sending a collection, so it can be undone', async () => {
+    go('#/driver/stop/BIN_MAKOLA_001');
+    render(<App />);
+    const collected = await screen.findByRole('button', { name: 'Collected' });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(collected);
+    expect(await screen.findByText(/Makola Market, bin 1 collected at/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Undo/ }));
+    await act(async () => {
+      vi.advanceTimersByTime(11_000);
     });
+    expect(api.collectBin).not.toHaveBeenCalled();
+
+    await user.click(await screen.findByRole('button', { name: 'Collected' }));
+    await act(async () => {
+      vi.advanceTimersByTime(11_000);
+    });
+    expect(api.collectBin).toHaveBeenCalledWith('BIN_MAKOLA_001', 'DRV_GR4821');
   });
 
-  it('activates a 24/7 Smart Bin subscription on the Subscriber tab', async () => {
+  it('asks why a bin could not be collected', async () => {
+    go('#/driver/stop/BIN_CIRCLE_001');
+    render(<App />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: "Couldn't collect" }));
+    const sheet = screen.getByRole('dialog');
+    const send = within(sheet).getByRole('button', { name: 'Send and go to the next stop' });
+    expect(send).toBeDisabled();
+    await user.click(within(sheet).getByRole('radio', { name: 'Gate locked' }));
+    await user.click(send);
+    await waitFor(() => expect(window.location.hash).toBe('#/driver/stop/BIN_MAKOLA_001'));
+  });
+});
+
+describe('console', () => {
+  it('shows the overview figures from live readings', async () => {
+    go('#/console');
     render(<App />);
-
-    await user.click(screen.getByRole('button', { name: /24\/7 Subscriber/i }));
-    await user.type(screen.getByLabelText(/Full Name/i), 'Ama Mensah');
-    await user.type(screen.getByLabelText(/MoMo Phone Number/i), '0244123456');
-    await user.click(screen.getByRole('button', { name: /Activate 24\/7 Subscription/i }));
-
-    expect(await screen.findByText(/24\/7 Smart Bin subscription activated/i)).toBeInTheDocument();
-    expect(mockedApi.createSubscription).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('4 of 8')).toBeInTheDocument();
+    expect(screen.getByText('Feeders with suspected losses')).toBeInTheDocument();
   });
 
-  it('displays Traffic Kalman and Energy WLS tables on the AMA Dashboard tab', async () => {
+  it('pauses alert actions offline, using the copy saved on this device', async () => {
+    go('#/console/alerts/ALR-NRG-FDR_MAKOLA');
+    const { unmount } = render(<App />);
+    await screen.findByRole('complementary', { name: 'Alert detail' });
+    unmount();
+    go('#/console/alerts/ALR-NRG-FDR_MAKOLA?state=offline');
+    render(<App />);
+    expect(await screen.findByText(/Figures are frozen/)).toBeInTheDocument();
+    const drawer = await screen.findByRole('complementary', { name: 'Alert detail' });
+    expect(within(drawer).getByRole('button', { name: 'Resolve' })).toBeDisabled();
+  });
+
+  it('opens an alert with its explanation', async () => {
+    go('#/console/alerts/ALR-NRG-FDR_MAKOLA');
+    render(<App />);
+    const drawer = await screen.findByRole('complementary', { name: 'Alert detail' });
+    expect(
+      within(drawer).getByRole('heading', { name: 'Suspected unmetered load' }),
+    ).toBeInTheDocument();
+    expect(within(drawer).getByText('23.8 kW')).toBeInTheDocument();
+  });
+
+  it('logs an accepted green-time suggestion', async () => {
+    go('#/console/traffic');
+    render(<App />);
     const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole('button', { name: /AMA Dashboard/i }));
-    expect(await screen.findByText('Kwame Nkrumah Circle')).toBeInTheDocument();
-    expect(screen.getByText('FDR_MAKOLA')).toBeInTheDocument();
-    expect(screen.getByText('LOSS / FAULT')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Accept 66 s' }));
+    expect(await screen.findByText(/now has 66 s of green/)).toBeInTheDocument();
+    go('#/console/decisions');
+    expect((await screen.findAllByText('Kwame Nkrumah Circle green 45 s → 66 s')).length).toBe(2);
   });
 
-  it('displays Live IoT Telemetry & Alarms Monitor and acknowledges an alarm', async () => {
+  it('says when no decisions match', async () => {
+    go('#/console/decisions');
+    render(<App />);
     const user = userEvent.setup();
+    await screen.findByText('Send blocked drain report to AMA Waste');
+    await user.type(screen.getByRole('textbox', { name: 'Search' }), 'zzz');
+    expect(screen.getByText('No decisions match these filters')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.queryByText('No decisions match these filters')).not.toBeInTheDocument();
+  });
+});
+
+describe('portal', () => {
+  it('shows SDG 11 figures with how each is worked out', async () => {
+    go('#/portal/sdg11');
     render(<App />);
-
-    await user.click(screen.getByRole('button', { name: /Live IoT Monitor/i }));
-    expect(await screen.findByText(/Feeder Voltage \(V\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Feeder Load Share/i)).toBeInTheDocument();
-
-    const ackBtn = screen.getByRole('button', { name: /Acknowledge FDR_MAKOLA/i });
-    await user.click(ackBtn);
-    expect(screen.getByText(/Ack'd/i)).toBeInTheDocument();
+    expect(await screen.findByText('86%')).toBeInTheDocument();
+    expect(screen.getByText('Pilot data, simulated until the sensors go live')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'How each figure is worked out' }),
+    ).toBeInTheDocument();
   });
 
-  it('shows offline banner when backend API is unreachable', async () => {
-    mockedApi.getBins.mockRejectedValueOnce(new Error('network error'));
+  it('says when figures need a full month first', async () => {
+    go('#/portal/sdg11?state=empty');
     render(<App />);
+    expect((await screen.findAllByText('Not enough data yet')).length).toBe(6);
+  });
 
-    expect(await screen.findByText(/Backend API unreachable/i)).toBeInTheDocument();
+  it('previews a dataset and explains how personal data was removed', async () => {
+    go('#/portal/data/traffic-hourly');
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { name: 'Traffic counts by hour' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/Preview, first 8 rows/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'How personal data was removed' }),
+    ).toBeInTheDocument();
   });
 });
