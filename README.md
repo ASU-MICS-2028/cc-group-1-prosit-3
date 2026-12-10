@@ -97,7 +97,7 @@ Every component is 100% open-source and free to run locally or on AWS:
 
 ░░░░░░░░░░░░░░░░░░░░
 
-Updated **09 Dec 2026** · [Latest progress runs](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/actions/workflows/project-progress.yml). Each issue in the project scope counts once. Open and in-review issues remain below. GitHub refreshes the run summary on pushes, issue closures and reopenings, and PR status changes.
+Updated **10 Dec 2026** · [Latest progress runs](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/actions/workflows/project-progress.yml). Each issue in the project scope counts once. Open and in-review issues remain below. GitHub refreshes the run summary on pushes, issue closures and reopenings, and PR status changes.
 
 | Part | Focus | Closed | Open issues |
 | --- | :---: | :---: | --- |
