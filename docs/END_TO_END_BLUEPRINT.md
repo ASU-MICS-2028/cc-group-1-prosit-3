@@ -1,31 +1,49 @@
-# SmartCity Accra — End-to-End Solution & App Blueprint
+# SmartCity Accra — Complete System, Micro-Frontend & RBAC Blueprint
 
-**From IoT Sensors to Citizen & City Apps: Solving Waste, Power, and Traffic in Accra**
-
-> **See also:** [MICROFRONTEND_RBAC_ARCHITECTURE.md](./MICROFRONTEND_RBAC_ARCHITECTURE.md) for the Webpack 5 Module Federation Shell + 5 Remote Micro-Frontends specification, product naming (**AccraPulse**, **BorlaPass**, **BorlaFleet**, **BorlaOps**, **VoltWatch**, **LanePulse**, **AccraLife**), and the complete 7-role RBAC & per-login view matrix.
+**Unified End-to-End Architecture: From IoT Sensors & AWS EMR MapReduce to Federated Dashboards, Citizen Apps, and Role-Based Access Control**
 
 ---
 
-## The Complete Pipeline (Step by Step)
+## 1. Executive Summary
+
+SmartCity Accra solves Accra's **waste, power, and traffic** crises through a single cloud-native Lambda Architecture uniting **multi-domain IoT telemetry**, **real-time mathematical state estimation**, **AWS EMR MapReduce**, and a **Webpack 5 Module Federation Shell + Micro-Frontend ecosystem**. For **waste**, ultrasonic and GPS smart bins feed **BorlaFleet** (routing collection trucks only to bins `≥75%` full along traffic-aware corridors, cutting distance by **16.7%–31.9%**) funded by **BorlaPass** Mobile Money plans. For **power**, Weighted Least Squares (WLS) Grid State Estimation fuses smart-meter `kW` with bus voltage sag `(230V - V)/R` alongside MapReduce variance mining inside **VoltWatch** SCADA to localize technical losses and unmetered load anomalies (Makola & Madina). For **traffic**, a 2-state Kalman Filter reconstructs intersection flows across 20% packet dropouts (**-23.3% RMSE**) to drive **LanePulse** adaptive green-light splits (**-56.0% delay**) and 1-hour-ahead ML congestion forecasts (**-76.6% MAE**). Under the hood, 4 Hadoop Streaming MapReduce jobs on AWS EMR—optimized with In-Mapper Combining (**-97.2% shuffle**) and composite keys (**1.06× reducer skew**)—process city-scale telemetry served live by our C# `.NET 10` API and **AccraPulse** federated PWA with **\$0 in paid external API keys**.
+
+---
+
+## 2. Product Naming & Brand Identity
+
+| Module / Experience | Brand Name | Target Audience | Core Purpose |
+| :--- | :--- | :--- | :--- |
+| **Host Shell** | **AccraPulse Shell** | All authenticated roles | Single entry point, SSO/RBAC, dynamic sidebar, breadcrumbs, error boundaries |
+| **Executive Overview** | **AMA City Command** | AMA Directors & Admins | Cross-domain KPIs, AWS EMR MapReduce ablations, SDG 11 & citizen triage |
+| **Waste Operations** | **BorlaOps** | AMA Sanitation Officials | City-wide bin heatmap, MapReduce readiness windows, fleet & revenue oversight |
+| **Driver Dispatch** | **BorlaFleet** | Sanitation Truck Drivers | Traffic-aware optimal route for `≥75%` bins (`-16.7%` to `-31.9%` km saved) |
+| **Power & Grid SCADA** | **VoltWatch** | ECG Grid Engineers | ThingsBoard-style SCADA: voltage bands, WLS loss/theft localization, live alarms |
+| **Traffic Operations** | **LanePulse** | Urban Roads & MTTD Police | Kalman dropout recovery, adaptive green splits (`-56.0%` delay), 1-hr ML forecast |
+| **Citizen & Business App** | **AccraLife** *(BorlaPass · AccraMove · MyFeeder)* | Residents, Commuters & Market Traders | Personal bin & **BorlaPass** plan, commuter trip planner, feeder power status & issue reporting |
+
+---
+
+## 3. End-to-End Pipeline (Step by Step: Sensors to Apps)
 
 ### Step 1: Multi-Domain IoT Sensors Capture Live City Conditions (Edge Layer)
-Simulated IoT devices deployed across six Accra pilot zones (**East Legon, Makola, Madina, Osu, Circle, and Airport**) continuously stream structured telemetry for all three urban problems:
+Simulated IoT devices deployed across six Accra pilot zones (**East Legon, Makola, Madina, Osu, Circle, Airport**) continuously stream structured telemetry for all three urban problems:
 
 * **Waste (Smart Bins):** Ultrasonic fill-level sensors (`0–100%`), GPS coordinates, battery level, and zone IDs inside residential and commercial bins.
 * **Power (Smart Feeder Meters):** Feeder load (`kW`), bus voltage (`V`), amperage (`A`), and substation/district tags.
 * **Traffic (Intersection Sensors):** Vehicle volume, queue length, and average corridor speed (`km/h`) at major Accra intersections.
-* **Offline-Resilient Edge Buffering:** Designed for African telecom realities—when mobile data drops, the edge gateway (`analytics/generator/live_simulator.py`) buffers telemetry locally to disk (JSONL queue) and automatically flushes every packet in order once connectivity returns.
-* **Verified Data Realism:** Every generated dataset (`--seed 42`, scalable from `sample` → `medium` 300K rows → `large` 3.5M rows) passes automated statistical validation (`analytics/validation/validate_realism.py`): realistic speed–volume drop (`r = -0.829`), voltage–load sag (`r = -0.618`), and Makola feeder load variance (`6.30`) vs. East Legon (`0.86`).
+* **Offline-Resilient Edge Buffering:** Built for African telecom realities—when mobile connectivity drops, the edge gateway (`analytics/generator/live_simulator.py`) buffers telemetry locally to disk (JSONL queue) and automatically flushes every packet in order once connectivity returns.
+* **Verified Data Realism:** Every generated dataset (`--seed 42`, scalable from `sample` → `medium` 300K rows → `large` 3.5M rows) passes automated statistical checks (`analytics/validation/validate_realism.py`): speed–volume correlation `r = -0.829`, voltage–load sag `r = -0.618`, and Makola feeder load variance `6.30` vs. East Legon `0.86`.
 
 ---
 
 ### Step 2: Live Ingestion & Real-Time State Estimation (C# .NET 10 Speed Layer)
-Every incoming sensor packet hits `POST /api/v1/telemetry/ingest` on our high-speed **C# .NET 10 API**, which cleans noisy or missing telemetry in real time before writing to **PostgreSQL 17** (with SQLite for local dev/CI):
+Every incoming sensor packet hits `POST /api/v1/telemetry/ingest` on our **C# .NET 10 API**, which cleans noisy or missing telemetry in real time before persisting to **PostgreSQL 17** (with SQLite for local dev/CI):
 
 * **Traffic — Kalman Filter & Adaptive Signal Control:** Smooths noisy speed readings and reconstructs missing data even across **20% sensor packet dropouts** (`-23.31%` RMSE vs. raw sensors), then computes **proportional adaptive green-light splits** (`-55.97%` mean intersection delay vs. fixed timers).
-* **Power — Weighted Least Squares (WLS) Grid State Estimation:** Compares each smart meter's reported `kW` against the physical feeder voltage sag `(230V - V) / R`. Whenever the two disagree beyond threshold, the backend immediately raises a **Feeder Fault / Unmetered Load Alarm**.
+* **Power — Weighted Least Squares (WLS) Grid State Estimation:** Compares each smart meter's reported `kW` against the physical feeder voltage sag `(230V - V) / R`. Whenever the two disagree beyond threshold, the API immediately raises a **Feeder Fault / Unmetered Load Alarm**.
 * **Waste — Fill-Rate Tracking & Priority Trigger:** Tracks bin fill velocity (`+%/hr`) and flags any bin reaching **≥ 75% capacity** for immediate driver dispatch.
-* **Security & Accountability:** Every write is guarded by Role-Based Access Control (`X-User-Role`) and recorded in immutable **Audit Logs** (`GET /api/v1/audit`).
+* **Security & Accountability:** Every privileged action is guarded by Role-Based Access Control (`X-User-Role`) and logged to immutable **Audit Logs** (`GET /api/v1/audit`).
 
 ---
 
@@ -37,66 +55,162 @@ Millions of historical telemetry records are stored in **AWS S3** and processed 
 3. **Waste Readiness (`waste_readiness.py`):** Calculates neighborhood fill rates and predicts overflow risk windows.
 4. **Cross-Domain Waste × Traffic Join (`waste_traffic_join.py`):** Joins waste urgency with hourly traffic congestion so collection trucks are dispatched **outside peak jam hours** along clear corridors.
 
-**Proven MapReduce Optimizations (Ablation Suite — `analytics/benchmarks/run_ablations.py`):**
+**Proven MapReduce Optimizations (`analytics/benchmarks/run_ablations.py`):**
 * **In-Mapper Combining** cuts network shuffle bytes by **-97.21%** (`4,846.8 KB → 135.0 KB`) with exact numerical equivalence.
 * **Composite `(intersection_id, hour)` keys** reduce 4-reducer partition skew from **1.628× → 1.064×**.
 
 ---
 
 ### Step 4: Machine Learning Forecasting & Unified Serving Layer
-* **1-Hour-Ahead ML Traffic Forecasting (`analytics/state_estimation/ml_forecast.py`):** A `HistGradientBoostingRegressor` predicts upcoming intersection congestion an hour ahead, cutting prediction error by **-76.64% MAE** compared to a naive persistence baseline.
-* **Zero-Cost Unified Serving (Single `.NET 10` Container):** `MapReduceArtifactService` serves all MapReduce JSON outputs, ablation benchmarks, WLS/Kalman estimation summaries, and ML forecasts right alongside live PostgreSQL endpoints (`/api/v1/bins`, `/dispatch/route`, `/subscriptions`, `/telemetry/latest`, `/analytics/*`, `/audit`)—requiring **$0 in paid external API keys**.
+* **1-Hour-Ahead ML Traffic Forecast (`analytics/state_estimation/ml_forecast.py`):** A `HistGradientBoostingRegressor` predicts upcoming intersection congestion an hour ahead, cutting prediction error by **-76.64% MAE** compared to a naive persistence baseline.
+* **Zero-Cost Unified Serving (Single `.NET 10` Container):** `MapReduceArtifactService` serves all MapReduce JSON outputs, ablation benchmarks, WLS/Kalman estimation summaries, and ML forecasts alongside live PostgreSQL endpoints—requiring **$0 in paid external API keys**.
 
 ---
 
-### Step 5: How Each Urban Problem Is Actually Solved on the Ground
-* **Waste ("Uber for Waste"):** Instead of trucks blindly driving fixed routes past half-empty bins while full bins overflow, drivers see a live Accra map of **only bins ≥ 75% full**, ordered into the shortest traffic-aware route (**`-16.7%` to `-31.9%` route distance saved**). Residents and businesses pay a **24/7 Mobile Money subscription** so their bins are automatically monitored and cleared before overflowing.
-* **Power (Grid Efficiency & Loss Localization):** Instead of waiting for transformers to trip or guessing where power is being lost, utility engineers receive real-time **WLS residual alarms** and **MapReduce variance hotspots** exposing the exact feeders suffering technical losses or unmetered load/theft (such as Makola and Madina).
-* **Traffic (Congestion Relief & Commuter Guidance):** Instead of fixed timers starving busy lanes, Kalman-smoothed flows drive **proportional adaptive signal timing** (`-56.0%` intersection delay), while the ML model warns commuters and city operators of jams **1 hour ahead** so they can reroute early.
+### Step 5: Micro-Frontend Shell & Federated Architecture (Webpack 5 Module Federation)
+Instead of a monolith, the frontend uses the **Host Shell + Federated Remote Micro-Frontends** pattern so each city department and citizen portal can be developed, tested, and deployed independently while sharing one unified dark obsidian experience (`#050811` canvas, `#0B1221` hairline cards, `#10B981` emerald, `#38BDF8` sky, `#F59E0B` amber, `#F43F5E` rose, `Plus Jakarta Sans` + `JetBrains Mono`):
+
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│                     AccraPulse Shell (Host · Port 3000)                    │
+│  ┌──────────────────────────────────────────────────────────────────────┐  │
+│  │ Top Bar: Brand · Role Badge · Live Telemetry Pulse · Alerts · User   │  │
+│  └──────────────────────────────────────────────────────────────────────┘  │
+│  ┌──────────────────────┬───────────────────────────────────────────────┐  │
+│  │ Dynamic RBAC Sidebar │ Federated Content Outlet                      │  │
+│  │                      │                                               │  │
+│  │ ├─ Manifest Loader   │ ┌───────────────────────────────────────────┐ │  │
+│  │ ├─ Permission Filter │ │ Remote Module (./App)                     │ │  │
+│  │ └─ Mobile Drawer     │ │ Wrapped in React Error Boundary + Guard   │ │  │
+│  │                      │ └───────────────────────────────────────────┘ │  │
+│  └──────────────────────┴───────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Frontend Repository Structure (`frontend/`)
+```text
+frontend/
+├── smartcity-shell/            # Webpack 5 Module Federation HOST (Port 3000)
+│   ├── webpack.common.js       # Shared singletons (react 18.3.1, router v6, lucide-react)
+│   ├── src/shell/index.tsx     # Async boundary: void import('./bootstrap')
+│   ├── src/shell/ManifestLoader.ts  # Fetches ./manifest from remotes & filters by RBAC
+│   └── src/shell/RoleGuard.tsx      # Enforces route-level permissions + fallback
+├── smartcity-overview-mf/      # Remote: AMA City Command     (/overview · Port 3001)
+├── smartcity-waste-mf/         # Remote: BorlaOps & BorlaFleet (/waste    · Port 3002)
+├── smartcity-power-mf/         # Remote: VoltWatch SCADA      (/power    · Port 3003)
+├── smartcity-traffic-mf/       # Remote: LanePulse Ops        (/traffic  · Port 3004)
+└── smartcity-citizen-mf/       # Remote: AccraLife Portal     (/citizen  · Port 3005)
+```
+
+#### Remote Module Contract (`exposes`)
+Every remote micro-frontend exposes strictly two entry points:
+```js
+exposes: {
+  './manifest': './src/remote/manifest.ts', // Module ID, basePath, menus, required permissions
+  './App': './src/remote/App.tsx',          // Root component with relative <Routes>
+}
+```
+* **Shared Singletons (`eager: false`):** `react` (`18.3.1`), `react-dom` (`18.3.1`), `react-router-dom` (`^6.28.0`), `lucide-react` (`^0.468.0`).
+* **Fault Isolation:** Each remote `./App` mounts inside a Shell `ErrorBoundary`—if one department's micro-frontend goes down, all other city modules stay online.
 
 ---
 
-### Step 6: Role-Based Apps & Dashboards (What Each App Contains)
-All real-time and batch intelligence feeds into one **ultra-modern dark obsidian React 19 + TypeScript PWA** (`#050811` canvas, `#0B1221` hairline-bordered cards, `#10B981` emerald, `#38BDF8` sky, `#F59E0B` amber, `#F43F5E` rose, `Plus Jakarta Sans` + `JetBrains Mono`) delivering **4 tailored experiences** that satisfy every stakeholder in the PROSIT 3 specification:
+## 4. Roles, RBAC Matrix & What Each User Sees on Login
 
-#### 1. Resident, Commuter & Business Mobile App *(Normal Users — Mobile-First PWA)*
-Covers **all 3 urban problems** plus **community participation** for everyday Accra citizens, commuters, and market/business owners:
-* **Waste — My Smart Bin & 24/7 Subscription:**
+Access is enforced at **two layers**:
+1. **Frontend Shell (`ManifestLoader` + `RoleGuard`):** Only renders sidebar menus and routes permitted for the authenticated user's role.
+2. **Backend `.NET 10` API (`X-User-Role` / JWT Claims + `AuditLogs`):** Rejects unauthorized API calls with `403 Forbidden` and logs all privileged mutations to `GET /api/v1/audit`.
+
+### Role-to-Module Access Matrix
+
+| Role (`X-User-Role`) | Default Landing View | `AMA City Command` (`/overview`) | `BorlaOps` (`/waste/ops`) | `BorlaFleet` (`/waste/driver`) | `VoltWatch SCADA` (`/power`) | `LanePulse Traffic` (`/traffic`) | `AccraLife` (`/citizen`) | `Audit & RBAC` (`/admin`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`CITIZEN`** | `/citizen` | — | — | — | — | — | **Full (Personal)** | — |
+| **`BUSINESS_OWNER`** | `/citizen/business` | — | — | — | — | — | **Full (Multi-Bin)** | — |
+| **`WASTE_DRIVER`** | `/waste/driver` | — | — | **Full (Own Route)** | — | — | — | — |
+| **`WASTE_OFFICIAL`** | `/waste/ops` | Read (Waste KPIs) | **Full** | Read / Reassign | — | — | — | Waste Audit |
+| **`POWER_OFFICIAL`** | `/power` | Read (Power KPIs) | — | — | **Full (SCADA + Ack)** | — | — | Power Audit |
+| **`TRAFFIC_OFFICIAL`** | `/traffic` | Read (Traffic KPIs) | — | — | — | **Full (Signals + Advisories)** | — | Traffic Audit |
+| **`AMA_ADMIN`** | `/overview` | **Full** | Read / Oversight | Read | Read / Oversight | Read / Oversight | Preview | **Full** |
+
+---
+
+### Detailed Per-Role Login Views & Features
+
+#### 1. Accra Resident & Commuter (`CITIZEN`) → `AccraLife` (`/citizen`, Mobile-First)
+* **BorlaPass (My Smart Bin & Pickup Plan):**
   * Live radial fill gauge (`0–100%`), ultrasonic sensor battery/signal health, and fill velocity (`+%/hr`).
-  * 4-step live status tracker (`Monitoring → ≥75% Trigger → Driver Assigned → Collected`).
-  * Active 24/7 plan card (Household / Commercial Plus) with Mock MTN MoMo auto-pay status, renewal date, recent pickup log, and one-tap **Request Instant Pickup**.
-* **Traffic — Accra Commuter Pulse & Departure Advisor:**
+  * 4-step live status tracker (`Monitoring → ≥75% Trigger → Truck En Route → Collected`).
+  * Active **BorlaPass** plan (*Home Keeper* — GHS 45/mo) with MTN MoMo / Telecel Cash auto-pay status, renewal date, pickup history, and one-tap **`Request Early Pickup`**.
+* **AccraMove (Smart Commute & Trip Planner):**
   * Live congestion badges across major Accra corridors (Ring Road, Spintex, Madina–Legon, Circle, Osu).
-  * **1-Hour-Ahead ML Departure Recommendation** showing the clearest route and best departure window.
-* **Power — Neighborhood Grid Stability Status:**
-  * Live feeder health status for the user's district (Stable `220V–232V` vs. Voltage Sag Advisory) so homes and businesses (e.g., Makola shops) can prepare ahead of feeder instability.
-* **Community Participation — Citizen Issue Reporting & Open Data:**
-  * One-tap **"Report an Issue"** form (Overflowing Bin, Power Flicker/Outage, Traffic Jam/Faulty Light) routed straight to AMA operators.
-  * Neighborhood SDG 11 sustainability score and public non-sensitive city pulse.
+  * **1-Hour-Ahead ML Departure Advisor** (`HistGradientBoosting`): tells commuters *"Leave now (18 min)"* vs. *"Heavy buildup expected in 35 mins — use Airport Bypass"*.
+* **MyFeeder (Neighborhood Power Health):**
+  * Live feeder voltage stability for the user's district (e.g., *East Legon Feeder E-04 · Stable 228V* vs. *Voltage Sag Advisory 201V*) + 24-hour stability timeline so residents can plan appliance/backup power usage.
+* **Report to AMA:** One-tap geotagged issue reporting (`Overflowing Bin`, `Power Flicker / Outage`, `Traffic Jam / Faulty Light`) with live ticket status tracking.
 
-#### 2. Waste Driver Dispatch App *("Uber for Waste" — Mobile / Tablet PWA)*
-* **Interactive Dark Accra Map:** Free OpenStreetMap dark-styled map with glowing smart-bin markers (Rose `≥85%`, Amber `75–84%`, Muted `<75%` skipped) and a dashed emerald optimal route polyline avoiding congested corridors.
-* **Shift KPI Strip:** Pending urgent bins, verified route distance saved (`-16.7%` to `-31.9%`), fuel saved, and active truck ID.
-* **Prioritized Pickup Queue:** Clean single-line cards with Bin ID, district, fill %, gradient progress bar, ETA, corridor traffic tag, and one-tap **`Mark Collected`** (updates DB, subscriber app, and audit log instantly).
+#### 2. Market Trader & Business Owner (`BUSINESS_OWNER`) → `AccraLife Commercial` (`/citizen/business`)
+* Everything in `CITIZEN`, **plus**:
+  * **Multi-Bin Compound View:** Monitor 2–10 linked smart bins on one screen with automated overflow alerts.
+  * **BorlaPass Commercial Tiers:** *Shop & Stall* (GHS 120/mo) and *Estate Shield* (GHS 350/mo) with downloadable MoMo receipts and scheduled bulk pickups.
+  * **Equipment Voltage-Protection Alerts:** Instant push warning when WLS detects feeder voltage sags (`<205V`) in Makola or Madina to protect freezers and machinery.
 
-#### 3. AMA City Officials Executive Dashboard *(Desktop Web)*
-* **City Impact KPI Strip:** MapReduce Shuffle Saved (`-97.2%`), Intersection Delay Cut (`-56.0%`), ML Forecast Improvement (`-76.6%` MAE), and Waste Route Saved (`-31.9%`).
-* **Traffic Intelligence & Adaptive Signals:** Dual-line chart comparing noisy raw sensors vs. Kalman-reconstructed flow across 20% dropouts (`-23.3%` RMSE) + 1-hour ML forecast + adaptive green-split table.
-* **AWS EMR MapReduce Ablation Proof:** Visual proof of In-Mapper Combining (`4,846.8 KB → 135.0 KB` shuffle) and Composite Keys (`1.628× → 1.064×` reducer skew).
-* **Cross-Domain Waste × Traffic Dispatch Windows:** Ranked Accra districts with optimal low-congestion collection hours.
-* **Grid Loss Summary & Governance:** Makola/Madina WLS anomaly summary, citizen report triage feed, SDG 11 metrics, and RBAC audit trail.
+#### 3. Waste Collection Driver (`WASTE_DRIVER`) → `BorlaFleet` (`/waste/driver`, Mobile/Tablet)
+* **Interactive Dark Accra Route Map:** Free OpenStreetMap dark-mode map showing **only bins ≥ 75% full** (Rose `≥85%`, Amber `75–84%`) connected by a dashed emerald optimal route polyline generated from the MapReduce **Waste × Traffic Join** (avoiding peak jam corridors).
+* **Shift KPI Bar:** Stops Remaining, Route Distance Saved (`-16.7%` to `-31.9%`), Estimated Fuel Saved, Truck ID.
+* **Prioritized Stop Queue:** Clean single-line stop cards (Bin ID, District, Fill %, ETA, Corridor Traffic tag) with one-tap **`Mark Collected`** (resets bin to `0%`, notifies the subscriber's BorlaPass view, writes audit log) and **`Flag Blocked / Damaged`**.
 
-#### 4. Live IoT & Grid SCADA Monitor *(ThingsBoard-Style Desktop Web)*
-* **Feeder Voltage (V):** Smooth cubic-Bezier multi-feeder time-series chart with horizontal **`205V` low** and **`235V` high** safety threshold bands and hover crosshairs.
-* **Energy Consumption (kWh):** Hourly stacked vertical bar chart across Accra feeders.
-* **Smart Energy Meters (WLS) Table:** Live `Meter Name`, `District`, `Voltage (V)`, `Amperage (A)`, `Power (W)`, and `WLS Status` (`Normal` / `Fault`).
-* **Feeder Load Share:** Thin-ring donut chart with centered total `kWh` KPI.
-* **Amperage Trend (A):** Smooth gradient-filled stacked area chart over time.
-* **Active SCADA Alarms:** Interactive fault table (`Timestamp`, `Originator`, `Fault Type`, `Severity`) with one-click **`Ack`** acknowledgment buttons.
+#### 4. AMA Waste & Sanitation Officer (`WASTE_OFFICIAL`) → `BorlaOps` (`/waste/ops`, Desktop)
+* **City Bin Fill Heatmap & Overflow Watch:** Real-time map and district breakdown across all Accra zones.
+* **MapReduce Waste Readiness Panel (`waste_readiness.py`):** Neighborhood fill velocity rankings and predicted overflow windows.
+* **Cross-Domain Waste × Traffic Dispatch Schedule (`waste_traffic_join.py`):** Optimal off-peak pickup windows per district.
+* **Fleet & Route Efficiency Monitor:** Live active trucks, route distance saved vs. legacy fixed routes, and manual stop reassignment.
+* **BorlaPass Revenue & Compliance:** Active subscribers by tier (*Home Keeper*, *Shop & Stall*, *Estate Shield*), MoMo collection rate, and Waste-category Citizen Reports triage queue.
+
+#### 5. Power & Grid Engineer (`POWER_OFFICIAL`) → `VoltWatch SCADA` (`/power`, ThingsBoard-Style Desktop)
+* **Feeder Voltage (V) Time-Series:** Smooth cubic-Bezier multi-feeder curves with dashed **`205V` Low** and **`235V` High** safety threshold bands and interactive crosshairs.
+* **Energy Consumption (kWh) Stacked Bars:** Hourly load distribution across Accra feeders.
+* **WLS Smart Energy Meters Table:** Live `Meter Name`, `District/Feeder`, `Voltage (V)`, `Amperage (A)`, `Power (W)`, and `WLS Residual Status` (`Normal` / `Fault`).
+* **Feeder Load Share Donut:** Thin-ring breakdown with centered total `kWh` KPI.
+* **Amperage Trend (A) Stacked Area Chart:** Multi-feeder current load over time.
+* **MapReduce Energy Variance Hotspots (`energy_patterns.py`):** Highlights chronic feeder instability and unmetered load/theft anomalies (Makola variance `6.30` vs. East Legon `0.86`).
+* **Active SCADA Alarms & Citizen Outage Reports:** Interactive alarm table (`Timestamp`, `Originator`, `Fault Type`, `Severity`) with one-click **`Ack`** and **`Dispatch Line Crew`**.
+
+#### 6. Traffic & Mobility Controller (`TRAFFIC_OFFICIAL`) → `LanePulse Ops` (`/traffic`, Desktop)
+* **Accra Corridor Status Map:** Live average speeds, queue lengths, and congestion severity across major junctions.
+* **Kalman Filter State Estimation Chart:** Dual-line view comparing raw noisy sensor readings vs. Kalman-reconstructed traffic flow across **20% sensor packet dropouts** (`-23.31%` RMSE).
+* **Adaptive Signal Timing Console:** Current vs. recommended proportional green-light splits per intersection (**`-55.97%` mean delay**), with controller approval/override actions.
+* **MapReduce Traffic Hotspots (`traffic_hotspots.py`):** `(intersection_id, hour)` congestion matrix showing recurring daily bottlenecks.
+* **1-Hour-Ahead ML Congestion Forecast (`HistGradientBoosting`, `-76.64%` MAE):** Predictive jam alerts with a one-click **`Publish Commuter Advisory`** button pushing route guidance straight to citizens' **AccraMove** screens.
+* **Traffic Citizen Reports Queue:** Broken traffic lights, accidents, and gridlock reports submitted by commuters.
+
+#### 7. AMA City Executive & Platform Admin (`AMA_ADMIN`) → `AMA City Command` (`/overview`, Desktop)
+* **Unified City Impact KPIs:** MapReduce Shuffle Saved (`-97.2%`), Intersection Delay Cut (`-56.0%`), ML Forecast MAE Cut (`-76.6%`), and Waste Route Saved (`-31.9%`).
+* **AWS EMR MapReduce Ablation Proof Panel:** Visual verification of In-Mapper Combining (`4,846.8 KB → 135.0 KB` shuffle) and Composite Keys (`1.628× → 1.064×` 4-reducer skew).
+* **Cross-Domain Intelligence Summary:** Waste × Traffic optimal dispatch windows + Power variance hotspots.
+* **SDG 11 Impact & Citizen Triage:** City-wide citizen report resolution times, neighborhood equity metrics (including market/informal zones), and public open-data health.
+* **Governance, RBAC & Audit Center (`/admin`):** Live immutable **Audit Logs** (`GET /api/v1/audit`), role/user management, and IoT edge sensor fleet uptime monitoring.
 
 ---
 
-## Complete PROSIT 3 Deliverables Checklist
+## 5. Backend API Permission Mapping (`.NET 10`)
+
+| Endpoint Group | Allowed Roles (`X-User-Role`) | Audited? |
+| :--- | :--- | :---: |
+| `GET /api/v1/bins`, `GET /api/v1/dispatch/route` | `WASTE_DRIVER`, `WASTE_OFFICIAL`, `AMA_ADMIN` | No |
+| `POST /api/v1/bins/{id}/collect` | `WASTE_DRIVER`, `WASTE_OFFICIAL` | **Yes** |
+| `GET/POST /api/v1/subscriptions` | `CITIZEN`, `BUSINESS_OWNER`, `WASTE_OFFICIAL`, `AMA_ADMIN` | **Yes** |
+| `POST /api/v1/telemetry/ingest` | `IOT_GATEWAY` (service key), `AMA_ADMIN` | No |
+| `GET /api/v1/telemetry/latest` | `POWER_OFFICIAL`, `TRAFFIC_OFFICIAL`, `WASTE_OFFICIAL`, `AMA_ADMIN`, `CITIZEN` (district summary) | No |
+| `POST /api/v1/alarms/{id}/ack` | `POWER_OFFICIAL`, `AMA_ADMIN` | **Yes** |
+| `POST /api/v1/signals/{id}/split` | `TRAFFIC_OFFICIAL`, `AMA_ADMIN` | **Yes** |
+| `GET /api/v1/analytics/{mapreduce,ablations,estimation,ml-forecast}` | `AMA_ADMIN`, `WASTE_OFFICIAL`, `POWER_OFFICIAL`, `TRAFFIC_OFFICIAL`, `CITIZEN` (public summary) | No |
+| `POST /api/v1/reports` | `CITIZEN`, `BUSINESS_OWNER`, `WASTE_DRIVER` | **Yes** |
+| `GET /api/v1/audit` | `AMA_ADMIN` (full), `*_OFFICIAL` (own domain) — `403` for `CITIZEN`/`WASTE_DRIVER` | **Yes** |
+
+---
+
+## 6. Complete PROSIT 3 Deliverables Alignment
 
 | Deliverable Area | Requirement | Verified Implementation |
 | :--- | :--- | :--- |
@@ -104,6 +218,6 @@ Covers **all 3 urban problems** plus **community participation** for everyday Ac
 | **Cloud Big Data (MapReduce)** | Distributed batch analytics + AWS EMR + ablations | 4 jobs in `analytics/mapreduce/`, `deploy/emr/submit_emr_jobs.ps1`, `docs/MAPREDUCE_ABLATION_REPORT.md` |
 | **AI / ML & State Estimation** | Forecasting + real-time optimization + anomaly detection | Kalman Filter, Adaptive Signals, WLS Grid Estimator, `HistGradientBoosting` in `analytics/state_estimation/` |
 | **Backend API & Security** | High-speed ingestion, persistence, RBAC, audit logging | C# `.NET 10` API + EF Core 10 (PostgreSQL 17 / SQLite) + `82.5%` test coverage in `backend/` |
-| **Citizen & City Apps** | AMA Dashboard + SCADA Monitor + Driver App + Citizen Mobile App | Unified dark obsidian React 19 + TypeScript PWA (`82.6%` test coverage) in `frontend/` |
-| **Sustainability & Governance** | Revenue model + community reporting + SDG 11 + $0 paid APIs | 24/7 Mock MTN MoMo subscriptions, free OpenStreetMap, citizen reporting & audit logs |
-| **CI/CD & Quality Gates** | Automated linting, builds, tests (≥70% coverage), Docker | `.github/workflows/{ci.yml,deploy.yml,readme-status.yml}`, `deploy/docker-compose.yml` |
+| **Federated Dashboards & Citizen Apps** | AMA Command + BorlaOps/Fleet + VoltWatch + LanePulse + AccraLife | Webpack 5 Module Federation Shell + 5 Remote MFEs (dark obsidian PWA) |
+| **Sustainability & Governance** | Revenue model + community reporting + SDG 11 + $0 paid APIs | **BorlaPass** MoMo plans, free OpenStreetMap, citizen reporting & immutable audit logs |
+| **CI/CD & Quality Gates** | Automated linting, builds, tests (`≥70%` coverage), Docker | `.github/workflows/{ci.yml,deploy.yml,readme-status.yml}`, `deploy/docker-compose.yml` |
