@@ -2,7 +2,7 @@
 
 **For:** Liza, who builds the design system, every screen and the clickable prototype in **Claude Design** (claude.ai). No Figma is needed.
 **Written by:** Mubarak Tijani (frontend, design and cloud lead), 9 Dec 2026
-**Status:** draft for the designer. Nothing in here is drawn. Every section describes what to draw and why.
+**Status:** rounds 1 and 2 done (10 Dec). Direction changed to "Accra bold" on 11 Dec (sections 4 and 5): restyle with the prompt in section 17, then round 3.
 **Hard date:** the project is presented on Sun 13 Dec 2026. Section 11 says which screens come first.
 
 ---
@@ -112,161 +112,194 @@ Checked against the slop signs in section 10 (based on unslop by Damir Sokolovsk
 
 ---
 
-## 4. Direction
+## 4. Direction: Accra bold
 
-Five lines that every decision should follow (the method comes from unslop's "Direction" step).
+**Changed on 11 Dec 2026.** Round 1 and 2 followed the first direction (warm grey, one blue, no pattern) and came out correct but flat: it could have been any council's app. The screens, states and copy stay exactly as Liza drew them. Only the look changes, to the direction below. The prompt to restyle everything in one pass is in section 17.
 
 - **Product.** A city-services platform for Accra that turns sensor readings into collection routes, traffic-light timings and grid alerts, explains every automated decision, and lets residents report, pay and vote.
-- **Character.** Dependable, plain-spoken, local. ("Clean", "modern", "sleek" and "premium" are banned words in design reviews: they describe every template.)
-- **World.** Accra's street and civic life: tro-tro route boards, painted kerbs, laterite dust, Assembly notice boards, GhanaPostGPS addresses on gates, the evening light on Ring Road. For the ops console, the world is a control room on a night shift: instruments, logs, quiet screens.
-- **Moments.** Two places carry rich colour and detail; everything else stays quiet.
-  1. **The map of Accra.** Real streets, our sensors on it, the route drawn with care. It is the main visual of the resident home, the driver route and the ops overview.
-  2. **One chart per page,** drawn well, where each colour means one thing (for example, today's air quality forecast against the AQI bands, or feeder load against the estimate).
-- **Signature.** **Every reading says how fresh it is.** A small freshness mark (dot plus "2 min ago" / "Offline since 09:40") next to any sensor value, on every app. It is honest about the brief's 20% packet drop-outs and the edge buffering, and no template has it. Use it everywhere a reading appears and nowhere else.
+- **Character.** Proud, warm, confident, local. It should feel like it was made in Accra for Accra, not translated from a European template. Bold where it matters (headers, key figures, the map), calm where people read (lists, forms, tables).
+- **World.** Accra's colour and street life: kente cloth and its stripe rhythm, adinkra symbols stamped on cloth and walls, Makola's market umbrellas, painted tro-tro boards, gold evening light on Ring Road. For the ops console: the same brand at night, a control room in deep green-black with gold instruments.
+- **Brand colours.** Deep **Volta green** for the brand surfaces, **kente gold** for the main action and highlights, and **kente red** as a small accent inside the kente stripe only. Red and green in the interface keep their status meaning (5.1), so the brand green is very dark and used as a surface, never as a small dot or tag.
+- **Moments.** Four places carry the brand at full strength:
+  1. **The hero header** on each app's home: Volta green, an adinkra pattern at low opacity, the area name in large display type, the key figure in gold.
+  2. **The kente stripe:** a thin multi-colour band (gold, green, red, black) under hero headers, on the top edge of key cards and on the splash. It is the brand's signature line.
+  3. **The map of Accra,** with gold route lines and our own pins.
+  4. **Photos of real Accra places** on report categories, empty states, the portal hero and the area card.
+- **Signature, kept.** **Every reading says how fresh it is.** The freshness mark (dot plus "2 min ago" / "Offline since 09:40") stays next to every sensor value, on every app.
 
 ### 4.1 Template test
 
-Cover the product name on any finished screen. If it could belong to another product, push the copy, the map and the freshness mark harder.
+Cover the product name. The screen should still say Accra: the stripe, the pattern, the place names, the photos, the green and gold. If it could be another city's app, push those harder.
 
 ### 4.2 Light and dark
 
-- **Resident, driver and public: light by default.** Phones are used outdoors in sun; dark screens wash out. Offer dark mode as a setting.
-- **Ops console: offer both, default light** for daytime office use, dark for the control-room wall screen. Both come from the same neutral ramp (section 5.1). No neon in either.
+- **Resident, driver and public portal: light by default**, with cream surfaces and Volta green hero headers. Phones are used outdoors in sun. Dark mode is a setting.
+- **Ops console: dark by default** (the control-room version of the brand, 5.1), with a light option for daytime office use.
 
-### 4.3 What the colour is not
+### 4.3 Using national colours and symbols with care
 
-No Ghana-flag red-gold-green as the interface palette, no kente pattern as a background. They are national symbols, they clash with status colours (red and green already mean "bad" and "good"), and they are what a template does when told "make it Ghanaian". Local character comes from the map, the place names, the photos, the languages and the copy.
+- The kente stripe and adinkra patterns are **accents**: headers, card edges, splash, empty states. Never behind tables, charts, form fields or body text, and never at more than 12% opacity behind other content.
+- Use adinkra symbols for their meaning, and name the meaning in the design notes: **Nkyinkyim** (the twisting path: initiative, adaptability) for the route and traffic, **Dwennimmen** (strength with humility) for the console, **Sankofa** (learn from the past) for the decision log and data portal. Avoid symbols with a religious meaning, such as Gye Nyame.
+- Status still uses its own hues, shapes and words (5.1). Gold is never a status colour.
 
 ### 4.4 Imagery
 
-- Real photographs of Accra for report categories, onboarding and empty states only. Credit every photo (licence and author) in `design/assets/CREDITS.md`, as on AgroConnect.
-- No stock robots, glowing brains, circuit boards, holograms, 3D blobs or city skylines at night with light trails.
-- Illustrations only if they come from the chosen kit or a named illustrator, in one style.
+- Real photographs of Accra: Makola Market, Kwame Nkrumah Circle, Osu Oxford Street, Kaneshie, Madina, East Legon, a drain on Boundary Road, a waste truck, a market bin. Use them on report category tiles, the area card on Home, empty states, onboarding and the portal hero.
+- Treatment: full colour on tiles and heroes; a green duotone (Volta green to cream) where text sits on the photo, so text stays readable.
+- Sources: Wikimedia Commons and Unsplash, or the team's own phone photos. Credit every photo (licence and author) in `design/assets/CREDITS.md`.
+- No stock robots, glowing brains, circuit boards, holograms or night skylines with light trails.
 
 ### 4.5 Voice
 
-Short, specific, polite. Say what happened and what to do next. No exclamation marks. Details in section 7.
+Short, specific, polite, a little warm. Say what happened and what to do next. Local greetings are fine on the home header ("Good morning, East Legon"). No exclamation marks, no hype words. Details in section 7.
 
-### 4.6 Visual references (optional)
+### 4.6 Visual references
 
-Claude Design works from this spec alone. If a round looks generic, give it one or two real references to steer it, either screenshots of real products from section 9 or a public designer's kit. Choose references that:
+Use these as references for qualities, not to copy:
 
-- have a light theme with neutral surfaces, not a dark neon one
-- include a data table, a map screen and a form flow
-- use type with tabular figures
+- **Citymapper and Transit:** map as the hero, bold route lines, confident type.
+- **Apple Weather:** one huge figure in the header, the screen tinted by conditions (use it for air quality).
+- **Flighty and Linear:** dense, calm dark screens for the console.
+- **Ghanaian brands done well** (for example MTN Ghana MoMo, Hubtel, Kasapreko): how they use bold colour and local pride without looking dated.
 
-Note which references you used, so we can credit them.
+Note which references were used, so we can credit them.
 
 ---
 
 ## 5. Foundations
 
-Values here are starting points. If the chosen kit has good values, keep them and only fix how they are used. Wherever a value comes from unslop's token sheet, that is noted.
+Exact values. Keep them exact in the handoff: the code copies them into `frontend/src/index.css`.
 
 ### 5.1 Colour
 
-**Neutral ramp.** One ramp for all surfaces, text and borders, very slightly warm to match the world. Start from unslop's "warm" ramp:
+**Brand**
 
-| Role | Light | Dark |
+| Token | Value | Use |
 |---|---|---|
-| Page background | `#F7F4EE` | `#161513` |
-| Card | `#FDFBF7` | `#1C1A18` |
-| Raised (active row, input) | `#EFE9DF` | `#262421` |
-| Sidebar / deepest | `#F1ECE3` | `#12110F` |
-| Hairline border | primary text at 8% | primary text at 8% |
-| Primary text | `#1F1B16` | `#EFE9DE` |
-| Secondary text | `#5E554A` | `#AAA398` |
-| Muted text and icons | `#706759` (meta only; 5.1:1 on the page, 4.6:1 on raised) | `#8A847A` (4.9:1) |
+| `brand/green` (Volta green) | `#0B3D2C` | Hero headers, splash, app bar on resident and driver, selected nav item background |
+| `brand/green-deep` | `#072A1F` | Pressed state on green, bottom of hero |
+| `brand/gold` (kente gold) | `#F5B700` | Primary buttons, key figure on green, route line, selected tab indicator, focus ring |
+| `brand/gold-pressed` | `#D99F00` | Pressed primary button |
+| `brand/red` (kente red) | `#C8102E` | Inside the kente stripe only |
+| `brand/ink` | `#1A1405` | Text on gold |
+| `brand/cream` | `#FFF8E7` | Text on green |
 
-unslop's warm muted grey (`#7B7266`) is only 4.3:1 on this page colour, so it was darkened. Checked ratios: primary action white on accent 6.1:1, secondary text 6.7:1, status good 4.9:1, watch 5.4:1, act now 6.0:1, dark text on the watch fill 9.2:1.
+Kente stripe: four bands left to right, gold `#F5B700`, green `#0B3D2C`, red `#C8102E`, black `#14201B`, in the ratio 4 : 2 : 1 : 1, repeating. Height 4 px on cards, 6 px under hero headers, 8 px on the splash.
 
-The ops console may use the plain graphite ramp instead if the warm tint looks muddy on large tables. It should never read as a colour on its own.
+**Light theme (resident, driver, portal)**
 
-**Accent.** One accent for the primary action, the selected item and the one key figure on a screen. It must not be red, amber or green, because those are taken by status. Proposed: **Assembly blue `#1F5FBF`** (about 6:1 with white text). If the kit has a good accent outside the status hues, use it instead. The accent covers a few percent of any screen.
+| Role | Value | Contrast |
+|---|---|---|
+| Page | `#FBF7EF` (cream) | |
+| Card | `#FFFFFF` | |
+| Raised (active row, input) | `#F3EDE1` | |
+| Hairline border | primary text at 10% | |
+| Input border | `#8E8B86` | 3:1 |
+| Primary text | `#14201B` | 15.7:1 on page |
+| Secondary text | `#4B5A53` | 6.8:1 on page |
+| Muted text | `#5F6C65` | 5.1:1 on page, 4.7:1 on raised |
+| Text on green | `#FFF8E7` | 11.5:1 |
+| Gold on green (key figure) | `#F5B700` | 6.8:1 |
+| Text on gold buttons | `#1A1405` | 10.2:1 |
 
-**Status colours.** Toned down to sit inside the palette. Each always comes with a word and a shape:
+**Dark theme (console default, optional elsewhere)**
 
-| Status | Colour (light) | Shape | Words |
-|---|---|---|---|
-| Good / normal | `#1E7A46` | filled circle | "Normal", "Collected", "Moving freely" |
-| Watch | `#8A5A00` (text), `#F2B33D` (fill) | triangle | "Filling up", "Slow", "Check" |
-| Act now | `#B42318` | square or octagon | "Full", "Jammed", "Fault", "Flood risk" |
-| Unknown / no reading | muted text | hollow circle | "No reading since 09:40" |
+| Role | Value | Contrast |
+|---|---|---|
+| Page | `#08120E` | |
+| Card | `#0F1C17` | |
+| Raised | `#172821` | |
+| Sidebar | `#0B3D2C` at 40% over page, or `#0A1F18` | |
+| Primary text | `#EAF2EC` | 15.4:1 on card |
+| Secondary text | `#A7B8AF` | 8.4:1 on card |
+| Muted text | `#8A9B92` | 5.3:1 on raised |
+| Gold | `#F5B700` | 9.7:1 on card |
 
-Use the darker shade whenever the colour is text on a light surface.
+**Status.** Its own hues, never gold or the brand green. Always a colour, a shape and a word:
 
-**Air quality** uses the official US EPA AQI categories and colours, not our status set: Good (green), Moderate (yellow), Unhealthy for sensitive groups (orange), Unhealthy (red), Very unhealthy (purple), Hazardous (maroon). Use the PM2.5 breakpoints EPA updated in May 2024 (Good/Moderate boundary at 9.0 µg/m³). The coloured chip always shows the category name, and yellow and orange chips use dark text.
+| Status | Light: text / fill | Dark: text and fill | Shape | Words |
+|---|---|---|---|---|
+| Good | `#0E7A43` / `#12B76A` | `#3CCB7F` | filled circle | "Normal", "Collected", "Moving freely" |
+| Watch | `#B54308` / `#E8590C` (dark text on fill, 5.1:1) | `#FF8A3D` | triangle | "Filling up", "Slow", "Check" |
+| Act now | `#B42318` / `#D92D20` (white text on fill, 4.8:1) | `#FF5A4E` | square | "Full", "Jammed", "Fault", "Flood risk" |
+| No reading | muted text | muted text | hollow circle | "No reading since 09:40" |
 
-**Fill level for bins** uses the status set mapped to thresholds: under 50% normal, 50 to 79% watch, 80% and above act now. These are the thresholds in the API today.
+Watch is orange, not amber, so it never looks like the gold buttons.
 
-**Data series colours** (ops charts). Each series keeps one colour across the whole console: if Makola is blue on one chart, it is blue on every chart. When a chart has one series that matters, that series gets the accent and the rest are neutral steps. Use Carbon's or the kit's categorical palette for up to 5 series; more than 5 means the chart should be a table.
+**Bin fill words** (matches the API's thresholds): under 50% "Room left" (good), 50 to 79% "Filling up" (watch), 80% and above "Full" (act now). Drop "Nearly full".
 
-**Banned:** hue-to-hue gradients, gradient text, coloured glows and shadows, blurred colour blobs, neon borders, glass cards.
+**Air quality** keeps the official US EPA AQI colours and category names (May 2024 PM2.5 breakpoints). On the Air screen the header tints toward the current category (Apple Weather style): a 15% tint of the category colour over Volta green, the AQI number huge in cream. Chips: `#E00000` for Unhealthy with white text; yellow and orange chips with dark text.
+
+**Charts.** One series that matters is gold (on dark) or Volta green (on light); the rest are neutral steps. Up to 5 categorical series: `#F5B700`, `#3CCB7F`, `#5AB0FF`, `#C58BFF`, `#A7B8AF` on dark; `#0B3D2C`, `#D99F00`, `#2F6FD6`, `#8A4FD8`, `#5F6C65` on light. A series keeps its colour across the whole console.
+
+**Allowed now:** the kente stripe, adinkra patterns at low opacity, green duotone photos, soft shadows, a subtle gold glow (`0 0 0 4px` gold at 20%) on the live dot and the focused element in the console.
+**Still banned:** rainbow or purple-blue gradients, gradient text, glass cards, neon borders, blurred colour blobs.
 
 ### 5.2 Type
 
-- **One interface family plus one mono.** First choice: the kit's family, if it has tabular figures. Otherwise **IBM Plex Sans** with **IBM Plex Mono** (civic and technical, wide language support, free). Self-host Latin subset only, weights 400, 500 and 600.
-- The resident app must stay light on data: keep it to 3 weights and one family. The mono is used in the ops console only.
-- **Mono is for meter readings, timestamps and IDs in the ops console**, never for headings or body text.
-- Sizes (phone / desktop), line height, weight:
+- **Display: Bricolage Grotesque** (Google Fonts, free), weights 600 to 800, for page titles, hero headers, key figures and big numbers. It has character and tabular figures.
+- **Text: IBM Plex Sans** 400, 500, 600 for everything else (lists, forms, tables, buttons). Already in round 1, so nothing changes in body text.
+- **IBM Plex Mono** in the console for readings, timestamps and IDs, and on the dataset page for column names and API examples.
 
-| Use | Phone | Desktop | Line height | Weight |
+| Use | Phone | Desktop | Line height | Family, weight |
 |---|---|---|---|---|
-| Meta, timestamps, counts | 12 | 12 | 16 | 400 |
-| Caption, secondary | 14 | 13 | 20 | 400 |
-| Body | 16 | 14 to 15 | 22 to 24 | 400 |
-| Button, nav item | 16 | 14 | 20 | 500 |
-| Section title | 18 | 16 | 24 | 500 |
-| Page title | 24 | 28 | 1.2 | 500 |
-| Key figure | 32 | 32 to 40 | 1 | 500, tabular |
+| Meta, timestamps | 12 | 12 | 16 | Plex Sans 400 |
+| Caption | 14 | 13 | 20 | Plex Sans 400 |
+| Body | 16 | 14 to 15 | 24 | Plex Sans 400 |
+| Button, nav | 16 | 14 | 20 | Plex Sans 600 |
+| Section title | 20 | 18 | 28 | Bricolage 700 |
+| Page title | 28 | 32 | 36 / 40 | Bricolage 700 |
+| Hero title (area name) | 36 | 44 | 40 / 48 | Bricolage 800 |
+| Key figure | 56 | 64 | 1 | Bricolage 700, tabular |
 
-- Body text on phones is 16 px minimum (also prevents iOS zoom on inputs).
-- Hierarchy comes from size and colour, not heavy weights. Nothing above 600.
-- Sentence case everywhere. No uppercase labels. No italics for emphasis. No negative letter spacing below 24 px.
+- Sentence case everywhere. Letter spacing −1% to −2% on display sizes above 28 px only.
 - All numbers use tabular figures.
 
 ### 5.3 Spacing and layout
 
-- 4 px grid. Scale: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
-- Phone: 16 px side margins, 4-column grid. Desktop console: 24 to 32 px page padding, 12-column grid, content capped at 1600 px.
-- Space inside a group is smaller than space between groups.
-- Row heights: 36 px dense tables (console), 48 px lists (phone), 56 to 64 px driver stop rows.
-- Breakpoints: 360 (smallest phone we test), 768 (sidebar appears), 1280 (console minimum), 1440 (console design width).
+- 4 px grid, every value on it (round 2's 6, 10 and 14 px paddings become 8, 12 and 16). Scale: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
+- Phone: 16 px side margins. Hero header full bleed, 220 to 280 px tall on Home, with the first card overlapping its bottom edge by 24 px.
+- Console: 24 to 32 px page padding, 12-column grid, content capped at 1600 px.
+- Row heights: 40 px console tables, 56 px phone lists, 64 px driver stop rows.
+- Resident at 768 px keeps the bottom bar; the sidebar starts at 1024 px.
+- Breakpoints: 360, 768, 1024, 1280, 1440.
 
 ### 5.4 Radius and depth
 
-- Radius: tags 4 to 6, inputs and buttons 8 to 10, cards 12 to 16, sheets and panels 16 to 20 (top corners only for bottom sheets). Inner radius = outer radius minus padding, never below 4.
-- Light theme depth: hairline borders, `0 1px 2px rgba(0,0,0,0.05)` for small things, `0 8px 24px rgba(0,0,0,0.06)` for floating sheets and map popups. Dark theme: surface steps and hairlines, no shadows.
+- Radius: tags 999 (pills), buttons 14, inputs 12, cards 20, sheets 28 (top corners), hero header bottom corners 28 on phone.
+- Light depth: cards `0 1px 2px rgba(20,32,27,.06), 0 8px 24px rgba(20,32,27,.06)`; floating sheets `0 16px 40px rgba(20,32,27,.14)`.
+- Dark depth: surface steps plus hairline, and the gold glow on live and focused things only.
 
 ### 5.5 Icons
 
-- One line icon set, one stroke (1.5), sizes 20 px on phone and 16 to 18 px in the console. Lucide is already in the code; keep it unless the kit has a full set of its own.
-- Icons take their text colour. They never get their own colours, except the status shapes in 5.1.
-- Report categories use photos with an icon fallback (section 2, point 3).
+- Lucide at 2 px stroke (bolder than round 1's 1.5), 24 px on phone, 18 px in the console.
+- Traffic: draw a simple traffic-light icon in the same style (Lucide has none). No cone.
+- Icons take their text colour, except status shapes and the gold active tab icon.
+- Report categories use photo tiles, icon as fallback.
 
 ### 5.6 Motion
 
-- One easing curve, `cubic-bezier(0.22, 1, 0.36, 1)`. Durations: 120 to 180 ms for presses and toggles, 160 to 220 ms for menus, 300 to 400 ms for sheets.
-- Motion only explains something: a sheet rises, a number tweens when it changes, a new alert slides into the list.
-- Nothing loops unless it is actually live. No pulsing dots on static data, no shimmer, no parallax.
+- One easing curve, `cubic-bezier(0.22, 1, 0.36, 1)`. 150 ms presses, 200 ms menus, 320 ms sheets.
+- Allowed: key figures count up when a screen opens, bin fill rings fill in, map pins drop in with a small bounce, the kente stripe draws in on the splash, new alerts slide into the list.
+- Live things may pulse gently (the live dot, the payment spinner). Nothing static loops.
 - Respect "reduce motion": swap movement for fades.
 
 ### 5.7 Maps
 
-- Base map: OpenStreetMap data (licence requires the "© OpenStreetMap contributors" credit on screen). Use a light, low-colour style (for example CARTO Positron, which is free with attribution) so our markers carry the colour. In dark mode use the matching dark style. No "dark tactical" styling.
-- Map pins: one shape per sensor type (bin, junction, feeder, air station, water meter, drain gauge), coloured by status, with the status shape inside. Minimum 32 px tap area on phone. Pins cluster with a count when zoomed out.
-- Route line: accent colour, 4 to 5 px, stop numbers in circles along it.
-- Popups and bottom sheets: name, status in words, the reading with its freshness mark, one action.
-- Every map has a list view with the same items, for screen readers, for low-end phones, and for people who don't read maps.
-- Places are named the way Accrans name them: "Kwame Nkrumah Circle", "Makola Market", "Tetteh Quarshie", not internal zone codes. Show GhanaPostGPS digital addresses (format `GA-183-8164`) where a resident gives a location.
+- Resident and driver: **CARTO Voyager** tiles (light, a little colour). Console: **CARTO Dark Matter**. Credit "© OpenStreetMap contributors © CARTO".
+- Pins: round, 36 px, white ring, the sensor type's icon inside, status by fill colour and a small status shape badge on the corner. Selected pin grows to 44 px with a gold ring.
+- Route line: gold `#F5B700`, 6 px, with a 2 px Volta green casing; stop numbers in green circles with cream text.
+- Bottom sheets over the map: name, status in words, the reading with its freshness mark, one gold action.
+- Every map has a list view with the same items.
+- Place names the way Accrans say them; GhanaPostGPS addresses (`GA-183-8164`) where a resident gives a location.
 
 ### 5.8 Accessibility (target: WCAG 2.2 AA)
 
 - Text contrast 4.5:1, large text and UI parts 3:1, checked on the real surface colour.
-- Touch targets 44 px; 48 px in the driver app.
+- Touch targets 44 px; 56 px in the driver app.
 - Status never by colour alone (5.1).
 - Every chart has a text summary above it ("Air quality will be Moderate until 18:00, then Unhealthy for sensitive groups") and a table toggle.
-- Visible focus ring in the accent on every interactive element; logical tab order; the console works fully by keyboard.
+- Visible gold focus ring (2 px, with a 2 px Volta green or cream gap) on every interactive element; logical tab order; the console works fully by keyboard.
 - Forms: labels above fields, hints under labels, errors in words next to the field and in a summary at the top (GOV.UK pattern).
 - Low literacy: report categories as photo tiles with words; key actions have an icon and a word; audio prompts are a stretch goal (AgroConnect had them).
 
@@ -277,7 +310,7 @@ Use the darker shade whenever the colour is text on a light surface.
 Build each as a reusable component, showing its sizes, states and themes side by side. States to cover on every interactive component: default, hover (desktop), pressed, focus, disabled, loading, error.
 
 ### 6.1 Basics
-- **Button:** primary (accent fill), secondary (raised surface plus hairline), quiet (text only), destructive. Sizes: 36 (console), 44 (phone), 56 (driver main action, full width).
+- **Button:** primary (gold fill, ink text), secondary (raised surface plus hairline), quiet (text only), destructive. Sizes: 36 (console), 44 (phone), 56 (driver main action, full width).
 - **Text field, text area, select, search field, number with unit** ("kg", "%").
 - **Phone number field** with +233 prefix and the 10-digit local format (`024 123 4567`).
 - **OTP code field** (6 digits, paste-friendly).
@@ -372,7 +405,7 @@ Each screen lists: purpose, layout, data and where it comes from, states, exampl
 
 ### 8.A Resident app (phone first)
 
-Bottom bar: **Home · Report · My area · Have your say · Me**. Report is the centre item and uses the accent.
+Bottom bar: **Home · Report · My area · Have your say · Me**. Report is the centre item: a raised gold circle with the camera icon.
 
 **A1 · Welcome and language (first open only)**
 - Purpose: pick a language before anything else (lesson from both projects).
@@ -527,15 +560,16 @@ Learn qualities from these: flows, layout, restraint, how they handle states. Do
 
 Adapted from unslop's signs and checklist (Damir Sokolovsky, CC BY 4.0).
 
-**Colour**
-- [ ] One neutral ramp for surfaces, text and borders; the background never reads as a colour
-- [ ] One accent, used for the primary action, selection and one key figure only
-- [ ] No hue gradients, gradient text, glows, coloured shadows, colour blobs, neon borders or glass
+**Colour and brand**
+- [ ] Cream surfaces on resident, driver and portal; green-black on the console; values exactly as in 5.1
+- [ ] Gold only for the main action, the selection, the route line and the key figure; never as a status
+- [ ] Kente stripe and adinkra pattern only on headers, card edges, splash and empty states; never behind data or text
+- [ ] No rainbow gradients, gradient text, glass, neon borders or colour blobs
 - [ ] Status colours always paired with a shape and a word
 
 **Type**
-- [ ] One family plus mono (console only); weights 400 to 600
-- [ ] No uppercase letter-spaced labels; sentence case everywhere
+- [ ] Bricolage Grotesque for titles and key figures, Plex Sans for the rest, Plex Mono in the console and dataset page only
+- [ ] Sentence case everywhere; no uppercase letter-spaced labels
 - [ ] Tabular figures; one number format per kind (7.4)
 
 **Icons**
@@ -556,16 +590,16 @@ Adapted from unslop's signs and checklist (Damir Sokolovsky, CC BY 4.0).
 - [ ] Mock data looks real (real Accra places, plausible values)
 
 **Motion**
-- [ ] Nothing loops unless it is live; no pulse on static data
-- [ ] One easing curve; sheets and menus only move a few pixels
+- [ ] Nothing static loops; only live things pulse
+- [ ] One easing curve; count-ups and pin drops only when a screen opens
 
 **States and inclusion**
 - [ ] Offline, empty, loading and error states drawn for every screen in section 11's first tier
 - [ ] Checked at 360 px with Twi-length strings (add 40%)
-- [ ] Contrast checked on the real surface; targets 44 px (48 px driver)
+- [ ] Contrast checked on the real surface; targets 44 px (56 px driver)
 
 **Template test**
-- [ ] Hide the product name: could this screen belong to another product? If yes, push the map, the copy and the freshness mark harder
+- [ ] Hide the product name: does the screen still say Accra? If not, push the stripe, the photos, the place names and the green and gold harder
 
 ---
 
@@ -611,6 +645,17 @@ Questions to Mubarak. Data and API questions go to Bernard; wording on privacy a
 - **Team:** is MapReduce a separate course requirement? The brief doesn't mention it, so the console keeps it in Analytics (C12) and nowhere else.
 - **Team:** product name. "SmartCity Accra" is the project name; a resident-facing name could be shorter and local. Not needed before the demo.
 
+
+### 13.1 Answers to Liza's round 2 questions (11 Dec)
+
+1. **Bin fill words:** under 50% "Room left", 50 to 79% "Filling up", 80% and above "Full" (the API's thresholds). Drop "Nearly full"; the 84% and 88% bins both read "Full".
+2. **Pilot size:** 8 bins, as drawn (the driver route plus East Legon and Madina). This matches the simulated gateways.
+3. **Map tiles:** CARTO Voyager on resident and driver, Dark Matter on the console (5.7).
+4. **Traffic suggestions:** per corridor, not per approach. "Give Kwame Nkrumah Circle 66 s of green instead of 45 s until 13:00."
+5. **Open-data API path and small-group rule:** `/api/v1/open-data/traffic-hourly` is fine as a proposal for Bernard. Groups with **fewer than 5** readings are hidden, which is what the daily export already does.
+6. **Credit line and open-data contact:** Germain to confirm. Use "SmartCity Accra pilot, Accra Metropolitan Assembly" until then.
+7. **Resident at 768 px:** keep the bottom bar; the sidebar starts at 1024 px.
+8. **Round 1 leftovers:** the dark values are now in 5.1. Unhealthy chip `#E00000` with white text, charts keep EPA red. Watch is now orange (5.1), so the triangle-on-tint problem goes away. Live dot: grey with a gentle pulse, so it never reads as "good". Map pins as in 5.7. Driver sizes: 56 px targets, stop name 20 px. Traffic icon: draw a traffic light in Lucide style.
 
 ---
 
@@ -722,8 +767,11 @@ Start a new Claude Design project, attach this file (`SMARTCITY_DESIGN_SPEC.md`)
 **Round 2: screens** (after Mubarak approves round 1)
 > Using the approved design system, build the Tier 1 screens from section 11, following each screen's spec in section 8: the data it shows, its states and the example copy. Use real Accra names, never IDs (section 7.2). Phone screens are 390 px wide; console and portal screens are 1440 px. Show each screen's offline and empty states next to it. Then build Tier 2 if there's time. Run the section 10 checklist on every screen before you finish.
 
-**Round 3: prototype** (after Mubarak approves round 2)
-> Join the approved screens into one clickable prototype following section 14. Make a start page listing the 8 flows in section 14.2. Every button, row and back arrow should work, and sheets should slide over the screen. Values should really change during a flow (bin fill, report status). Add a small "Go offline" demo control so each phone flow can show the offline banner and the queued action sending later. Keep the same bins, corridor names and report number across all apps. Flows 1 to 3 matter most.
+**Restyle to "Accra bold"** (11 Dec: use this now, before round 3)
+> The direction has changed. Sections 4 and 5 of the attached spec are new: read them fully. Restyle every board in this project, the design system and all round 2 screens, to the new direction. Keep every screen's layout, content, states and copy exactly as they are; change only the look. Specifically: cream page surfaces and white cards on resident, driver and portal; a Volta green hero header with a low-opacity adinkra pattern and the kente stripe under it on each app's home; gold primary buttons with ink text; Bricolage Grotesque for titles, hero titles and key figures, IBM Plex Sans for everything else; bigger key figures (56 px phone, 64 px desktop); pill tags; 20 px card radius with the soft shadows in 5.4; Lucide icons at 2 px stroke; orange for watch, so it never looks like the gold; the gold route line with green casing; round map pins as in 5.7; real Accra photos on the report category tiles, the Home area card, empty states and the portal hero, with credits. The operations console becomes dark by default, using the dark values in 5.1, with gold for the selection and key figures. Also apply the answers in section 13.1, round every padding to the 4 px grid, and bring the Report mic button and the "See queue" and "Change area" links to 44 px. Then run the section 10 checklist again and update both checklist boards.
+
+**Round 3: prototype** (after Mubarak approves the restyle)
+> First draw, in the approved style, the screens that flows 1, 2, 3 and 5 need and that do not exist yet: A6 report status, A11 my plan, C3 waste dispatch, C8 reports queue and D1 public city view (specs in section 8). Then join all the screens into one clickable prototype following section 14. Make a start page listing the 8 flows in section 14.2. Every button, row and back arrow should work, and sheets should slide over the screen. Values should really change during a flow (bin fill, report status). Add a small "Go offline" demo control so each phone flow can show the offline banner and the queued action sending later. Keep the same bins, corridor names and report number across all apps. Flows 1 to 3 matter most.
 
 **Changes after a review**
 > Make these changes from the review, and keep everything else as it is: [paste Mubarak's notes]. Then re-run the section 10 checklist on the screens you changed.
