@@ -2,6 +2,8 @@
 
 **From IoT Sensors to Citizen & City Apps: Solving Waste, Power, and Traffic in Accra**
 
+> **See also:** [MICROFRONTEND_RBAC_ARCHITECTURE.md](./MICROFRONTEND_RBAC_ARCHITECTURE.md) for the Webpack 5 Module Federation Shell + 5 Remote Micro-Frontends specification, product naming (**AccraPulse**, **BorlaPass**, **BorlaFleet**, **BorlaOps**, **VoltWatch**, **LanePulse**, **AccraLife**), and the complete 7-role RBAC & per-login view matrix.
+
 ---
 
 ## The Complete Pipeline (Step by Step)
