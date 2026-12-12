@@ -8,7 +8,18 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import { Activity, AlertTriangle, Menu, Radio, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  LayoutGrid,
+  Menu,
+  Radio,
+  RefreshCw,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
@@ -55,6 +66,7 @@ function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactEl
 function ShellLayout(): React.ReactElement {
   const [role, setRole] = useState<UserRole>(readInitialRole);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [registry, setRegistry] = useState<IShellRegistryResponse | null>(null);
   const [registryError, setRegistryError] = useState<string | null>(null);
   const [registryLoading, setRegistryLoading] = useState(true);
@@ -123,6 +135,23 @@ function ShellLayout(): React.ReactElement {
   const activeAgency = registry ? registry.agency : 'Connecting to Registry API...';
   const defaultPath = registry ? registry.defaultPath : getDefaultPathForRole(role);
 
+  const activeModule = useMemo(() => {
+    const matched = loadedModules.find((entry) =>
+      location.pathname.startsWith(entry.config.basePath),
+    );
+    return matched ?? loadedModules[0] ?? null;
+  }, [loadedModules, location.pathname]);
+
+  const activeModuleTitle = activeModule
+    ? activeModule.manifest?.title ?? activeModule.config.fallbackTitle
+    : 'Apps';
+
+  const handleSwitchApp = (basePath: string): void => {
+    setSwitcherOpen(false);
+    setDrawerOpen(false);
+    navigate(basePath);
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#050811] text-slate-100">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/10 bg-[#0B1221]/95 px-4 backdrop-blur">
@@ -149,6 +178,75 @@ function ShellLayout(): React.ReactElement {
         </div>
 
         <div className="flex items-center gap-3">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen((prev) => !prev)}
+              aria-label="Switch App"
+              aria-expanded={switcherOpen}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#050811] px-2.5 py-1.5 text-xs font-semibold text-slate-100 hover:border-emerald-500/40 hover:bg-white/5"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">{activeModuleTitle}</span>
+              <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                {loadedModules.length}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            </button>
+
+            {switcherOpen ? (
+              <div className="absolute right-0 mt-2 w-80 rounded-xl border border-white/10 bg-[#0B1221] p-2.5 shadow-2xl">
+                <div className="mb-2 flex items-center justify-between px-2 py-1">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Switch Application ({loadedModules.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSwitcherOpen(false)}
+                    className="text-slate-400 hover:text-white"
+                    aria-label="Close app switcher"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {loadedModules.map(({ config, manifest, status }) => {
+                    const isActive = activeModule?.config.id === config.id;
+                    const title = manifest?.title ?? config.fallbackTitle;
+                    const subtitle = manifest?.subtitle ?? config.basePath;
+                    return (
+                      <button
+                        key={config.id}
+                        type="button"
+                        onClick={() => handleSwitchApp(config.basePath)}
+                        className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left transition ${
+                          isActive
+                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                            : 'border-white/5 bg-[#050811]/70 text-slate-200 hover:border-white/15 hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400'
+                              }`}
+                            />
+                            <p className="truncate text-xs font-semibold text-white">{title}</p>
+                          </div>
+                          <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400">
+                            {subtitle}
+                          </p>
+                        </div>
+                        {isActive ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" /> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
           <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300 md:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             GET /api/v1/shell/registry
