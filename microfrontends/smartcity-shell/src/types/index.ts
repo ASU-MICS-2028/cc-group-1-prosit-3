@@ -35,6 +35,23 @@ export interface IRemoteModuleConfig {
   devPort: number;
   fallbackTitle: string;
   basePath: string;
+  permissions: UserRole[];
+}
+
+export interface IRoleMeta {
+  role: UserRole;
+  label: string;
+  agency: string;
+  defaultPath: string;
+}
+
+export interface IShellRegistryResponse {
+  role: UserRole;
+  label: string;
+  agency: string;
+  defaultPath: string;
+  remotes: IRemoteModuleConfig[];
+  availableRoles: IRoleMeta[];
 }
 
 export interface ILoadedModule {
