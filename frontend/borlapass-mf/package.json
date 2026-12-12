@@ -1,0 +1,11 @@
+{
+    "name":  "borlapass-mf",
+    "version":  "1.0.0",
+    "private":  true,
+    "description":  "BorlaPass · Citizen Waste — Federated Remote Micro-Frontend (borlaPassMf)",
+    "scripts":  {
+                    "dev":  "webpack serve --config webpack.dev.js",
+                    "build":  "webpack --config webpack.prod.js",
+                    "typecheck":  "tsc --noEmit"
+                }
+}

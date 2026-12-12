@@ -1,0 +1,11 @@
+{
+    "name":  "shell",
+    "version":  "1.0.0",
+    "private":  true,
+    "description":  "AccraPulse Shell â€” Webpack 5 Module Federation HOST for SmartCity Accra",
+    "scripts":  {
+                    "dev":  "webpack serve --config webpack.dev.js",
+                    "build":  "webpack --config webpack.prod.js",
+                    "typecheck":  "tsc --noEmit"
+                }
+}
