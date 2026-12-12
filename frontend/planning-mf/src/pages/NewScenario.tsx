@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Callout, Card, Field, H2, Item, Page, Segmented, inputClass } from '@design';
+import { Button, Callout, Card, Field, H2, Item, Page, Segmented, inputClass } from '@smartcity/design';
 
 type Kind = 'transit' | 'land' | 'drains' | 'services';
 type Growth = 'mid' | 'high' | 'low';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bar, ButtonLink, Chip, CitizenPage, LoadingBlock, Note, SAMPLE_ENERGY, useApi, zoneName, type EnergyFeeder, type Tone } from '@design';
+import { Bar, ButtonLink, Chip, CitizenPage, LoadingBlock, Note, SAMPLE_ENERGY, useApi, zoneName, type EnergyFeeder, type Tone } from '@smartcity/design';
 
 const ZONE = 'EAST_LEGON';
 const NOMINAL = 230;

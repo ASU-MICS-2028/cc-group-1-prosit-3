@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Callout, Card, Chip, Fig, Figs, H2, Page, Segmented, Table, textareaClass } from '@design';
+import { Button, Callout, Card, Chip, Fig, Figs, H2, Page, Segmented, Table, textareaClass } from '@smartcity/design';
 
 const NEEDS = [
   { id: 'circle', title: 'Allow ±15 s on traffic lights at Circle', type: 'AI rule', support: '3,412 votes', waiting: '6 days', owner: 'Traffic office' },

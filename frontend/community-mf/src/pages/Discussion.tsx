@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Chip, CitizenPage, Segmented, textareaClass } from '@design';
+import { Button, Chip, CitizenPage, Segmented, textareaClass } from '@smartcity/design';
 
 type Sort = 'agreed' | 'new' | 'ama';
 const COMMENTS = [

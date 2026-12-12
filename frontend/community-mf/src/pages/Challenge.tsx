@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Callout, CitizenPage, Field, Note, textareaClass } from '@design';
+import { Button, Callout, CitizenPage, Field, Note, textareaClass } from '@smartcity/design';
 
 const REASONS = ['The facts were wrong', 'It was unfair to my area', 'It caused harm', 'Something else'];
 

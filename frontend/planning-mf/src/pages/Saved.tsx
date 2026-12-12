@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ButtonLink, Callout, Card, Chip, Grid, H2, Note, Page, Table, type Tone } from '@design';
+import { ButtonLink, Callout, Card, Chip, Grid, H2, Note, Page, Table, type Tone } from '@smartcity/design';
 
 const ROWS: Array<{ name: string; by: string; year: string; result: string; state: string; tone: Tone; to?: string }> = [
   { name: 'BRT line, Circle to Kasoa', by: 'Akosua Mensah', year: '2035', result: 'Commute from Kasoa −24 min', state: 'With residents', tone: 'ai', to: '/planning/compare' },

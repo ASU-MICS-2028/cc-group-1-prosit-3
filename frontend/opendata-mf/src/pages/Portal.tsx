@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Chip, Fig, Figs, Grid, H2, Note, Page, SAMPLE_TRAFFIC, Table, inputClass, useApi, type TrafficCorridor } from '@design';
+import { Button, Card, Chip, Fig, Figs, Grid, H2, Note, Page, SAMPLE_TRAFFIC, Table, inputClass, useApi, type TrafficCorridor } from '@smartcity/design';
 import { downloadRows } from './csv';
 
 type Cat = 'all' | 'traffic' | 'waste' | 'energy' | 'air' | 'water' | 'reports';

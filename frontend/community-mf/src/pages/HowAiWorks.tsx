@@ -1,5 +1,5 @@
 import React from 'react';
-import { ButtonLink, CitizenPage } from '@design';
+import { ButtonLink, CitizenPage } from '@smartcity/design';
 
 const STEPS = [
   ['It reads the city', 'Sensors, cameras that only count, and your reports. Never your name.'],

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Chip, Page, Segmented, combineSources, SAMPLE_BINS, SAMPLE_ENERGY, SAMPLE_TRAFFIC, useApi, zoneName, type EnergyFeeder, type SmartBin, type Tone, type TrafficCorridor } from '@design';
+import { Chip, Page, Segmented, combineSources, SAMPLE_BINS, SAMPLE_ENERGY, SAMPLE_TRAFFIC, useApi, zoneName, type EnergyFeeder, type SmartBin, type Tone, type TrafficCorridor } from '@smartcity/design';
 
 interface Alert {
   id: string;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ButtonLink, Chip, CitizenPage, Segmented } from '@design';
+import { ButtonLink, Chip, CitizenPage, Segmented } from '@smartcity/design';
 
 const OPEN = [
   { area: 'Traffic lights · Circle', closes: 'Closes Fri', q: 'Should buses get the first green at Circle?', note: '412 votes so far · results after it closes', to: '/community/proposal' },

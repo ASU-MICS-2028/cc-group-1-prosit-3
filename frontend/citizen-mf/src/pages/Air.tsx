@@ -1,5 +1,5 @@
 import React from 'react';
-import { CitizenPage, ColumnChart, Note } from '@design';
+import { CitizenPage, ColumnChart, Note } from '@smartcity/design';
 
 const HOURS = ['12 pm', '3 pm', '6 pm', '9 pm', '12 am'];
 const AQI = [86, 92, 78, 58, 44];

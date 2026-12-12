@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Phone } from 'lucide-react';
-import { Bar, Button, Callout, CitizenPage, Hero, HeroText, Note, SAMPLE_DISPATCH, binPlace, postJson, useApi, type DispatchPlan } from '@design';
+import { Bar, Button, Callout, CitizenPage, Hero, HeroText, Note, SAMPLE_DISPATCH, binPlace, postJson, useApi, type DispatchPlan } from '@smartcity/design';
 
 type CollectState = 'idle' | 'saving' | 'saved' | 'offline';
 

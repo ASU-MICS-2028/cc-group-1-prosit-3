@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bus, Car } from 'lucide-react';
-import { Button, Callout, CitizenPage, Note, SAMPLE_ESTIMATION, useApi, type StateEstimation } from '@design';
+import { Button, Callout, CitizenPage, Note, SAMPLE_ESTIMATION, useApi, type StateEstimation } from '@smartcity/design';
 
 export function ProposalDetail(): React.ReactElement {
   const est = useApi<StateEstimation>('/api/v1/analytics/estimation', SAMPLE_ESTIMATION);

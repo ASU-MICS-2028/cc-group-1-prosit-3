@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, SAMPLE_ESTIMATION, Table, binPlace, combineSources, useApi, type DispatchPlan, type StateEstimation } from '@design';
+import { Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, SAMPLE_ESTIMATION, Table, binPlace, combineSources, useApi, type DispatchPlan, type StateEstimation } from '@smartcity/design';
 
 const TRUCKS = [
   { plate: 'GR 4821-23', driver: 'Kofi Asante', color: '#0066FF' },

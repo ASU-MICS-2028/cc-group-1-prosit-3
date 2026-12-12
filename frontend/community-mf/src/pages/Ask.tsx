@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Callout, CitizenPage, Field, Note, Segmented, inputClass, textareaClass } from '@design';
+import { Button, Callout, CitizenPage, Field, Note, Segmented, inputClass, textareaClass } from '@smartcity/design';
 
 type Kind = 'question' | 'rule' | 'idea';
 const SYSTEMS = ['Flood warnings', 'Traffic lights', 'Bin routes', 'Power rotation'];

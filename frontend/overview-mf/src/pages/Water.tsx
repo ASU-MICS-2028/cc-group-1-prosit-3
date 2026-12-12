@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Chip, H2, Hero, HeroText, LineChart, Note, Page, Swatch, Table } from '@design';
+import { Button, Chip, H2, Hero, HeroText, LineChart, Note, Page, Swatch, Table } from '@smartcity/design';
 
 const HOURS = ['06:00', '08:00', '10:00', '12:00', '14:00', 'Now', '16:00', '17:00', '18:00'];
 

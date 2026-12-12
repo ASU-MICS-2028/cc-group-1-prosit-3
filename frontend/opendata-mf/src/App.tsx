@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { RemoteRoot } from '@design';
+import { RemoteRoot } from '@smartcity/design';
 import './index.css';
 import { Api } from './pages/Api';
 import { Dataset } from './pages/Dataset';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Car, Droplets, Package, School, Trash2, Zap } from 'lucide-react';
-import { ButtonLink, CitizenPage, Row, SAMPLE_ML, SAMPLE_SUBSCRIPTIONS, tierLabel, useApi, type MlForecast, type Subscription } from '@design';
+import { ButtonLink, CitizenPage, Row, SAMPLE_ML, SAMPLE_SUBSCRIPTIONS, tierLabel, useApi, type MlForecast, type Subscription } from '@smartcity/design';
 
 export function Services(): React.ReactElement {
   const subs = useApi<Subscription[]>('/api/v1/subscriptions', SAMPLE_SUBSCRIPTIONS);

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Car } from 'lucide-react';
-import { ButtonLink, Chip, CitizenPage, LoadingBlock, Note, SAMPLE_TRAFFIC, congestion, useApi, zoneName, type TrafficCorridor } from '@design';
+import { ButtonLink, Chip, CitizenPage, LoadingBlock, Note, SAMPLE_TRAFFIC, congestion, useApi, zoneName, type TrafficCorridor } from '@smartcity/design';
 
 const ORDER: Record<string, number> = { SEVERE: 0, HIGH: 1, MODERATE: 2, FREE_FLOW: 3 };
 

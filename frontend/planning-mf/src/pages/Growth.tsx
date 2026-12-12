@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, Grid, H2, Item, Note, Page, Segmented } from '@design';
+import { Button, Card, Grid, H2, Item, Note, Page, Segmented } from '@smartcity/design';
 
 type Layer = 'people' | 'flood' | 'trip';
 type District = { name: string; col: number; row: number; people: number; flood: number; trip: number };

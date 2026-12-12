@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, CalendarClock, Info } from 'lucide-react';
-import { CitizenPage, Note, SAMPLE_ENERGY, SAMPLE_ESTIMATION, combineSources, useApi, zoneName, type EnergyFeeder, type StateEstimation } from '@design';
+import { CitizenPage, Note, SAMPLE_ENERGY, SAMPLE_ESTIMATION, combineSources, useApi, zoneName, type EnergyFeeder, type StateEstimation } from '@smartcity/design';
 import { feederState } from './Status';
 
 export function Alerts(): React.ReactElement {

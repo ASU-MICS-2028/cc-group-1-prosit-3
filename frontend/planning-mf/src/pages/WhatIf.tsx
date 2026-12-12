@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, ButtonLink, Card, H2, Hero, HeroText, Note, Page, Segmented, Table } from '@design';
+import { Button, ButtonLink, Card, H2, Hero, HeroText, Note, Page, Segmented, Table } from '@smartcity/design';
 
 type Change = 'bus' | 'market' | 'drain' | 'solar';
 type Year = '2030' | '2035' | '2040';

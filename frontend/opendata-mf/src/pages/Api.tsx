@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, Chip, Grid, H2, Note, Page, Segmented, Table, getJson, resolveApiBaseUrl, SAMPLE_BINS, SAMPLE_TRAFFIC, SAMPLE_ENERGY } from '@design';
+import { Button, Card, Chip, Grid, H2, Note, Page, Segmented, Table, getJson, resolveApiBaseUrl, SAMPLE_BINS, SAMPLE_TRAFFIC, SAMPLE_ENERGY } from '@smartcity/design';
 
 type Ep = 'traffic' | 'bins' | 'energy';
 const EPS: Record<Ep, { path: string; sample: unknown }> = {

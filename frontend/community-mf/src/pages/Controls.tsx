@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Note, Segmented } from '@design';
+import { CitizenPage, Note, Segmented } from '@smartcity/design';
 
 const RULES = [
   { title: 'Quiet flood SMS at night', sub: 'Only severe warnings, 10 pm to 6 am', voted: 'Voted 9 Dec · 64% yes' },

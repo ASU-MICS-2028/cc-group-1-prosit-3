@@ -1,5 +1,5 @@
 import React from 'react';
-import { ReportFlow } from '@design';
+import { ReportFlow } from '@smartcity/design';
 
 export function Report(): React.ReactElement {
   return (

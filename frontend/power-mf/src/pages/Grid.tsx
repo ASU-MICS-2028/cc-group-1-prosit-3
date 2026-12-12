@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bar, Button, Card, Chip, Fig, Figs, Grid as Columns, H2, Item, LineChart, Note, Page, SAMPLE_ENERGY, Swatch, Table, useApi, zoneName, type EnergyFeeder } from '@design';
+import { Bar, Button, Card, Chip, Fig, Figs, Grid as Columns, H2, Item, LineChart, Note, Page, SAMPLE_ENERGY, Swatch, Table, useApi, zoneName, type EnergyFeeder } from '@smartcity/design';
 
 const HOURS = ['05:00', '08:00', '10:00', '12:00', '14:00', 'Now', '18:00', '19:30', '21:00'];
 const FAIRNESS: Array<[string, number]> = [

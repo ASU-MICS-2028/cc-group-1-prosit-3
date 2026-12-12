@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, Chip, EmptyBlock, H2, Hero, HeroText, LineChart, Note, Page, SAMPLE_ENERGY, Swatch, useApi, zoneName, type EnergyFeeder } from '@design';
+import { Button, Card, Chip, EmptyBlock, H2, Hero, HeroText, LineChart, Note, Page, SAMPLE_ENERGY, Swatch, useApi, zoneName, type EnergyFeeder } from '@smartcity/design';
 
 const HOURS = ['00:00', '04:00', '08:00', '10:00', '12:00', '14:00', '16:00', 'Now'];
 /** Daily load shape, scaled to each feeder's current readings (the API serves the latest value only). */

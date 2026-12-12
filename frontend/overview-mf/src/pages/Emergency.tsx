@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, Chip, H2, Hero, HeroText, Note, Page, Table, type Tone } from '@design';
+import { Button, Card, Chip, H2, Hero, HeroText, Note, Page, Table, type Tone } from '@smartcity/design';
 
 interface SystemStep {
   name: string;

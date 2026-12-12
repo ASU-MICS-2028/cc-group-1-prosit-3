@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, ColumnChart, Fig, Figs, Grid, H2, Note, Page, SAMPLE_ABLATIONS, SAMPLE_ESTIMATION, Table, combineSources, useApi, type Ablations as AblationsData, type StateEstimation } from '@design';
+import { Card, ColumnChart, Fig, Figs, Grid, H2, Note, Page, SAMPLE_ABLATIONS, SAMPLE_ESTIMATION, Table, combineSources, useApi, type Ablations as AblationsData, type StateEstimation } from '@smartcity/design';
 
 const fmt = (n: number): string => n.toLocaleString('en-GB');
 

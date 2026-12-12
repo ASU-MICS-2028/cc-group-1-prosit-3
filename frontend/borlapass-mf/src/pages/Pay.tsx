@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Smartphone } from 'lucide-react';
-import { Button, ButtonLink, CitizenPage, Note, SAMPLE_SUBSCRIPTIONS, useApi, type Subscription } from '@design';
+import { Button, ButtonLink, CitizenPage, Note, SAMPLE_SUBSCRIPTIONS, useApi, type Subscription } from '@smartcity/design';
 
 const WALLETS = [
   { id: 'mtn', badge: 'MTN', name: 'MTN MoMo', sub: '024 ••• 5512', color: 'bg-[#FFCC00] text-ink' },

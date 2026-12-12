@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bar, Button, Card, Chip, Figs, Fig, H2, LoadingBlock, Note, Page, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, Table, binPlace, combineSources, fillColor, fullIn, tierLabel, useApi, zoneName, type SmartBin, type Subscription } from '@design';
+import { Bar, Button, Card, Chip, Figs, Fig, H2, LoadingBlock, Note, Page, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, Table, binPlace, combineSources, fillColor, fullIn, tierLabel, useApi, zoneName, type SmartBin, type Subscription } from '@smartcity/design';
 
 /** Commercial account: several bins on one plan, e.g. a market association. */
 export function Business(): React.ReactElement {

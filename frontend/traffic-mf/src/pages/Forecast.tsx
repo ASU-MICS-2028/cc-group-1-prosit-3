@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Chip, Fig, Figs, Grid, H2, Item, LineChart, Note, Page, SAMPLE_ML, SAMPLE_TRAFFIC, Swatch, Table, combineSources, congestion, useApi, type MlForecast, type TrafficCorridor } from '@design';
+import { Card, Chip, Fig, Figs, Grid, H2, Item, LineChart, Note, Page, SAMPLE_ML, SAMPLE_TRAFFIC, Swatch, Table, combineSources, congestion, useApi, type MlForecast, type TrafficCorridor } from '@smartcity/design';
 
 const NEXT = ['Now', '+10', '+20', '+30', '+40', '+50', '+60 min'];
 

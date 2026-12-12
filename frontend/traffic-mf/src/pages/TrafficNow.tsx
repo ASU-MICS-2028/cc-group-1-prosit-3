@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Chip, Fig, Figs, H2, LineChart, Note, Page, SAMPLE_TRAFFIC, Segmented, Swatch, Table, congestion, useApi, type TrafficCorridor } from '@design';
+import { Chip, Fig, Figs, H2, LineChart, Note, Page, SAMPLE_TRAFFIC, Segmented, Swatch, Table, congestion, useApi, type TrafficCorridor } from '@smartcity/design';
 
 type Range = 'today' | 'week' | 'month';
 const HOURS = ['05:00', '07:00', '08:00', '10:00', '12:00', '14:00', '16:00', '17:00', '18:00', '21:00'];

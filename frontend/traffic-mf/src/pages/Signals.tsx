@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Chip, Fig, Figs, H2, Hero, HeroText, Note, Page, SAMPLE_ESTIMATION, SAMPLE_TRAFFIC, Table, combineSources, useApi, type StateEstimation, type Tone, type TrafficCorridor } from '@design';
+import { Button, Chip, Fig, Figs, H2, Hero, HeroText, Note, Page, SAMPLE_ESTIMATION, SAMPLE_TRAFFIC, Table, combineSources, useApi, type StateEstimation, type Tone, type TrafficCorridor } from '@smartcity/design';
 
 type Decision = 'waiting' | 'approved' | 'rejected';
 const LOG: Array<[string, string, string, string, Tone, string]> = [

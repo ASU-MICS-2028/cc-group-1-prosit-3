@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Bus, Car, CarTaxiFront } from 'lucide-react';
-import { CitizenPage, LineChart, Note, Segmented, SAMPLE_ML, useApi, type MlForecast } from '@design';
+import { CitizenPage, LineChart, Note, Segmented, SAMPLE_ML, useApi, type MlForecast } from '@smartcity/design';
 
 const TIMES = ['16:30', '16:45', '17:00', '17:15', '17:30', '17:45', '18:00', '18:15', '18:30'];
 /** Illustrative minutes for the trip by trotro; the shape follows the evening peak. */

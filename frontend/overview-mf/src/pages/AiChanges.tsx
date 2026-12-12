@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Chip, H2, Hero, HeroText, Note, Page, Table } from '@design';
+import { Button, Card, Chip, H2, Hero, HeroText, Note, Page, Table } from '@smartcity/design';
 
 interface Change {
   id: string;

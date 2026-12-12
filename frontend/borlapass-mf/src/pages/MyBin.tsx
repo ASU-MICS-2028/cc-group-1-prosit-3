@@ -1,6 +1,6 @@
 import React from 'react';
 import { Battery, CalendarClock, CreditCard, MessageSquareWarning } from 'lucide-react';
-import { Bar, ButtonLink, CitizenPage, LoadingBlock, Note, Row, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, combineSources, fillColor, fullIn, tierLabel, useApi, type SmartBin, type Subscription } from '@design';
+import { Bar, ButtonLink, CitizenPage, LoadingBlock, Note, Row, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, combineSources, fillColor, fullIn, tierLabel, useApi, type SmartBin, type Subscription } from '@smartcity/design';
 
 const ZONE = 'EAST_LEGON';
 

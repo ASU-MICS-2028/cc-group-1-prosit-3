@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Row } from '@design';
+import { CitizenPage, Row } from '@smartcity/design';
 
 function Toggle({ label, on }: { label: string; on?: boolean }): React.ReactElement {
   return (

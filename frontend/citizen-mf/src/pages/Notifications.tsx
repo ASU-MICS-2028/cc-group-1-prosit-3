@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Note, Segmented } from '@design';
+import { CitizenPage, Note, Segmented } from '@smartcity/design';
 
 type Kind = 'all' | 'warn' | 'reports' | 'votes';
 const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; when: string; urgent?: boolean; to?: string }> = [

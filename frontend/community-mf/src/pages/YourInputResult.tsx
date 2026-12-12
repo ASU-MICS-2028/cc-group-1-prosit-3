@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check } from 'lucide-react';
-import { ButtonLink, Chip, CitizenPage } from '@design';
+import { ButtonLink, Chip, CitizenPage } from '@smartcity/design';
 
 const STEPS = [
   'Residents voted 1 to 15 November',

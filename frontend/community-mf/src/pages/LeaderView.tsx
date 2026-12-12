@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Callout, Card, Fig, Figs, H2, Note, Page } from '@design';
+import { Button, Callout, Card, Fig, Figs, H2, Note, Page } from '@smartcity/design';
 
 export function LeaderView(): React.ReactElement {
   const [endorsed, setEndorsed] = useState(false);

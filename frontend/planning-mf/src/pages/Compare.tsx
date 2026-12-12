@@ -1,5 +1,5 @@
 import React from 'react';
-import { ButtonLink, Button, Card, Figs, Fig, H2, Note, Page, Table } from '@design';
+import { ButtonLink, Button, Card, Figs, Fig, H2, Note, Page, Table } from '@smartcity/design';
 
 export function Compare(): React.ReactElement {
   return (

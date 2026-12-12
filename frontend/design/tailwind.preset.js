@@ -1,6 +1,6 @@
 /**
  * SmartCity Accra design tokens (BankPick kit, adapted). Shared by the shell and every
- * micro-frontend through `presets: [require('../design/tailwind.preset')]`.
+ * micro-frontend through `presets: [require('@smartcity/design/tailwind.preset')]`.
  * @type {import('tailwindcss').Config}
  */
 module.exports = {

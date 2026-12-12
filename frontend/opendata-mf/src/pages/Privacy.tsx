@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ButtonLink, Callout, Card, H2, Page, Table } from '@design';
+import { Button, ButtonLink, Callout, Card, H2, Page, Table } from '@smartcity/design';
 
 const ROWS = [
   ['Camera footage', 'Vehicle counts and speeds', 'Images, faces, number plates. Counting happens on the camera.'],

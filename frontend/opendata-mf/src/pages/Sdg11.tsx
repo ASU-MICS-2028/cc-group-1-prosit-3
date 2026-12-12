@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Card, Chip, Note, Page, Bar, SAMPLE_SUMMARY, useApi, type CitySummary, type Tone } from '@design';
+import { Button, Card, Chip, Note, Page, Bar, SAMPLE_SUMMARY, useApi, type CitySummary, type Tone } from '@smartcity/design';
 
 const TARGETS: Array<{ target: string; status: string; tone: Tone; title: string; value: string; sub: string; pct: number }> = [
   { target: '11.1', status: 'Behind', tone: 'watch', title: 'Homes with safe water and sanitation', value: '72%', sub: 'Goal 90% by 2030; 68% in 2023', pct: 72 / 90 },

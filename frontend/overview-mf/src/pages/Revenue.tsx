@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bar, Card, Fig, Figs, Grid, H2, Item, Note, Page, Table } from '@design';
+import { Bar, Card, Fig, Figs, Grid, H2, Item, Note, Page, Table } from '@smartcity/design';
 
 const STREAMS = [
   { name: 'Smart city services', what: 'Bill payment, permits, parking', who: 'Residents and businesses, small fee per payment', amount: 'GH₵ 1.9 m', share: 45 },

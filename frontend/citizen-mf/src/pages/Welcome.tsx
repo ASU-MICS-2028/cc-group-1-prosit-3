@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ButtonLink } from '@design';
+import { ButtonLink } from '@smartcity/design';
 
 const LANGUAGES = ['English', 'Twi', 'Ga', 'Ewe', 'Hausa'];
 

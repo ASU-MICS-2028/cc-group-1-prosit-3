@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, ButtonLink, Card, Chip, ColumnChart, Fig, Figs, H2, Note, Page, SAMPLE_MAPREDUCE, Table, useApi, type MapReduceOutputs } from '@design';
+import { Button, ButtonLink, Card, Chip, ColumnChart, Fig, Figs, H2, Note, Page, SAMPLE_MAPREDUCE, Table, useApi, type MapReduceOutputs } from '@smartcity/design';
 import { downloadRows } from './csv';
 
 const pretty = (id: string): string => id.replace(/_INT_/, ' junction ').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());

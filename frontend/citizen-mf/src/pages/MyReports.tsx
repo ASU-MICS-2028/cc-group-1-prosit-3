@@ -1,7 +1,7 @@
 import React from 'react';
 import { Plus, Droplet, Lightbulb, Trash2, Waves } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Row } from '@design';
+import { CitizenPage, Row } from '@smartcity/design';
 
 export function MyReports(): React.ReactElement {
   return (

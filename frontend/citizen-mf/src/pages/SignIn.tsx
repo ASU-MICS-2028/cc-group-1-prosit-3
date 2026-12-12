@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, CitizenPage, Field, inputClass } from '@design';
+import { Button, CitizenPage, Field, inputClass } from '@smartcity/design';
 
 const AREAS = ['East Legon', 'Madina', 'Osu', 'Makola', 'Jamestown', 'Nima'];
 

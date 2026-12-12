@@ -1,5 +1,5 @@
 import React from 'react';
-import { ButtonLink, Card, Chip, ColumnChart, Fig, Figs, Grid, H2, Item, Note, Page, Table, type Tone } from '@design';
+import { ButtonLink, Card, Chip, ColumnChart, Fig, Figs, Grid, H2, Item, Note, Page, Table, type Tone } from '@smartcity/design';
 
 const EQUITY: Array<{ name: string; informal: boolean; bins: string; flood: string; part: string; gap: [Tone, string] }> = [
   { name: 'Old Fadama', informal: true, bins: '4.1 days', flood: '71%', part: '22%', gap: ['act', 'Worse, act now'] },

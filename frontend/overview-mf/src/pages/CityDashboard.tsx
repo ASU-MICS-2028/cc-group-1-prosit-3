@@ -21,7 +21,7 @@ import {
   type EnergyFeeder,
   type SmartBin,
   type TrafficCorridor,
-} from '@design';
+} from '@smartcity/design';
 
 type Area = 'all' | 'EAST_LEGON' | 'MAKOLA';
 const AREAS: ReadonlyArray<{ value: Area; label: string }> = [

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check } from 'lucide-react';
-import { Bar, Button, CitizenPage, Note } from '@design';
+import { Bar, Button, CitizenPage, Note } from '@smartcity/design';
 
 const STEPS: Array<{ title: string; sub?: string; state: 'done' | 'now' | 'next' }> = [
   { title: 'You sent it', sub: 'Today, 7:42 am · with 1 photo', state: 'done' },

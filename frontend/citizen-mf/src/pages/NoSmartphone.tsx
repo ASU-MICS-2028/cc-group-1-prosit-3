@@ -1,5 +1,5 @@
 import React from 'react';
-import { CitizenPage, Note } from '@design';
+import { CitizenPage, Note } from '@smartcity/design';
 
 const MENU = ['1. Report a problem', '2. Flood and air alerts', '3. Check my report', '4. Pay a bill (MoMo)', '5. Vote in my area', '6. Language', '0. Help'];
 const SMS = [

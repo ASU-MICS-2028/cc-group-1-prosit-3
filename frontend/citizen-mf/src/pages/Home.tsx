@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Camera, CreditCard, MessageSquare, Wind } from 'lucide-react';
-import { Chip, SAMPLE_BINS, SAMPLE_ENERGY, SourceBadge, combineSources, useApi, type EnergyFeeder, type SmartBin, type Tone } from '@design';
+import { Chip, SAMPLE_BINS, SAMPLE_ENERGY, SourceBadge, combineSources, useApi, type EnergyFeeder, type SmartBin, type Tone } from '@smartcity/design';
 
 const SHORTCUTS = [
   { label: 'Report', to: '/citizen/report', icon: Camera },

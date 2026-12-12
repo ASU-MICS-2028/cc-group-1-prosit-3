@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Chip, H2, Item, Note, Page, SAMPLE_AUDIT, Table, useApi, zoneName, type AuditEntry } from '@design';
+import { Card, Chip, H2, Item, Note, Page, SAMPLE_AUDIT, Table, useApi, zoneName, type AuditEntry } from '@smartcity/design';
 
 const RULES: Array<[string, string, string, string]> = [
   ['Traffic lights', '±10 s green, bus priority', 'Bigger changes, closing a lane', 'Turn every light red or green; stop pedestrian crossings'],

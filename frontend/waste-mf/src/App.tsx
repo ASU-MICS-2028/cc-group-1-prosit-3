@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, Route, Routes as RouterRoutes } from 'react-router-dom';
-import { Allowed, RemoteRoot, activeRole } from '@design';
+import { Allowed, RemoteRoot, activeRole } from '@smartcity/design';
 import './index.css';
 import { Ops } from './pages/Ops';
 import { Routes } from './pages/Routes';
