@@ -9,8 +9,7 @@ const resolveRemoteUrl = (port: number, prodPath: string): string =>
 
 /**
  * Remote module registry for SmartCity Accra (AccraPulse Shell).
- * Module metadata (titles, menus, icons, permissions) is loaded dynamically
- * from each remote's exposed `./manifest` at runtime.
+ * 4 City / Operator MFEs + 3 Dedicated Citizen MFEs (one per urban domain).
  */
 export const remoteModules: readonly IRemoteModuleConfig[] = [
   {
@@ -46,11 +45,27 @@ export const remoteModules: readonly IRemoteModuleConfig[] = [
     basePath: '/traffic',
   },
   {
-    id: 'citizen',
-    remoteEntryName: 'citizenMf',
-    remoteEntryUrl: resolveRemoteUrl(3005, '/remotes/citizen/remoteEntry.js'),
+    id: 'borlapass',
+    remoteEntryName: 'borlaPassMf',
+    remoteEntryUrl: resolveRemoteUrl(3005, '/remotes/borlapass/remoteEntry.js'),
     devPort: 3005,
-    fallbackTitle: 'AccraLife',
-    basePath: '/citizen',
+    fallbackTitle: 'BorlaPass (Waste)',
+    basePath: '/borlapass',
+  },
+  {
+    id: 'accramove',
+    remoteEntryName: 'accraMoveMf',
+    remoteEntryUrl: resolveRemoteUrl(3006, '/remotes/accramove/remoteEntry.js'),
+    devPort: 3006,
+    fallbackTitle: 'AccraMove (Traffic)',
+    basePath: '/accramove',
+  },
+  {
+    id: 'myfeeder',
+    remoteEntryName: 'myFeederMf',
+    remoteEntryUrl: resolveRemoteUrl(3007, '/remotes/myfeeder/remoteEntry.js'),
+    devPort: 3007,
+    fallbackTitle: 'MyFeeder (Power)',
+    basePath: '/myfeeder',
   },
 ];

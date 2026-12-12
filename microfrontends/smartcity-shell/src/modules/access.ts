@@ -13,18 +13,18 @@ export const ALL_ROLES: readonly IRoleMeta[] = [
   { role: 'WASTE_DRIVER', label: 'Waste Truck Driver', agency: 'BorlaFleet', defaultPath: '/waste/driver' },
   { role: 'POWER_OFFICIAL', label: 'ECG Grid Engineer', agency: 'VoltWatch SCADA', defaultPath: '/power' },
   { role: 'TRAFFIC_OFFICIAL', label: 'Urban Roads / MTTD', agency: 'LanePulse Ops', defaultPath: '/traffic' },
-  { role: 'CITIZEN', label: 'Accra Resident / Commuter', agency: 'AccraLife', defaultPath: '/citizen' },
-  { role: 'BUSINESS_OWNER', label: 'Makola Market / Business', agency: 'AccraLife Commercial', defaultPath: '/citizen/business' },
+  { role: 'CITIZEN', label: 'Accra Resident / Commuter', agency: 'Citizen Apps (3 MFEs)', defaultPath: '/borlapass' },
+  { role: 'BUSINESS_OWNER', label: 'Makola Market / Business', agency: 'Commercial Apps (3 MFEs)', defaultPath: '/borlapass/business' },
 ];
 
 export const ROLE_ALLOWED_MODULES: Readonly<Record<UserRole, readonly string[]>> = {
-  AMA_ADMIN: ['overview', 'waste', 'power', 'traffic', 'citizen'],
+  AMA_ADMIN: ['overview', 'waste', 'power', 'traffic', 'borlapass', 'accramove', 'myfeeder'],
   WASTE_OFFICIAL: ['overview', 'waste'],
   WASTE_DRIVER: ['waste'],
   POWER_OFFICIAL: ['overview', 'power'],
   TRAFFIC_OFFICIAL: ['overview', 'traffic'],
-  CITIZEN: ['citizen'],
-  BUSINESS_OWNER: ['citizen'],
+  CITIZEN: ['borlapass', 'accramove', 'myfeeder'],
+  BUSINESS_OWNER: ['borlapass', 'accramove', 'myfeeder'],
 };
 
 export const isModuleAccessible = (moduleId: string, role: UserRole): boolean =>
@@ -56,5 +56,5 @@ export const filterManifestForRole = (
 
 export const getDefaultPathForRole = (role: UserRole): string => {
   const match = ALL_ROLES.find((item) => item.role === role);
-  return match ? match.defaultPath : '/citizen';
+  return match ? match.defaultPath : '/borlapass';
 };

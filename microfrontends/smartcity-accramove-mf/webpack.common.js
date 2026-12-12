@@ -13,14 +13,8 @@ const PUBLIC_DIR = path.resolve(__dirname, 'public');
 
 module.exports = () => ({
   entry: path.join(SRC_DIR, 'index.tsx'),
-  output: {
-    path: DIST_DIR,
-    publicPath: 'auto',
-    clean: true,
-  },
-  resolve: {
-    extensions: ['.tsx', '.ts', '.jsx', '.js', '.json'],
-  },
+  output: { path: DIST_DIR, publicPath: 'auto', clean: true },
+  resolve: { extensions: ['.tsx', '.ts', '.jsx', '.js', '.json'] },
   module: {
     rules: [
       {
@@ -37,7 +31,7 @@ module.exports = () => ({
   },
   plugins: [
     new ModuleFederationPlugin({
-      name: 'citizenMf',
+      name: 'accraMoveMf',
       filename: 'remoteEntry.js',
       exposes: {
         './App': './src/App.tsx',
@@ -50,14 +44,8 @@ module.exports = () => ({
         'lucide-react': { singleton: true, eager: false, requiredVersion: '^0.468.0' },
       },
     }),
-    new HtmlWebpackPlugin({
-      template: path.join(PUBLIC_DIR, 'index.html'),
-      filename: 'index.html',
-      inject: 'body',
-    }),
-    new ForkTsCheckerWebpackPlugin({
-      typescript: { configFile: path.resolve(__dirname, 'tsconfig.json') },
-    }),
+    new HtmlWebpackPlugin({ template: path.join(PUBLIC_DIR, 'index.html'), filename: 'index.html', inject: 'body' }),
+    new ForkTsCheckerWebpackPlugin({ typescript: { configFile: path.resolve(__dirname, 'tsconfig.json') } }),
   ],
   stats: 'errors-warnings',
 });

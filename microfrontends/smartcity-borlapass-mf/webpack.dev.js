@@ -7,10 +7,5 @@ module.exports = () =>
   merge(common(), {
     mode: 'development',
     devtool: 'eval-cheap-module-source-map',
-    devServer: {
-      port: 3005,
-      hot: true,
-      historyApiFallback: true,
-      headers: { 'Access-Control-Allow-Origin': '*' },
-    },
+    devServer: { port: 3005, hot: true, historyApiFallback: true, headers: { 'Access-Control-Allow-Origin': '*' } },
   });

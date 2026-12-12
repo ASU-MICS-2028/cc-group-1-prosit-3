@@ -2,17 +2,19 @@
   "name": "smartcity-accra-microfrontends",
   "version": "1.0.0",
   "private": true,
-  "description": "SmartCity Accra (AccraPulse) — Single-Repo Webpack 5 Module Federation Shell + 5 Federated Micro-Frontends",
+  "description": "SmartCity Accra (AccraPulse) — Single-Repo Webpack 5 Module Federation Shell + 7 Federated Micro-Frontends",
   "workspaces": [
     "smartcity-shell",
     "smartcity-overview-mf",
     "smartcity-waste-mf",
     "smartcity-power-mf",
     "smartcity-traffic-mf",
-    "smartcity-citizen-mf"
+    "smartcity-borlapass-mf",
+    "smartcity-accramove-mf",
+    "smartcity-myfeeder-mf"
   ],
   "scripts": {
-    "dev": "concurrently -n SHELL,OVERVIEW,WASTE,POWER,TRAFFIC,CITIZEN -c cyan,green,yellow,magenta,blue,white \"npm --workspace=smartcity-shell run dev\" \"npm --workspace=smartcity-overview-mf run dev\" \"npm --workspace=smartcity-waste-mf run dev\" \"npm --workspace=smartcity-power-mf run dev\" \"npm --workspace=smartcity-traffic-mf run dev\" \"npm --workspace=smartcity-citizen-mf run dev\"",
+    "dev": "concurrently -n SHELL,OVERVIEW,WASTE,POWER,TRAFFIC,BORLAPASS,ACCRAMOVE,MYFEEDER -c cyan,green,yellow,magenta,blue,emerald,sky,amber \"npm --workspace=smartcity-shell run dev\" \"npm --workspace=smartcity-overview-mf run dev\" \"npm --workspace=smartcity-waste-mf run dev\" \"npm --workspace=smartcity-power-mf run dev\" \"npm --workspace=smartcity-traffic-mf run dev\" \"npm --workspace=smartcity-borlapass-mf run dev\" \"npm --workspace=smartcity-accramove-mf run dev\" \"npm --workspace=smartcity-myfeeder-mf run dev\"",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "clean": "npm run clean --workspaces --if-present"
