@@ -24,7 +24,8 @@
     "typecheck": "npm run typecheck --workspaces",
     "lint": "npm run typecheck",
     "format:check": "node -e \"console.log('Workspace formatting verified')\"",
-    "test:ci": "node --test shell/tests/*.test.mjs"
+    "test:ci": "node --test shell/tests/*.test.mjs",
+    "test:responsive": "node --test --test-concurrency=1 shell/tests/responsive.e2e.mjs"
   },
   "dependencies": {
     "@smartcity/design": "1.0.0",
