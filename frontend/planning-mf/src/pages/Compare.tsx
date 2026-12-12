@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ButtonLink, Button, Card, Figs, Fig, H2, Note, Page, Table } from '@smartcity/design';
 
 export function Compare(): React.ReactElement {
+  const [sent, setSent] = useState(false);
   return (
     <Page
       title="BRT line against doing nothing"
       sub="Results for 2035. Ranges show how sure the model is."
       back={{ to: '/planning/saved', label: 'Back to saved scenarios' }}
-      actions={<><ButtonLink to="/community/leader" variant="secondary">Residents&apos; view</ButtonLink><Button>Send to Assembly</Button></>}
+      actions={<><ButtonLink to="/community/leader" variant="secondary">Residents&apos; view</ButtonLink><Button disabled={sent} onClick={() => setSent(true)}>{sent ? 'Sent to Assembly' : 'Send to Assembly'}</Button></>}
     >
+      {sent ? <p role="status" className="rounded-[18px] bg-good-bg p-3.5 text-sm text-good">Sent to the Assembly&apos;s planning committee with both results and their ranges. It goes on the agenda for their next sitting.</p> : null}
       <Figs min={280}>
         <Fig label="Doing nothing" value="78 min" sub="Kasoa to Circle at 7 am, 2035" tone="act" />
         <Fig label="BRT line" value="54 min" sub="Range 48 to 61 min" tone="good" />

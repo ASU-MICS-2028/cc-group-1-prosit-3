@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, Grid, H2, Item, Note, Page, Segmented } from '@smartcity/design';
+import { Button, ButtonLink, Card, Grid, H2, Item, Note, Page, Segmented } from '@smartcity/design';
 
 type Layer = 'people' | 'flood' | 'trip';
 type District = { name: string; col: number; row: number; people: number; flood: number; trip: number };
@@ -32,11 +32,22 @@ const shade = (v: number, max: number): string => {
   return steps[Math.min(steps.length - 1, Math.floor(t * steps.length))];
 };
 
+function downloadDistricts(): void {
+  const head = 'district,people_change_pct_2025_2040,homes_flood_risk_pct_2040,longer_trip_pct_2040';
+  const csv = [head, ...DISTRICTS.map((d) => [d.name, d.people, d.flood, d.trip].join(','))].join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'accra-growth-2040.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function Growth(): React.ReactElement {
   const [layer, setLayer] = useState<Layer>('people');
   const L = LAYERS[layer];
   return (
-    <Page title="Where Accra will grow" sub="Population change by 2040 if today's trends continue. The AI baseline scenario." back={{ to: '/planning', label: 'Back to planning' }} actions={<><Button variant="secondary">Download data</Button><Button>Test a fix</Button></>}>
+    <Page title="Where Accra will grow" sub="Population change by 2040 if today's trends continue. The AI baseline scenario." back={{ to: '/planning', label: 'Back to planning' }} actions={<><Button variant="secondary" onClick={downloadDistricts}>Download data</Button><ButtonLink to="/planning">Test a fix</ButtonLink></>}>
       <Card className="flex flex-col gap-4">
         <Segmented label="Show" value={layer} onChange={setLayer} options={(Object.keys(LAYERS) as Layer[]).map((k) => ({ value: k, label: LAYERS[k].label }))} />
         <p className="text-sm text-muted">{L.legend}</p>

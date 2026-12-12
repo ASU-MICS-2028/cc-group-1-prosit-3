@@ -13,6 +13,8 @@ export function Api(): React.ReactElement {
   const [out, setOut] = useState<string>('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [key, setKey] = useState<string | null>(null);
+  const newKey = (): void => setKey(`demo_${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`);
   const url = `${resolveApiBaseUrl() || window.location.origin}${EPS[ep].path}`;
 
   const run = async (): Promise<void> => {
@@ -30,7 +32,12 @@ export function Api(): React.ReactElement {
   };
 
   return (
-    <Page title="API" sub="Every dataset is also a web address that returns JSON. Free; a key lets you make more requests." back={{ to: '/opendata', label: 'All datasets' }} actions={<Button>Get a free key</Button>}>
+    <Page title="API" sub="Every dataset is also a web address that returns JSON. Free; a key lets you make more requests." back={{ to: '/opendata', label: 'All datasets' }} actions={<Button onClick={newKey}>{key ? 'New key' : 'Get a free key'}</Button>}>
+      {key ? (
+        <p role="status" className="rounded-[18px] bg-brand-tint p-3.5 text-sm text-brand-dark">
+          Your key: <code className="font-mono font-semibold">{key}</code>. Send it as the <code className="font-mono">X-Api-Key</code> header. This is a demo key for the prototype; keys are not checked yet.
+        </p>
+      ) : null}
       <Card className="flex flex-col gap-3">
         <H2>Try it</H2>
         <Segmented label="Endpoint" value={ep} onChange={(v) => { setEp(v); setOut(''); setNote(''); }} options={[{ value: 'traffic', label: 'Traffic' }, { value: 'bins', label: 'Bins' }, { value: 'energy', label: 'Power' }]} />

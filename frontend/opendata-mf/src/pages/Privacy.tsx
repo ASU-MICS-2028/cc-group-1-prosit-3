@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, ButtonLink, Callout, Card, H2, Page, Table } from '@smartcity/design';
 
@@ -12,6 +12,7 @@ const ROWS = [
 ];
 
 export function Privacy(): React.ReactElement {
+  const [asked, setAsked] = useState(false);
   return (
     <Page title="What we don't publish" sub="Open data stops where a person could be identified. These are the rules, and how we check them." back={{ to: '/opendata', label: 'All datasets' }}>
       <Callout tone="ai">No dataset on this site can point to one person, home or vehicle. Under Ghana&apos;s Data Protection Act, 2012 (Act 843), personal data is kept by the AMA only for the service it was given for. What reaches this site is counted, grouped or blurred first.</Callout>
@@ -39,8 +40,9 @@ export function Privacy(): React.ReactElement {
         <p className="text-sm text-muted">If you think a dataset shows something about you, tell us. We take it down within 24 hours while we check.</p>
         <div className="mt-4 flex flex-wrap gap-2.5">
           <ButtonLink to="/citizen/report">Report a problem</ButtonLink>
-          <Button variant="secondary">Ask for your own data</Button>
+          <Button variant="secondary" disabled={asked} onClick={() => setAsked(true)}>{asked ? 'Request sent' : 'Ask for your own data'}</Button>
         </div>
+        {asked ? <p role="status" className="mt-3 text-sm text-good">Request received. We send a link to download everything we hold about you to your phone; it stays private and is never published.</p> : null}
         <p className="mt-3 text-xs text-muted">Residents can also download their own data from <Link to="/citizen/me" className="text-brand">Me</Link> in AccraLife.</p>
       </Card>
     </Page>

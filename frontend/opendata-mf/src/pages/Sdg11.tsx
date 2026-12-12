@@ -15,7 +15,7 @@ const BAR: Record<Tone, string> = { good: '#13703A', watch: '#C77700', act: '#B0
 export function Sdg11(): React.ReactElement {
   const summary = useApi<CitySummary>('/api/v1/analytics/summary', SAMPLE_SUMMARY);
   return (
-    <Page title="SDG 11 progress" sub="How Accra is doing on the UN goal for safe, resilient and sustainable cities. Figures come from the open datasets on this site." back={{ to: '/opendata', label: 'All datasets' }} source={summary.source} actions={<Button variant="secondary">Download report, PDF</Button>}>
+    <Page title="SDG 11 progress" sub="How Accra is doing on the UN goal for safe, resilient and sustainable cities. Figures come from the open datasets on this site." back={{ to: '/opendata', label: 'All datasets' }} source={summary.source} actions={<Button variant="secondary" onClick={() => window.print()}>Download report, PDF</Button>}>
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
         {TARGETS.map((t) => (
           <Card key={t.title} className="flex flex-col gap-2">

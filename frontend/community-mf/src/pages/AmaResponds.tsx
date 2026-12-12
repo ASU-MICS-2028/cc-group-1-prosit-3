@@ -14,6 +14,7 @@ export function AmaResponds(): React.ReactElement {
   const [tab, setTab] = useState<'needs' | 'answered'>('needs');
   const [selected, setSelected] = useState('nima');
   const [published, setPublished] = useState(false);
+  const [askedOwner, setAskedOwner] = useState<Record<string, boolean>>({});
   const item = NEEDS.find((n) => n.id === selected) ?? NEEDS[1];
   return (
     <Page title="Residents' input" sub="What residents asked and proposed, and what the AMA must answer. Every reply is public." actions={<Segmented label="Show" value={tab} onChange={setTab} options={[{ value: 'needs', label: 'Needs a reply' }, { value: 'answered', label: 'Answered' }]} />}>
@@ -44,9 +45,10 @@ export function AmaResponds(): React.ReactElement {
             <p className="text-[13px] text-muted">{item.id === 'nima' ? "The AI's draft, based on the bin route logs. Edit before sending." : 'Write a reply. The AI drafts replies when the logs can answer the question.'}</p>
             <textarea key={item.id} rows={5} className={textareaClass} defaultValue={item.id === 'nima' ? DRAFT : ''} aria-label="Reply text" />
             {published ? <Callout tone="good">Published. Everyone who agreed gets an SMS with the reply.</Callout> : null}
+            {askedOwner[item.id] ? <Callout tone="ai">Sent to the {item.owner}. Their answer comes back here to edit before you publish.</Callout> : null}
             <div className="flex flex-wrap gap-2.5">
               <Button onClick={() => setPublished(true)}>Publish reply</Button>
-              <Button variant="secondary">Ask the {item.owner}</Button>
+              <Button variant="secondary" disabled={!!askedOwner[item.id]} onClick={() => setAskedOwner((a) => ({ ...a, [item.id]: true }))}>{askedOwner[item.id] ? `Asked the ${item.owner}` : `Ask the ${item.owner}`}</Button>
             </div>
           </Card>
         </>

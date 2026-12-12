@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, ButtonLink, Card, H2, Hero, HeroText, Note, Page, Segmented, Table } from '@smartcity/design';
+import { saveScenario } from '../scenarios';
 
 type Change = 'bus' | 'market' | 'drain' | 'solar';
 type Year = '2030' | '2035' | '2040';
@@ -33,6 +35,12 @@ export function WhatIf(): React.ReactElement {
   const k = YEAR_FACTOR[year] * (growth / 4);
   const without = Math.round(56 * k);
   const withIt = Math.round(38 * Math.sqrt(k));
+  const [saved, setSaved] = useState<string | null>(null);
+  const title = CHANGES.find((c) => c.id === change)?.title ?? 'Scenario';
+  const save = (): void => {
+    saveScenario({ name: title, year, result: change === 'bus' ? `Circle to Airport ${withIt} min at rush hour, not ${without}` : `Modelled to ${year} at ${growth}% growth a year` });
+    setSaved(`${title}, ${year}`);
+  };
 
   return (
     <Page
@@ -40,11 +48,16 @@ export function WhatIf(): React.ReactElement {
       sub="Model a change and see Accra in the year you pick, with and without it."
       actions={
         <>
-          <Button variant="secondary">Save scenario</Button>
+          <Button variant="secondary" onClick={save}>{saved === `${title}, ${year}` ? 'Saved' : 'Save scenario'}</Button>
           <ButtonLink to="/community/proposal">Ask residents</ButtonLink>
         </>
       }
     >
+      {saved ? (
+        <p role="status" className="rounded-[18px] bg-good-bg p-3.5 text-sm text-good">
+          Saved &ldquo;{saved}&rdquo;. <Link to="/planning/saved" className="font-medium underline">See saved scenarios</Link>
+        </p>
+      ) : null}
       <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
         <Card className="flex flex-col gap-4 self-start">
           <fieldset className="flex flex-col gap-2">

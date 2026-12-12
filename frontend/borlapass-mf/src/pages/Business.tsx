@@ -1,5 +1,5 @@
-import React from 'react';
-import { Bar, Button, Card, Chip, Figs, Fig, H2, LoadingBlock, Note, Page, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, Table, binPlace, combineSources, fillColor, fullIn, tierLabel, useApi, zoneName, type SmartBin, type Subscription } from '@smartcity/design';
+import React, { useState } from 'react';
+import { Bar, Button, Callout, Card, Field, Chip, Figs, Fig, H2, LoadingBlock, Note, Page, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, Table, binPlace, combineSources, fillColor, fullIn, tierLabel, useApi, zoneName, inputClass, type SmartBin, type Subscription } from '@smartcity/design';
 
 /** Commercial account: several bins on one plan, e.g. a market association. */
 export function Business(): React.ReactElement {
@@ -10,9 +10,24 @@ export function Business(): React.ReactElement {
   const commercialBins = bins.data.filter((b) => b.subscriberTier.startsWith('commercial')).sort((a, b) => b.fillPct - a.fillPct);
   const monthly = commercialSubs.reduce((t, s) => t + s.monthlyFeeGhs, 0);
   const nearFull = commercialBins.filter((b) => b.fillPct >= 75).length;
+  const [adding, setAdding] = useState(false);
+  const [site, setSite] = useState('');
+  const [requested, setRequested] = useState<string[]>([]);
 
   return (
-    <Page title="Commercial bins" sub="Makola Traders Association · all your sites on one plan" back={{ to: '/borlapass', label: 'Back to BorlaPass' }} source={source} actions={<Button variant="secondary">Add a bin</Button>}>
+    <Page title="Commercial bins" sub="Makola Traders Association · all your sites on one plan" back={{ to: '/borlapass', label: 'Back to BorlaPass' }} source={source} actions={<Button variant="secondary" onClick={() => setAdding((a) => !a)}>{adding ? 'Close' : 'Add a bin'}</Button>}>
+      {adding ? (
+        <Card>
+          <H2>Add a bin to this account</H2>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (!site.trim()) return; setRequested((r) => [...r, site.trim()]); setSite(''); setAdding(false); }}>
+            <span className="min-w-[240px] flex-1"><Field label="Where should it go?"><input className={inputClass} value={site} onChange={(e) => setSite(e.target.value)} placeholder="Stall row C, Makola Market" /></Field></span>
+            <Button type="submit" disabled={!site.trim()}>Request bin</Button>
+          </form>
+        </Card>
+      ) : null}
+      {requested.map((r) => (
+        <Callout key={r} tone="good">New sensor bin requested for {r}. It is added to this plan once it is fitted.</Callout>
+      ))}
       <Figs>
         <Fig label="Bins on this account" value={commercialBins.length} />
         <Fig label="Nearly full" value={nearFull} tone={nearFull ? 'watch' : 'good'} sub="Trucks already booked" />

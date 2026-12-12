@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ButtonLink, Callout, Card, Chip, Grid, H2, Note, Page, Table, type Tone } from '@smartcity/design';
+import { readScenarios } from '../scenarios';
 
 const ROWS: Array<{ name: string; by: string; year: string; result: string; state: string; tone: Tone; to?: string }> = [
   { name: 'BRT line, Circle to Kasoa', by: 'Akosua Mensah', year: '2035', result: 'Commute from Kasoa −24 min', state: 'With residents', tone: 'ai', to: '/planning/compare' },
@@ -12,6 +13,7 @@ const ROWS: Array<{ name: string; by: string; year: string; result: string; stat
 ];
 
 export function Saved(): React.ReactElement {
+  const mine = readScenarios().map((m) => ({ name: m.name, by: 'You', year: m.year, result: m.result, state: 'Draft', tone: 'watch' as Tone, to: '/planning' }));
   return (
     <Page
       title="Saved scenarios"
@@ -21,8 +23,8 @@ export function Saved(): React.ReactElement {
     >
       <Card>
         <Table head={['Scenario', 'Made by', 'Year', 'Main result', 'State']} widths={[28, 16, 8, 32, 16]} minWidth={760} caption="Saved planning scenarios">
-          {ROWS.map((r) => (
-            <tr key={r.name}>
+          {[...mine, ...ROWS].map((r) => (
+            <tr key={`${r.by}-${r.name}-${r.year}`}>
               <td className="font-medium">{r.to ? <Link to={r.to} className="text-brand hover:underline">{r.name}</Link> : r.name}</td>
               <td>{r.by}</td>
               <td>{r.year}</td>

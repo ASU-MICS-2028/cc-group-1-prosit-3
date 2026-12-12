@@ -10,7 +10,11 @@ export function Driver(): React.ReactElement {
   const stops = [...data.stops].sort((a, b) => a.priorityRank - b.priorityRank);
   const [done, setDone] = useState<string[]>([]);
   const [state, setState] = useState<CollectState>('idle');
-  const remaining = stops.filter((s) => !done.includes(s.binId));
+  const [callBack, setCallBack] = useState(false);
+  const [flags, setFlags] = useState<Array<{ binId: string; place: string; why: string }>>([]);
+  const flagged = flags.map((f) => f.binId);
+  // Flagged stops drop to the back of the queue until the depot sorts them out.
+  const remaining = [...stops.filter((s) => !done.includes(s.binId) && !flagged.includes(s.binId)), ...stops.filter((s) => !done.includes(s.binId) && flagged.includes(s.binId))];
   const next = remaining[0];
 
   const markDone = async (): Promise<void> => {
@@ -31,12 +35,13 @@ export function Driver(): React.ReactElement {
       title="Truck GR 4821-23"
       source={source}
       action={
-        <button type="button" aria-label="Call the depot" className="flex h-11 w-11 items-center justify-center rounded-full bg-raised text-ink hover:bg-line">
+        <button type="button" aria-label="Ask the depot to call me" aria-pressed={callBack} onClick={() => setCallBack(true)} className="flex h-11 w-11 items-center justify-center rounded-full bg-raised text-ink hover:bg-line">
           <Phone className="h-5 w-5" />
         </button>
       }
     >
       <p className="-mt-2 text-center text-[13px] text-muted">Good morning, Kofi</p>
+      {callBack ? <p role="status" className="rounded-[18px] bg-brand-tint p-3.5 text-center text-[13px] text-brand-dark">The depot will call you back on your work phone in a few minutes.</p> : null}
       {next ? (
         <Hero eyebrow={`Next stop · ${Math.round(next.corridorSpeedKmh)} km/h on the way`} title={binPlace(next.zoneId)}>
           <HeroText>Bin {Math.round(next.fillPct)}% full</HeroText>
@@ -79,9 +84,18 @@ export function Driver(): React.ReactElement {
       </ol>
 
       <Callout tone="watch">Rain from 14:00. The route was moved so the market is done first.</Callout>
+      {flags.length ? (
+        <ul className="flex flex-col gap-2" aria-label="Problems you reported">
+          {flags.map((f) => (
+            <li key={f.binId} role="status" className="rounded-[18px] bg-watch-bg p-3.5 text-[13px] text-watch">
+              <b className="font-semibold">{f.why}</b> at {f.place}. The depot has been told; the stop moved to the end of your route.
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div className="flex gap-2.5">
-        <Button variant="secondary" className="h-12 flex-1">Bin is broken</Button>
-        <Button variant="secondary" className="h-12 flex-1">Road blocked</Button>
+        <Button variant="secondary" className="h-12 flex-1" disabled={!next || flagged.includes(next.binId)} onClick={() => next && setFlags((f) => [...f, { binId: next.binId, place: binPlace(next.zoneId), why: 'Bin is broken' }])}>Bin is broken</Button>
+        <Button variant="secondary" className="h-12 flex-1" disabled={!next || flagged.includes(next.binId)} onClick={() => next && setFlags((f) => [...f, { binId: next.binId, place: binPlace(next.zoneId), why: 'Road blocked' }])}>Road blocked</Button>
       </div>
       <Note className="text-center">Route planned by the AI last night.</Note>
     </CitizenPage>

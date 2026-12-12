@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Button, Chip, CitizenPage, Segmented, textareaClass } from '@smartcity/design';
 
 type Sort = 'agreed' | 'new' | 'ama';
@@ -12,7 +12,16 @@ const COMMENTS = [
 export function Discussion(): React.ReactElement {
   const [sort, setSort] = useState<Sort>('agreed');
   const [agreed, setAgreed] = useState<Record<number, boolean>>({});
-  const list = COMMENTS.filter((c) => sort !== 'ama' || c.ama).sort((a, b) => (sort === 'new' ? a.mins - b.mins : b.agree - a.agree));
+  const [mine, setMine] = useState<typeof COMMENTS>([]);
+  const [draft, setDraft] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  const post = (): void => {
+    if (!draft.trim()) return;
+    setMine((m) => [{ id: Date.now(), who: 'You', initials: 'ME', area: 'East Legon', ago: 'now', mins: 0, text: draft.trim(), agree: 0, ama: false }, ...m]);
+    setDraft('');
+    setSort('new');
+  };
+  const list = [...mine, ...COMMENTS].filter((c) => sort !== 'ama' || c.ama).sort((a, b) => (sort === 'new' ? a.mins - b.mins : b.agree - a.agree));
   return (
     <CitizenPage title="Discussion" back={{ to: '/community', label: 'Back to have your say' }}>
       <section className="rounded-[20px] bg-raised p-4">
@@ -32,7 +41,7 @@ export function Discussion(): React.ReactElement {
                 <button type="button" aria-pressed={!!agreed[c.id]} onClick={() => setAgreed({ ...agreed, [c.id]: !agreed[c.id] })} className={agreed[c.id] ? 'text-brand' : 'text-muted hover:text-ink'}>
                   Agree · {c.agree + (agreed[c.id] ? 1 : 0)}
                 </button>
-                <button type="button" className="text-muted hover:text-ink">Reply</button>
+                <button type="button" className="text-muted hover:text-ink" onClick={() => { setDraft(`@${c.who} `); box.current?.focus(); }}>Reply</button>
               </span>
             </span>
           </li>
@@ -40,9 +49,9 @@ export function Discussion(): React.ReactElement {
       </ul>
       <label className="flex flex-col gap-2 text-sm font-medium">
         Add a comment
-        <textarea rows={3} className={textareaClass} placeholder="Be kind. Comments are public with your first name and area." />
+        <textarea ref={box} rows={3} className={textareaClass} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Be kind. Comments are public with your first name and area." />
       </label>
-      <Button variant="secondary" className="h-12">Post comment</Button>
+      <Button variant="secondary" className="h-12" disabled={!draft.trim()} onClick={post}>Post comment</Button>
     </CitizenPage>
   );
 }
