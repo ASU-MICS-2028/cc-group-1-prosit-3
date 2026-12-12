@@ -4,6 +4,7 @@
   "private": true,
   "description": "SmartCity Accra (AccraPulse) \u2014 Single-Repo Webpack 5 Module Federation Shell + 11 Remote Micro-Frontends",
   "workspaces": [
+    "design",
     "shell",
     "overview-mf",
     "waste-mf",
@@ -26,6 +27,7 @@
     "test:ci": "node --test shell/tests/*.test.mjs"
   },
   "dependencies": {
+    "@smartcity/design": "1.0.0",
     "lucide-react": "^0.468.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",

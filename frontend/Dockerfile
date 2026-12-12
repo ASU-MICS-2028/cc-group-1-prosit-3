@@ -3,6 +3,7 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+COPY design/package.json design/
 COPY shell/package.json shell/
 COPY overview-mf/package.json overview-mf/
 COPY waste-mf/package.json waste-mf/
