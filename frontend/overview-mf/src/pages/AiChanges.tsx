@@ -27,7 +27,7 @@ const SYSTEMS = [
   { name: 'Traffic lights', changes: 12, effect: 'Speed at Circle up 6 km/h since 14:20', to: '/traffic/signals' },
   { name: 'Bin routes', changes: 5, effect: '18% less driving than the fixed route', to: '/waste/routes' },
   { name: 'Power grid', changes: 6, effect: 'Load moved off Makola feeder at peak', to: '/power' },
-  { name: 'Water pressure', changes: 4, effect: 'Night pressure lower, leaks down', to: '/overview/water' },
+  { name: 'Water pressure', changes: 4, effect: 'Night pressure lower, leaks down', to: '/overview/water-pressure' },
 ];
 
 export function AiChanges(): React.ReactElement {

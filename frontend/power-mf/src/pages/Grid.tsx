@@ -10,9 +10,49 @@ const FAIRNESS: Array<[string, number]> = [
   ['Korle Bu Teaching Hospital', 0],
 ];
 
+const SHARE_COLORS = ['#0066FF', '#13703A', '#C77700', '#B0122A', '#686D76', '#25253D', '#9DB9F0'];
+
+/** Thin-ring share of the estimated load carried by each feeder, with the total in the middle. */
+function LoadShare({ feeders }: { feeders: EnergyFeeder[] }): React.ReactElement {
+  const total = feeders.reduce((s, f) => s + f.estimatedKw, 0);
+  const r = 52;
+  const circ = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <Card>
+      <H2>Who carries the load</H2>
+      <div className="flex flex-wrap items-center gap-5">
+        <svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label={`Estimated load ${total.toFixed(1)} kilowatts across ${feeders.length} feeders`}>
+          <circle cx="70" cy="70" r={r} fill="none" stroke="#F4F4F4" strokeWidth="14" />
+          {feeders.map((f, i) => {
+            const len = total > 0 ? (f.estimatedKw / total) * circ : 0;
+            const seg = (
+              <circle key={f.feederId} cx="70" cy="70" r={r} fill="none" stroke={SHARE_COLORS[i % SHARE_COLORS.length]} strokeWidth="14"
+                strokeDasharray={`${Math.max(0, len - 2)} ${circ}`} strokeDashoffset={-offset} transform="rotate(-90 70 70)" />
+            );
+            offset += len;
+            return seg;
+          })}
+          <text x="70" y="68" textAnchor="middle" fontSize="20" fontWeight="600" fill="#1E1E2D">{total.toFixed(1)}</text>
+          <text x="70" y="86" textAnchor="middle" fontSize="11" fill="#686D76">kW now</text>
+        </svg>
+        <ul className="flex min-w-[180px] flex-1 flex-col gap-1.5 text-[13px]">
+          {feeders.map((f, i) => (
+            <li key={f.feederId} className="flex items-center justify-between gap-3">
+              <Swatch color={SHARE_COLORS[i % SHARE_COLORS.length]} label={zoneName(f.zoneId)} />
+              <span className="font-medium">{total > 0 ? Math.round((f.estimatedKw / total) * 100) : 0}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Card>
+  );
+}
+
 export function Grid(): React.ReactElement {
   const { data, source } = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const [approved, setApproved] = useState(false);
+  const [sentToEcg, setSentToEcg] = useState<string | null>(null);
   const measured = data.reduce((s, f) => s + f.measuredKw, 0);
   const estimated = data.reduce((s, f) => s + f.estimatedKw, 0);
   const lossPct = estimated > 0 ? ((estimated - measured) / estimated) * 100 : 0;
@@ -83,9 +123,13 @@ export function Grid(): React.ReactElement {
             <Button onClick={() => setApproved(true)} disabled={approved}>
               {approved ? 'Steps 1 and 2 approved' : 'Approve steps 1 and 2'}
             </Button>
-            <Button variant="secondary">Send to ECG control room</Button>
+            <Button variant="secondary" disabled={!!sentToEcg} onClick={() => setSentToEcg(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}>
+              {sentToEcg ? 'Sent to ECG control room' : 'Send to ECG control room'}
+            </Button>
           </div>
+          {sentToEcg ? <p role="status" className="text-[13px] text-good">Plan sent to the ECG control room at {sentToEcg}. ECG decides; their reply appears under Power alarms.</p> : null}
         </Card>
+        <LoadShare feeders={data} />
         <Card>
           <H2>Hours without power this month</H2>
           <Note>The fairness rule keeps every area within 2 hours of the others.</Note>

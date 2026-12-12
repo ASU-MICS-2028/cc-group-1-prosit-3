@@ -6,6 +6,7 @@ import { CityDashboard } from './pages/CityDashboard';
 import { Alerts } from './pages/Alerts';
 import { Emergency } from './pages/Emergency';
 import { Water } from './pages/Water';
+import { WaterPressure } from './pages/WaterPressure';
 import { AiChanges } from './pages/AiChanges';
 import { Audit } from './pages/Audit';
 import { Ablations } from './pages/Ablations';
@@ -22,6 +23,7 @@ export default function App(): React.ReactElement {
         <Route path="alerts" element={<Alerts />} />
         <Route path="emergency" element={<Emergency />} />
         <Route path="water" element={<Water />} />
+        <Route path="water-pressure" element={<WaterPressure />} />
         <Route path="ai" element={<AiChanges />} />
         <Route path="audit" element={<Allowed roles={ADMIN}><Audit /></Allowed>} />
         <Route path="ablations" element={<Ablations />} />

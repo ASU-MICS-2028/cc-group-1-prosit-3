@@ -1,10 +1,34 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Battery, CalendarClock, CreditCard, MessageSquareWarning } from 'lucide-react';
-import { Bar, ButtonLink, CitizenPage, LoadingBlock, Note, Row, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, combineSources, fillColor, fullIn, tierLabel, useApi, type SmartBin, type Subscription } from '@smartcity/design';
+import { Bar, Button, ButtonLink, CitizenPage, LoadingBlock, Note, Row, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, combineSources, fillColor, fullIn, tierLabel, useApi, type SmartBin, type Subscription } from '@smartcity/design';
 
 const ZONE = 'EAST_LEGON';
+const STEPS = ['Monitoring', '75% reached', 'Truck on the way', 'Collected'] as const;
+
+/** Where this bin is in the pickup cycle: a truck is sent once it passes 75% (or on request). */
+function PickupTracker({ fillPct, requested }: { fillPct: number; requested: string | null }): React.ReactElement {
+  const current = requested || fillPct >= 85 ? 2 : fillPct >= 75 ? 1 : 0;
+  return (
+    <section aria-label="Pickup status" className="rounded-[20px] border border-line p-4">
+      <h2 className="text-[15px] font-medium">Pickup status</h2>
+      <ol className="mt-3 grid grid-cols-4 gap-1.5">
+        {STEPS.map((step, i) => {
+          const done = i < current;
+          const now = i === current;
+          return (
+            <li key={step} className="flex flex-col gap-1.5" aria-current={now ? 'step' : undefined}>
+              <span className={`h-1.5 rounded ${done || now ? 'bg-brand' : 'bg-raised'}`} />
+              <span className={`text-[11px] leading-4 ${now ? 'font-semibold text-ink' : 'text-muted'}`}>{step}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
 
 export function MyBin(): React.ReactElement {
+  const [requested, setRequested] = useState<string | null>(null);
   const subs = useApi<Subscription[]>('/api/v1/subscriptions', SAMPLE_SUBSCRIPTIONS);
   const bins = useApi<SmartBin[]>(`/api/v1/waste/bins?zoneId=${ZONE}`, SAMPLE_BINS.filter((b) => b.zoneId === ZONE));
   const source = combineSources(subs.source, bins.source);
@@ -30,6 +54,16 @@ export function MyBin(): React.ReactElement {
             {bin.hoursToFull > 0 ? `Full in about ${fullIn(bin.hoursToFull)}.` : 'Full now.'} A truck comes before it overflows, you don&apos;t need to call.
           </p>
         </section>
+      )}
+      {bin ? <PickupTracker fillPct={bin.fillPct} requested={requested} /> : null}
+      {requested ? (
+        <p role="status" className="rounded-[18px] bg-good-bg p-3.5 text-[13px] text-good">
+          Early pickup requested at {requested}. The next truck in East Legon adds your bin to its route; we&apos;ll SMS you when it&apos;s on the way.
+        </p>
+      ) : (
+        <Button variant="secondary" className="h-12" onClick={() => setRequested(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}>
+          Request early pickup
+        </Button>
       )}
       <dl className="grid grid-cols-2 gap-2.5">
         <div className="flex flex-col rounded-[18px] bg-raised p-3.5">

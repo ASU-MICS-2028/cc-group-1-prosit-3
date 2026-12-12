@@ -1,4 +1,4 @@
-import { BarChart3, Bell, Bot, Coins, Droplets, HeartHandshake, LayoutDashboard, ShieldAlert, Siren } from 'lucide-react';
+import { BarChart3, Bell, Bot, Coins, Droplets, Gauge, HeartHandshake, LayoutDashboard, ShieldAlert, Siren } from 'lucide-react';
 import type { IModuleManifest } from './types';
 
 const OFFICIALS: IModuleManifest['permissions'] = ['AMA_ADMIN', 'WASTE_OFFICIAL', 'POWER_OFFICIAL', 'TRAFFIC_OFFICIAL'];
@@ -15,6 +15,7 @@ export const manifest: IModuleManifest = {
     { id: 'overview-emergency', title: 'Emergency response', path: '/overview/emergency', icon: Siren },
     { id: 'overview-water', title: 'Water and flooding', path: '/overview/water', icon: Droplets },
     { id: 'overview-ai', title: 'What the AI changed', path: '/overview/ai', icon: Bot },
+    { id: 'overview-water-pressure', title: 'Water pressure and leaks', path: '/overview/water-pressure', icon: Gauge },
     { id: 'overview-audit', title: 'Limits, rules and audit', path: '/overview/audit', icon: ShieldAlert, permissions: ['AMA_ADMIN'] },
     { id: 'overview-mr', title: 'Data job results', path: '/overview/ablations', icon: BarChart3 },
     { id: 'overview-impact', title: 'Social impact', path: '/overview/impact', icon: HeartHandshake, permissions: ['AMA_ADMIN'] },
