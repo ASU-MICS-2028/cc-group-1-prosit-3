@@ -10,17 +10,18 @@ SmartCity Accra solves Accra's **waste, power, and traffic** crises through a si
 
 ---
 
-## 2. Product Naming & Brand Identity
+## 2. Product Naming & Micro-Frontend Catalog (1 Host Shell + 7 Remotes)
 
-| Module / Experience | Brand Name | Target Audience | Core Purpose |
-| :--- | :--- | :--- | :--- |
-| **Host Shell** | **AccraPulse Shell** | All authenticated roles | Single entry point, SSO/RBAC, dynamic sidebar, breadcrumbs, error boundaries |
-| **Executive Overview** | **AMA City Command** | AMA Directors & Admins | Cross-domain KPIs, AWS EMR MapReduce ablations, SDG 11 & citizen triage |
-| **Waste Operations** | **BorlaOps** | AMA Sanitation Officials | City-wide bin heatmap, MapReduce readiness windows, fleet & revenue oversight |
-| **Driver Dispatch** | **BorlaFleet** | Sanitation Truck Drivers | Traffic-aware optimal route for `≥75%` bins (`-16.7%` to `-31.9%` km saved) |
-| **Power & Grid SCADA** | **VoltWatch** | ECG Grid Engineers | ThingsBoard-style SCADA: voltage bands, WLS loss/theft localization, live alarms |
-| **Traffic Operations** | **LanePulse** | Urban Roads & MTTD Police | Kalman dropout recovery, adaptive green splits (`-56.0%` delay), 1-hr ML forecast |
-| **Citizen & Business App** | **AccraLife** *(BorlaPass · AccraMove · MyFeeder)* | Residents, Commuters & Market Traders | Personal bin & **BorlaPass** plan, commuter trip planner, feeder power status & issue reporting |
+| Folder (`frontend/`) | Federation Name | Brand Name | Base Path | Port | Layer & Target Audience | Core Purpose |
+| :--- | :--- | :--- | :--- | :---: | :--- | :--- |
+| `shell/` | `shell` (Host) | **AccraPulse Shell** | `/` | `3000` | All authenticated roles | Single entry point, dynamic registry fetch (`GET /api/v1/shell/registry`), RBAC sidebar, Error Boundaries |
+| `overview-mf/` | `overviewMf` | **AMA City Command** | `/overview` | `3001` | City · AMA Directors & Admins | Cross-domain KPIs, AWS EMR MapReduce ablations, SDG 11 & Audit Center |
+| `waste-mf/` | `wasteMf` | **BorlaOps & BorlaFleet** | `/waste` | `3002` | City · AMA Sanitation & Drivers | City-wide bin heatmap, MapReduce readiness + traffic-aware driver route dispatch (`≥75%` bins) |
+| `power-mf/` | `powerMf` | **VoltWatch SCADA** | `/power` | `3003` | City · ECG Grid Engineers | ThingsBoard-style SCADA: voltage bands (`205V–235V`), WLS loss/theft localization, live alarms |
+| `traffic-mf/` | `trafficMf` | **LanePulse Ops** | `/traffic` | `3004` | City · Urban Roads & MTTD | Kalman dropout recovery (`-23.3%` RMSE), adaptive green splits (`-56.0%`), 1-hr ML forecast |
+| `borlapass-mf/` | `borlaPassMf` | **BorlaPass** | `/borlapass` | `3005` | Citizen & Business · Waste | Personal/compound smart bin fill gauge, MoMo pickup plans (*Home Keeper · Shop & Stall · Estate Shield*), overflow reporting |
+| `accramove-mf/` | `accraMoveMf` | **AccraMove** | `/accramove` | `3006` | Citizen & Commuter · Traffic | Live Accra corridor speeds, 1-hour-ahead ML departure advisor, jam/signal reporting |
+| `myfeeder-mf/` | `myFeederMf` | **MyFeeder** | `/myfeeder` | `3007` | Citizen & Business · Power | Neighborhood feeder voltage stability, commercial voltage-sag alerts, outage reporting |
 
 ---
 
@@ -87,31 +88,40 @@ Instead of a monolith, the frontend uses the **Host Shell + Federated Remote Mic
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-#### Frontend Repository Structure (`frontend/`)
+#### Frontend Monorepo Structure (`frontend/`)
 ```text
 frontend/
-├── smartcity-shell/            # Webpack 5 Module Federation HOST (Port 3000)
-│   ├── webpack.common.js       # Shared singletons (react 18.3.1, router v6, lucide-react)
-│   ├── src/shell/index.tsx     # Async boundary: void import('./bootstrap')
-│   ├── src/shell/ManifestLoader.ts  # Fetches ./manifest from remotes & filters by RBAC
-│   └── src/shell/RoleGuard.tsx      # Enforces route-level permissions + fallback
-├── smartcity-overview-mf/      # Remote: AMA City Command     (/overview · Port 3001)
-├── smartcity-waste-mf/         # Remote: BorlaOps & BorlaFleet (/waste    · Port 3002)
-├── smartcity-power-mf/         # Remote: VoltWatch SCADA      (/power    · Port 3003)
-├── smartcity-traffic-mf/       # Remote: LanePulse Ops        (/traffic  · Port 3004)
-└── smartcity-citizen-mf/       # Remote: AccraLife Portal     (/citizen  · Port 3005)
+├── package.json              # npm workspaces root (npm run dev / lint / test:ci / build)
+├── Dockerfile                # Multi-stage build: Shell at / and all 7 remotes at /remotes/<id>/
+├── shell/                    # Webpack 5 Module Federation HOST (Port 3000)
+│   ├── webpack.common.js     # Shared singletons (react 18.3.1, react-router-dom ^7.18.7, lucide-react)
+│   ├── src/shell/index.tsx   # Async boundary: void import('./bootstrap')
+│   ├── src/modules/registry.ts     # Fetches dynamic remote list from GET /api/v1/shell/registry
+│   ├── src/modules/access.ts       # 7-role RBAC rules & per-role default landing paths
+│   └── src/shell/federation/remoteLoader.ts  # Runtime script injection & container init
+├── overview-mf/              # Remote: overviewMf   · AMA City Command      (/overview  · Port 3001)
+├── waste-mf/                 # Remote: wasteMf      · BorlaOps & BorlaFleet (/waste     · Port 3002)
+├── power-mf/                 # Remote: powerMf      · VoltWatch SCADA       (/power     · Port 3003)
+├── traffic-mf/               # Remote: trafficMf    · LanePulse Ops         (/traffic   · Port 3004)
+├── borlapass-mf/             # Remote: borlaPassMf  · Citizen Waste         (/borlapass · Port 3005)
+├── accramove-mf/             # Remote: accraMoveMf  · Citizen Traffic       (/accramove · Port 3006)
+└── myfeeder-mf/              # Remote: myFeederMf   · Citizen Power         (/myfeeder  · Port 3007)
 ```
+
+#### How the Shell & All 7 Micro-Frontends Work Together at Runtime
+1. **Dynamic Registry Discovery (`GET /api/v1/shell/registry`):** On load (and whenever the active role changes), `shell/src/modules/registry.ts` calls the C# `.NET 10` backend with `X-User-Role`. The backend's `ShellRegistryService` returns **only** the remotes permitted for that role—using `http://localhost:300X/remoteEntry.js` in local dev and `/remotes/<id>/remoteEntry.js` in Production (zero hardcoded remotes in the Shell bundle).
+2. **Runtime Script Injection (`remoteLoader.ts`):** For each remote returned by the API, the Shell dynamically injects `<script src=".../remoteEntry.js">`, initializes Webpack shared singletons (`react 18.3.1`, `react-dom 18.3.1`, `react-router-dom ^7.18.7`, `lucide-react`, all `eager: false` behind `void import('./bootstrap')`), and fetches `./manifest` to build the left navigation sidebar dynamically.
+3. **Fault-Isolated Mounting (`ErrorBoundary` + `Suspense`):** When a user navigates to a remote's `basePath` (e.g., `/power/*` or `/borlapass/*`), the Shell lazily mounts that remote's exposed `./App` inside an isolated React `ErrorBoundary`. If one micro-frontend is offline or throws an error, every other city/citizen module continues working unaffected.
+4. **Single-Container Production Deployment (`frontend/Dockerfile`):** In staging/production on AWS, one multi-stage Docker build compiles all 8 workspaces and serves `shell/dist/` at `/` and each remote's `dist/` at `/remotes/<id>/` behind Nginx.
 
 #### Remote Module Contract (`exposes`)
 Every remote micro-frontend exposes strictly two entry points:
 ```js
 exposes: {
-  './manifest': './src/remote/manifest.ts', // Module ID, basePath, menus, required permissions
-  './App': './src/remote/App.tsx',          // Root component with relative <Routes>
+  './manifest': './src/manifest.ts', // Module ID, basePath, menus, icons & required permissions
+  './App': './src/App.tsx',          // Root component with relative <Routes>
 }
 ```
-* **Shared Singletons (`eager: false`):** `react` (`18.3.1`), `react-dom` (`18.3.1`), `react-router-dom` (`^6.28.0`), `lucide-react` (`^0.468.0`).
-* **Fault Isolation:** Each remote `./App` mounts inside a Shell `ErrorBoundary`—if one department's micro-frontend goes down, all other city modules stay online.
 
 ---
 
