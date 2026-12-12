@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bar, ButtonLink, Card, Chip, Fig, Figs, H2, Page, SAMPLE_BINS, SAMPLE_DISPATCH, SAMPLE_SUBSCRIPTIONS, Table, binPlace, combineSources, fillColor, fullIn, tierLabel, useApi, type DispatchPlan, type SmartBin, type Subscription } from '@smartcity/design';
+import { Bar, ButtonLink, Card, Chip, Fig, Figs, H2, Page, SAMPLE_BINS, SAMPLE_DISPATCH, SAMPLE_SUBSCRIPTIONS, Table, binPlace, combineSources, fillColor, fullIn, tierLabel, useApi, ReportsQueue, type DispatchPlan, type SmartBin, type Subscription } from '@smartcity/design';
 
 const TRUCKS = [
   { plate: 'GR 4821-23', who: 'Kofi Asante · on route', where: 'Stop 3 of 5: Kwame Nkrumah Circle', tone: 'good' as const, state: 'On route' },
@@ -68,6 +68,7 @@ export function Ops(): React.ReactElement {
             ))}
         </Table>
       </section>
+      <ReportsQueue domain="waste" title="Waste reports to sort" />
     </Page>
   );
 }

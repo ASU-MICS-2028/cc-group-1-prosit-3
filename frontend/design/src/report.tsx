@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, Check, MapPin } from 'lucide-react';
 import { submitReading, type TelemetryReading } from './api';
+import { addReport } from './reports';
 import { Button, ButtonLink, Callout, CitizenPage, Note, textareaClass, type BackTo } from './ui';
 
 export interface ReportCategory {
@@ -53,6 +54,8 @@ export function ReportFlow({
   const [step, setStep] = useState<Step>('photo');
   const [photo, setPhoto] = useState<string | null>(null);
   const [category, setCategory] = useState(initial);
+  const [where, setWhere] = useState(place);
+  const [movingPin, setMovingPin] = useState(false);
   const [notes, setNotes] = useState('');
   const [queued, setQueued] = useState(false);
   const [sending, setSending] = useState(false);
@@ -70,6 +73,7 @@ export function ReportFlow({
 
   const send = async (): Promise<void> => {
     setSending(true);
+    addReport({ id: reference, label: cat.label, domain: cat.domain, goesTo: cat.goesTo, zoneId, notes: [where !== place ? `At ${where}.` : '', notes.trim()].filter(Boolean).join(' '), hasPhoto: !!photo });
     try {
       await submitReading({ domain: cat.domain, deviceId: `citizen-report-${reference}`, zoneId, primaryValue: 100, timestampUtc: new Date().toISOString() });
       setQueued(false);
@@ -139,11 +143,22 @@ export function ReportFlow({
           <div className="flex items-center gap-3 rounded-[20px] border border-line p-3.5">
             <MapPin className="h-5 w-5 text-brand" aria-hidden="true" />
             <span className="flex flex-1 flex-col">
-              <span className="text-sm font-medium">{place}</span>
-              <span className="text-xs text-muted">From your phone&apos;s location</span>
+              {movingPin ? (
+                <input
+                  autoFocus
+                  aria-label="Where is the problem? A street or landmark"
+                  value={where}
+                  onChange={(e) => setWhere(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setMovingPin(false); } }}
+                  className="rounded-lg border border-line px-2 py-1 text-sm font-medium focus:border-brand focus:outline-none"
+                />
+              ) : (
+                <span className="text-sm font-medium">{where}</span>
+              )}
+              <span className="text-xs text-muted">{where === place ? 'From your phone\u2019s location' : 'Set by you'}</span>
             </span>
-            <button type="button" className="text-sm font-medium text-brand">
-              Move pin
+            <button type="button" className="text-sm font-medium text-brand" onClick={() => setMovingPin((m) => !m)}>
+              {movingPin ? 'Done' : 'Move pin'}
             </button>
           </div>
         </div>
@@ -173,7 +188,7 @@ export function ReportFlow({
       </div>
       <div className="flex flex-col gap-1 rounded-[20px] bg-raised p-4">
         <span className="text-[15px] font-medium">{cat.label}</span>
-        <span className="text-sm text-muted">{place}</span>
+        <span className="text-sm text-muted">{where}</span>
         <span className="text-xs text-muted">Reference {reference} · today</span>
       </div>
       {queued ? <Callout tone="watch">No connection right now. Your report is saved on this phone and will send by itself.</Callout> : <Callout tone="good">3 neighbours reported the same problem this week, so it moves up the list.</Callout>}

@@ -5,3 +5,4 @@ export * from './samples';
 export * from './traffic';
 export * from './waste';
 export * from './report';
+export * from './reports';
