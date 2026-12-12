@@ -1,6 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Row } from '@smartcity/design';
+import { CitizenPage, Row, Segmented } from '@smartcity/design';
+import { setCitizenTheme, useCitizenTheme, type CitizenTheme } from '../theme';
+
+const THEMES: ReadonlyArray<{ value: CitizenTheme; label: string }> = [
+  { value: 'system', label: 'Phone' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
 
 function Toggle({ label, on }: { label: string; on?: boolean }): React.ReactElement {
   return (
@@ -12,6 +19,7 @@ function Toggle({ label, on }: { label: string; on?: boolean }): React.ReactElem
 }
 
 export function Me(): React.ReactElement {
+  const { theme } = useCitizenTheme();
   return (
     <CitizenPage title="Me" back={{ to: '/citizen', label: 'Back to home' }}>
       <section className="flex items-center gap-3.5">
@@ -29,7 +37,7 @@ export function Me(): React.ReactElement {
       </div>
       <div className="divide-y divide-line rounded-[20px] border border-line px-4">
         <div className="flex items-center justify-between py-3 text-[15px] font-medium">Language <span className="text-sm font-normal text-muted">English</span></div>
-        <div className="flex items-center justify-between py-3 text-[15px] font-medium">Dark mode <span className="text-sm font-normal text-muted">Follow phone</span></div>
+        <div className="flex items-center justify-between gap-3 py-3 text-[15px] font-medium">Dark mode <Segmented label="Dark mode" options={THEMES} value={theme} onChange={setCitizenTheme} /></div>
         <Toggle label="SMS alerts" on />
         <Toggle label="Larger text" />
       </div>
