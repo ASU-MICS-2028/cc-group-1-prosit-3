@@ -40,9 +40,13 @@ const initials = (label: string): string =>
     .map((w) => w[0].toUpperCase())
     .join('');
 
-function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactElement {
-  const RemoteComponent = useMemo(() => createRemoteAppComponent(config), [config]);
+// Looks the remote up inside the error boundary, so "Try again" mounts a fresh component after a failed load.
+function RemoteApp({ config }: { config: IRemoteModuleConfig }): React.ReactElement {
+  const RemoteComponent = createRemoteAppComponent(config);
+  return <RemoteComponent />;
+}
 
+function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactElement {
   return (
     <ErrorBoundary moduleName={config.fallbackTitle}>
       <Suspense
@@ -55,7 +59,7 @@ function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactEl
           </div>
         }
       >
-        <RemoteComponent />
+        <RemoteApp config={config} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -379,7 +383,7 @@ function ShellLayout(): React.ReactElement {
                 <Route
                   key={config.id}
                   path={`${config.basePath}/*`}
-                  element={<RemoteMount config={config} />}
+                  element={<RemoteMount key={config.id} config={config} />}
                 />
               ))}
               {loadedModules.length > 0 ? (

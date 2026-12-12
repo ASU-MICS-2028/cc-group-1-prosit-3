@@ -111,10 +111,31 @@ async function loadExposedModule<T>(
 export const loadRemoteManifest = (config: IRemoteModuleConfig): Promise<IModuleManifest> =>
   loadExposedModule<IModuleManifest>(config, './manifest');
 
+// One lazy component per remote for the life of the page. React Router runs navigations as
+// transitions, and React discards hook state (useMemo) from a render that suspends before it
+// commits; creating React.lazy during render therefore produced a new, never-settled component on
+// every retry, and switching to another remote left the previous one on screen.
+const remoteAppComponents = new Map<string, React.LazyExoticComponent<React.ComponentType>>();
+
 export const createRemoteAppComponent = (
   config: IRemoteModuleConfig,
-): React.LazyExoticComponent<React.ComponentType> =>
-  React.lazy(async () => {
-    const Component = await loadExposedModule<React.ComponentType>(config, './App');
-    return { default: Component };
+): React.LazyExoticComponent<React.ComponentType> => {
+  const cacheKey = `${config.remoteEntryName}@${config.remoteEntryUrl}`;
+  const cached = remoteAppComponents.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const component = React.lazy(async () => {
+    try {
+      const Component = await loadExposedModule<React.ComponentType>(config, './App');
+      return { default: Component };
+    } catch (err) {
+      // Let the error boundary's retry build a fresh component instead of replaying the failure.
+      remoteAppComponents.delete(cacheKey);
+      throw err;
+    }
   });
+  remoteAppComponents.set(cacheKey, component);
+  return component;
+};
