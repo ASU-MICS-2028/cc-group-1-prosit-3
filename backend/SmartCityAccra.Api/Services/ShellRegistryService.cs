@@ -9,7 +9,9 @@ public interface IShellRegistryService
     ShellRegistryResponse GetRegistryForRole(string? rawRole, bool includeAll = false);
 }
 
-public sealed class ShellRegistryService(IConfiguration configuration) : IShellRegistryService
+public sealed class ShellRegistryService(
+    IConfiguration configuration,
+    IHostEnvironment environment) : IShellRegistryService
 {
     private static readonly IReadOnlyList<RoleDescriptor> Roles =
     [
@@ -72,7 +74,8 @@ public sealed class ShellRegistryService(IConfiguration configuration) : IShellR
 
     private IReadOnlyList<RemoteModuleDescriptor> BuildCatalog()
     {
-        var useRelative = configuration.GetValue<bool>("ShellRegistry:UseRelativeUrls");
+        var configuredRelative = configuration.GetValue<bool?>("ShellRegistry:UseRelativeUrls");
+        var useRelative = configuredRelative ?? environment.IsProduction();
 
         return
         [
