@@ -40,3 +40,23 @@ Webpack 5 Module Federation **Host Shell (`shell/`) + 11 Federated Remote Micro-
    npm run dev
    ```
 3. Open **http://localhost:3000** and switch roles in the top-right RBAC selector.
+
+## Tests
+
+```bash
+npm run test:ci          # contract tests: federation, registry, routes, buttons (no browser needed)
+npm run test:responsive  # every screen at 320–1920 px in headless Chrome
+```
+
+`test:responsive` needs Chrome (or set `CHROME_PATH`) and a running app. It defaults to
+`http://localhost:5173` (the docker compose frontend); point it elsewhere with `SMARTCITY_WEB_URL`, and
+at an API other than `localhost:8000` with `SMARTCITY_API_URL`. For example, against `npm run dev`:
+
+```bash
+SMARTCITY_WEB_URL=http://localhost:3000 npm run test:responsive
+```
+
+At each size it fails if a screen scrolls sideways or anything sticks out of the window, if the sidebar
+and menu button don't match the screen size, if a touch target is under 24 px below 1024 px (WCAG 2.2),
+if text is under 11 px, or if a desktop page uses less than 70% of the width (step-by-step flows such as
+sign-in and reporting are a centred card by design).
