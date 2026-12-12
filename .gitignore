@@ -32,6 +32,8 @@ backend/**/coverage/
 
 # Node / Frontend
 frontend/node_modules/
+frontend/**/node_modules/
+frontend/**/dist/
 frontend/dist/
 frontend/coverage/
 frontend/.vite/

@@ -24,6 +24,7 @@ else
 
 builder.Services.AddScoped<ISmartCityStore, EfSmartCityStore>();
 builder.Services.AddSingleton<IMapReduceArtifactService, MapReduceArtifactService>();
+builder.Services.AddSingleton<IShellRegistryService, ShellRegistryService>();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
@@ -53,6 +54,16 @@ static bool HasAnyRole(ActorContext actor, params string[] allowedRoles) =>
     allowedRoles.Contains(actor.ActorRole, StringComparer.OrdinalIgnoreCase);
 
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "smartcity-accra-api" }));
+
+// Dynamic Micro-Frontend Shell Registry (RBAC-filtered remote catalog)
+app.MapGet("/api/v1/shell/registry", (
+    bool? includeAll,
+    HttpContext http,
+    IShellRegistryService registry) =>
+{
+    var actor = ResolveActor(http);
+    return Results.Ok(registry.GetRegistryForRole(actor.ActorRole, includeAll ?? false));
+});
 
 // Waste Driver ("Uber for Waste") & Smart Bin Routes
 app.MapGet("/api/v1/waste/bins", async (string? zoneId, ISmartCityStore store, CancellationToken ct) =>

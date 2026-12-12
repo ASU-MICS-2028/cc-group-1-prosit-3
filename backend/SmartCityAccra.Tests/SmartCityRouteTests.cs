@@ -192,4 +192,38 @@ public sealed class SmartCityRouteTests : IClassFixture<SmartCityApiFactory>
         Assert.Contains("energy_wls_loss_pct", await (await _client.GetAsync("/api/v1/analytics/estimation")).Content.ReadAsStringAsync());
         Assert.Contains("beats_baseline", await (await _client.GetAsync("/api/v1/analytics/ml-forecast")).Content.ReadAsStringAsync());
     }
+
+    [Fact]
+    public async Task ShellRegistry_ReturnsRbacFilteredRemotes()
+    {
+        using var adminReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/shell/registry");
+        adminReq.Headers.Add("X-User-Role", "AMA_ADMIN");
+        var adminResp = await _client.SendAsync(adminReq);
+        Assert.Equal(HttpStatusCode.OK, adminResp.StatusCode);
+        var adminBody = await adminResp.Content.ReadFromJsonAsync<ShellRegistryResponse>();
+        Assert.NotNull(adminBody);
+        Assert.Equal("AMA_ADMIN", adminBody.Role);
+        Assert.Equal(7, adminBody.Remotes.Count);
+        Assert.Equal(7, adminBody.AvailableRoles.Count);
+
+        using var citizenReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/shell/registry");
+        citizenReq.Headers.Add("X-User-Role", "CITIZEN");
+        var citizenBody = await (await _client.SendAsync(citizenReq)).Content.ReadFromJsonAsync<ShellRegistryResponse>();
+        Assert.NotNull(citizenBody);
+        Assert.Equal("/borlapass", citizenBody.DefaultPath);
+        Assert.Equal(["borlapass", "accramove", "myfeeder"], citizenBody.Remotes.Select(r => r.Id).ToArray());
+
+        using var driverReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/shell/registry");
+        driverReq.Headers.Add("X-User-Role", "WASTE_DRIVER");
+        var driverBody = await (await _client.SendAsync(driverReq)).Content.ReadFromJsonAsync<ShellRegistryResponse>();
+        Assert.NotNull(driverBody);
+        Assert.Equal(["waste"], driverBody.Remotes.Select(r => r.Id).ToArray());
+
+        using var powerReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/shell/registry?includeAll=true");
+        powerReq.Headers.Add("X-User-Role", "POWER_OFFICIAL");
+        var powerAllBody = await (await _client.SendAsync(powerReq)).Content.ReadFromJsonAsync<ShellRegistryResponse>();
+        Assert.NotNull(powerAllBody);
+        Assert.Equal("POWER_OFFICIAL", powerAllBody.Role);
+        Assert.Equal(7, powerAllBody.Remotes.Count);
+    }
 }
