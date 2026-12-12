@@ -15,7 +15,7 @@ export function SignIn(): React.ReactElement {
   const phoneOk = /^0?\d{9}$/.test(phone.replace(/\s/g, ''));
 
   return (
-    <CitizenPage title="Sign in" back={{ to: '/citizen/welcome', label: 'Back' }}>
+    <CitizenPage title="Sign in" layout="narrow" back={{ to: '/citizen/welcome', label: 'Back' }}>
       <p className="text-center text-sm text-muted">Just your phone number. No password to remember.</p>
       <Field label="Phone number">
         <div className="flex gap-2">

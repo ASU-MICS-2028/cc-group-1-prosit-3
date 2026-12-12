@@ -86,7 +86,7 @@ export function ReportFlow({
 
   if (step === 'photo') {
     return (
-      <CitizenPage title={title} back={back}>
+      <CitizenPage title={title} back={back} layout="narrow">
         <p className="-mt-2 text-center text-xs text-muted">1 of 2</p>
         <div className="relative flex aspect-[3/4] max-h-[460px] w-full items-center justify-center overflow-hidden rounded-card bg-[#14141F]">
           <span aria-hidden="true" className="absolute inset-10 rounded-[18px] border-2 border-dashed border-white/40" />
@@ -107,7 +107,7 @@ export function ReportFlow({
 
   if (step === 'details') {
     return (
-      <CitizenPage title={title} back={{ to: back.to, label: back.label }}>
+      <CitizenPage title={title} back={{ to: back.to, label: back.label }} layout="narrow">
         <p className="-mt-2 text-center text-xs text-muted">2 of 2</p>
         {photo ? (
           <div className="flex items-center gap-3 rounded-[20px] bg-raised p-3">
@@ -177,7 +177,7 @@ export function ReportFlow({
   }
 
   return (
-    <CitizenPage title="Report sent">
+    <CitizenPage title="Report sent" layout="narrow">
       <div className="flex flex-col items-center gap-3 pt-4 text-center">
         <span className="flex h-20 w-20 items-center justify-center rounded-full bg-good-bg">
           <Check className="h-10 w-10 text-good" aria-hidden="true" />

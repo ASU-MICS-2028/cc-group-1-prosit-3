@@ -25,8 +25,8 @@ export function Home(): React.ReactElement {
   const power: [string, Tone] = feeder ? (feeder.estimatedVoltageV < 212 ? ['Low voltage', 'watch'] : ['On', 'good']) : ['On', 'good'];
 
   return (
-    <div className="mx-auto flex w-full max-w-[440px] flex-col gap-5 text-ink">
-      <header className="flex items-center gap-3">
+    <div className="mx-auto flex w-full max-w-[440px] flex-col gap-5 text-ink lg:mx-0 lg:grid lg:max-w-[1180px] lg:grid-cols-2 lg:items-start lg:gap-x-8 lg:gap-y-6">
+      <header className="flex items-center gap-3 lg:col-span-2">
         <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-tint text-[15px] font-semibold text-brand-dark">
           AB
         </span>
@@ -40,32 +40,33 @@ export function Home(): React.ReactElement {
         </Link>
       </header>
 
-      <section className="relative overflow-hidden rounded-card bg-hero p-5 text-white">
-        <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[rgba(0,102,255,0.3)]" />
-        <div className="relative flex items-center justify-between text-[13px] text-hero-muted">
-          <span>My area</span>
-          <span>Updated 2 min ago</span>
-        </div>
-        <p className="relative mt-1 text-2xl font-semibold">East Legon</p>
-        <div className="relative mt-4 grid grid-cols-2 gap-3 text-sm">
-          <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
-            <span className="text-xs text-hero-muted">Air</span>Good · AQI 54
-          </span>
-          <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
-            <span className="text-xs text-hero-muted">My bin</span>
-            {myBin ? `${Math.round(myBin.fillPct)}%` : '—'} · pickup Thu
-          </span>
-          <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
-            <span className="text-xs text-hero-muted">Power</span>
-            {power[0]}
-          </span>
-          <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
-            <span className="text-xs text-hero-muted">Water</span>On until 18:00
-          </span>
-        </div>
-      </section>
-      <div className="-mt-2 flex justify-center">
-        <SourceBadge source={combineSources(bins.source, energy.source)} />
+      <div className="flex flex-col gap-5">
+        <section className="relative overflow-hidden rounded-card bg-hero p-5 text-white">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[rgba(0,102,255,0.3)]" />
+          <div className="relative flex items-center justify-between text-[13px] text-hero-muted">
+            <span>My area</span>
+            <span>Updated 2 min ago</span>
+          </div>
+          <p className="relative mt-1 text-2xl font-semibold">East Legon</p>
+          <div className="relative mt-4 grid grid-cols-2 gap-3 text-sm">
+            <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
+              <span className="text-xs text-hero-muted">Air</span>Good · AQI 54
+            </span>
+            <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
+              <span className="text-xs text-hero-muted">My bin</span>
+              {myBin ? `${Math.round(myBin.fillPct)}%` : '—'} · pickup Thu
+            </span>
+            <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
+              <span className="text-xs text-hero-muted">Power</span>
+              {power[0]}
+            </span>
+            <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
+              <span className="text-xs text-hero-muted">Water</span>On until 18:00
+            </span>
+          </div>
+        </section>
+        <div className="-mt-2 flex justify-center">
+          <SourceBadge source={combineSources(bins.source, energy.source)} />
       </div>
 
       <nav aria-label="Shortcuts" className="grid grid-cols-4 gap-2">
@@ -78,8 +79,9 @@ export function Home(): React.ReactElement {
           </Link>
         ))}
       </nav>
+      </div>
 
-      <section className="flex flex-col gap-1">
+      <section className="flex flex-col gap-1 lg:rounded-card lg:border lg:border-line lg:px-5 lg:py-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium">Near you today</h2>
           <Link to="/citizen/notifications" className="text-sm font-medium text-brand">

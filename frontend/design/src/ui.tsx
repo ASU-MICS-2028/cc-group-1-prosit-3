@@ -73,17 +73,42 @@ export function Page({
   );
 }
 
-/** A citizen-app page: one narrow column that reads like the phone designs. */
+const isHeading = (node: React.ReactNode): boolean =>
+  React.isValidElement(node) && (node.type === 'h2' || node.type === 'h3' || node.type === H2);
+
+/** Splits a page's sections for the desktop columns, keeping each heading with the section after it. */
+function groupSections(children: React.ReactNode): React.ReactNode[][] {
+  const groups: React.ReactNode[][] = [];
+  let pending: React.ReactNode[] = [];
+  for (const child of React.Children.toArray(children)) {
+    pending.push(child);
+    if (!isHeading(child)) {
+      groups.push(pending);
+      pending = [];
+    }
+  }
+  if (pending.length) groups.push(pending);
+  return groups;
+}
+
+/**
+ * A citizen-app page. On phones it is one narrow column that reads like the phone designs; from
+ * 1024 px it becomes a desktop pane like the officials' pages: title row on the left and the
+ * sections flowing into two columns. `layout="narrow"` keeps a centred card on desktop too, for
+ * step-by-step flows such as signing in or sending a report.
+ */
 export function CitizenPage({
   title,
   back,
   action,
   source,
+  layout = 'wide',
   children,
-}: { title: string; back?: BackTo; action?: React.ReactNode; source?: DataSource } & Children): React.ReactElement {
+}: { title: string; back?: BackTo; action?: React.ReactNode; source?: DataSource; layout?: 'wide' | 'narrow' } & Children): React.ReactElement {
+  const wide = layout === 'wide';
   return (
-    <div className="mx-auto flex w-full max-w-[440px] flex-col gap-4 font-sans text-ink">
-      <header className="flex min-h-[44px] items-center justify-between gap-3">
+    <div className={cx('mx-auto flex w-full max-w-[440px] flex-col gap-4 font-sans text-ink', wide ? 'lg:mx-0 lg:max-w-[1180px] lg:gap-6' : 'lg:max-w-[560px]')}>
+      <header className={cx('flex min-h-[44px] items-center justify-between gap-3', wide && 'lg:hidden')}>
         {back ? (
           <Link
             to={back.to}
@@ -98,12 +123,38 @@ export function CitizenPage({
         <h1 className="text-center text-lg font-medium">{title}</h1>
         {action ?? <span className="w-11" />}
       </header>
+      {wide ? (
+        <header className="hidden flex-wrap items-end gap-3 lg:flex">
+          <div className="mr-auto flex min-w-0 flex-col gap-1">
+            {back ? (
+              <Link to={back.to} className="inline-flex items-center gap-1 text-[13px] text-brand hover:text-brand-dark">
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                {back.label}
+              </Link>
+            ) : null}
+            <h1 className="text-[26px] font-semibold leading-tight">{title}</h1>
+          </div>
+          {source ? <SourceBadge source={source} /> : null}
+          {action}
+        </header>
+      ) : null}
       {source ? (
-        <div className="flex justify-center">
+        <div className={cx('flex justify-center', wide && 'lg:hidden')}>
           <SourceBadge source={source} />
         </div>
       ) : null}
-      {children}
+      {wide ? (
+        <div className="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-6">
+          {groupSections(children).map((group, i) => (
+            // display: contents on phones keeps the single column exactly as designed
+            <div key={i} className="contents lg:mb-4 lg:flex lg:break-inside-avoid lg:flex-col lg:gap-4">
+              {group}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">{children}</div>
+      )}
     </div>
   );
 }
