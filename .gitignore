@@ -35,6 +35,9 @@ frontend/node_modules/
 frontend/dist/
 frontend/coverage/
 frontend/.vite/
+microfrontends/node_modules/
+microfrontends/**/node_modules/
+microfrontends/**/dist/
 
 # Secrets / Environment
 .env
