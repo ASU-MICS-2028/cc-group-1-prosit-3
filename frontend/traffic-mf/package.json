@@ -1,0 +1,11 @@
+{
+    "name":  "traffic-mf",
+    "version":  "1.0.0",
+    "private":  true,
+    "description":  "LanePulse Ops — Federated Remote Micro-Frontend (trafficMf)",
+    "scripts":  {
+                    "dev":  "webpack serve --config webpack.dev.js",
+                    "build":  "webpack --config webpack.prod.js",
+                    "typecheck":  "tsc --noEmit"
+                }
+}

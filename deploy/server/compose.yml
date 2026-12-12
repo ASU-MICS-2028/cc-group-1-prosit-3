@@ -5,6 +5,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: ${DB_CONNECTION}
+      ShellRegistry__UseRelativeUrls: "true"
     volumes:
       - ${DATA_DIR}:/app/data:ro # EMR MapReduce results synced from S3 output/api/
     restart: unless-stopped

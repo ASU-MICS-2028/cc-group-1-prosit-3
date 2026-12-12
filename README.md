@@ -7,6 +7,10 @@
 </p>
 
 <p align="center">
+  <b>Live:</b> <a href="https://d3vufu5ydz0umg.cloudfront.net">Production</a> · <a href="https://d1gea2hkrsc6ge.cloudfront.net">Staging</a> · Infrastructure runbook: <a href="deploy/terraform/README.md"><code>deploy/terraform/README.md</code></a> · EMR evidence: <a href="docs/evidence/emr/README.md"><code>docs/evidence/emr/</code></a>
+</p>
+
+<p align="center">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square">
   <img alt="React 19 PWA" src="https://img.shields.io/badge/React-19_PWA-1565c0?style=flat-square">
   <img alt="AWS EMR MapReduce" src="https://img.shields.io/badge/AWS_EMR-MapReduce-e65100?style=flat-square">
