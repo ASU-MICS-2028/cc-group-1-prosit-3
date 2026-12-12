@@ -36,7 +36,7 @@ export function Air(): React.ReactElement {
       </dl>
       <label className="flex items-center justify-between rounded-[18px] border border-line p-4 text-[15px] font-medium">
         SMS me when dust is high
-        <input type="checkbox" defaultChecked className="h-5 w-5 accent-brand" />
+        <input type="checkbox" defaultChecked className="h-6 w-6 shrink-0 accent-brand" />
       </label>
       <Note>Air readings are sample data until AQ sensors join the telemetry feed.</Note>
     </CitizenPage>

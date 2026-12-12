@@ -13,7 +13,7 @@ function Toggle({ label, on }: { label: string; on?: boolean }): React.ReactElem
   return (
     <label className="flex items-center justify-between py-3 text-[15px] font-medium">
       {label}
-      <input type="checkbox" defaultChecked={on} className="h-5 w-5 accent-brand" />
+      <input type="checkbox" defaultChecked={on} className="h-6 w-6 shrink-0 accent-brand" />
     </label>
   );
 }

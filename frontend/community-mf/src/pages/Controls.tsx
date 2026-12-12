@@ -21,7 +21,7 @@ export function Controls(): React.ReactElement {
               <span className="text-[13px] text-muted">{r.sub}</span>
               <span className="mt-1 text-xs text-good">{r.voted}</span>
             </span>
-            <input type="checkbox" defaultChecked aria-label={`${r.title}: vote to keep`} className="h-5 w-5 accent-brand" />
+            <input type="checkbox" defaultChecked aria-label={`${r.title}: vote to keep`} className="h-6 w-6 shrink-0 accent-brand" />
           </li>
         ))}
         <li className="flex flex-col gap-3 rounded-[20px] border border-brand bg-brand-tint p-4">

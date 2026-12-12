@@ -158,23 +158,24 @@ function ShellLayout(): React.ReactElement {
 
   return (
     <div className="flex min-h-screen flex-col bg-white font-sans text-ink">
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur sm:px-6">
-        <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden"
             aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={drawerOpen}
           >
             {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-          <Link to={defaultPath} className="text-[17px] font-semibold text-ink">
-            SmartCity Accra
+          {/* Full name from 640 px, "SmartCity" from 380 px, menu button only on the smallest phones */}
+          <Link to={defaultPath} aria-label="SmartCity Accra" className="hidden truncate text-[17px] font-semibold text-ink min-[380px]:inline">
+            SmartCity<span className="hidden sm:inline"> Accra</span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div className="relative">
             <button
               type="button"
@@ -182,17 +183,17 @@ function ShellLayout(): React.ReactElement {
               aria-label="Switch app"
               aria-expanded={switcherOpen}
               aria-haspopup="true"
-              className="flex h-10 items-center gap-2 rounded-btn border border-line bg-white px-3 text-[13px] font-medium text-ink hover:bg-raised"
+              className="flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-2.5 text-[13px] font-medium text-ink hover:bg-raised sm:gap-2 sm:px-3"
             >
               <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
               <span className="hidden max-w-[160px] truncate md:inline">{activeModuleTitle}</span>
-              <span className="rounded-full bg-raised px-1.5 text-[11px] text-muted">{loadedModules.length}</span>
+              <span className="hidden rounded-full bg-raised px-1.5 text-[11px] text-muted sm:inline">{loadedModules.length}</span>
               <ChevronDown className="h-4 w-4 text-muted" aria-hidden="true" />
             </button>
 
             {switcherOpen ? (
               <div
-                className="absolute right-0 z-40 mt-2 w-80 rounded-[20px] border border-line bg-white p-2.5 shadow-[0_12px_40px_rgba(30,30,45,0.12)]"
+                className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-[20px] border border-line bg-white p-2.5 shadow-[0_12px_40px_rgba(30,30,45,0.12)]"
                 onKeyDown={(event) => {
                   if (event.key === 'Escape') setSwitcherOpen(false);
                 }}
@@ -248,7 +249,7 @@ function ShellLayout(): React.ReactElement {
               aria-label="View the platform as"
               value={role}
               onChange={(event) => handleRoleChange(event.target.value as UserRole)}
-              className="h-10 max-w-[220px] rounded-btn border border-line bg-raised px-3 text-[13px] font-medium text-ink focus:border-brand focus:outline-none"
+              className="h-10 w-[104px] rounded-btn border border-line bg-raised px-2 text-[13px] font-medium text-ink focus:border-brand focus:outline-none sm:w-auto sm:max-w-[220px] sm:px-3"
             >
               {roleChoices.map((item) => (
                 <option key={item.role} value={item.role}>
@@ -260,7 +261,7 @@ function ShellLayout(): React.ReactElement {
           <Link
             to="/sign-in"
             aria-label="Sign in"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-raised text-ink hover:bg-line"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line"
           >
             <LogIn className="h-[18px] w-[18px]" />
           </Link>

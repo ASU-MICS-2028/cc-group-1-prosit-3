@@ -43,7 +43,7 @@ export function SignIn(): React.ReactElement {
         </div>
       </fieldset>
       <label className="flex items-start gap-3 text-sm text-muted">
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-5 w-5 accent-brand" />
+        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-brand" />
         <span>I agree to the privacy terms. My number is never shared or published.</span>
       </label>
       <Button className="h-14 text-base" disabled={!(codeSent && code.length === 6 && agree)} onClick={() => navigate('/citizen')}>

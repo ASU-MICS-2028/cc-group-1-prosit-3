@@ -58,7 +58,7 @@ export function WhatIf(): React.ReactElement {
           Saved &ldquo;{saved}&rdquo;. <Link to="/planning/saved" className="font-medium underline">See saved scenarios</Link>
         </p>
       ) : null}
-      <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <Card className="flex flex-col gap-4 self-start">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-[15px] font-medium">The change</legend>
@@ -73,11 +73,11 @@ export function WhatIf(): React.ReactElement {
           <Segmented label="Year" full value={year} onChange={setYear} options={[{ value: '2030', label: '2030' }, { value: '2035', label: '2035' }, { value: '2040', label: '2040' }]} />
           <label className="flex flex-col gap-2 text-sm font-medium">
             Population growth {growth}% a year
-            <input type="range" min={2} max={6} step={0.5} value={growth} onChange={(e) => setGrowth(Number(e.target.value))} className="accent-brand" />
+            <input type="range" min={2} max={6} step={0.5} value={growth} onChange={(e) => setGrowth(Number(e.target.value))} className="h-6 accent-brand" />
             <span className="text-xs font-normal text-muted">4% is Accra&apos;s rate today, from the Ghana Statistical Service.</span>
           </label>
         </Card>
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           {change === 'bus' ? (
             <>
               <Hero eyebrow={`Accra in ${year} with the bus lane`} title={`The trip from Circle to Airport takes ${withIt} min at rush hour, not ${without}`}>

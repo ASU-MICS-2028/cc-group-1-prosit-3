@@ -43,7 +43,7 @@ export function Ask(): React.ReactElement {
         </select>
       </Field>
       <label className="flex items-center gap-3 text-sm">
-        <input type="checkbox" defaultChecked className="h-5 w-5 accent-brand" />
+        <input type="checkbox" defaultChecked className="h-6 w-6 shrink-0 accent-brand" />
         Show my first name only
       </label>
       {sent ? <Callout tone="good">Sent. Neighbours can now vote on it. We&apos;ll SMS you when it reaches 100 votes.</Callout> : <Button className="h-14 text-base" disabled={!text.trim()} onClick={() => setSent(true)}>Send to residents</Button>}

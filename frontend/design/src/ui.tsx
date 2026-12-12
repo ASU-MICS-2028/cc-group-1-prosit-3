@@ -57,7 +57,7 @@ export function Page({
       <header className="flex flex-wrap items-end gap-3">
         <div className="mr-auto flex min-w-0 flex-col gap-1">
           {back ? (
-            <Link to={back.to} className="inline-flex items-center gap-1 text-[13px] text-brand hover:text-brand-dark">
+            <Link to={back.to} className="inline-flex min-h-6 items-center gap-1 self-start text-[13px] text-brand hover:text-brand-dark">
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               {back.label}
             </Link>
@@ -66,7 +66,7 @@ export function Page({
           {sub ? <p className="max-w-3xl text-sm text-muted">{sub}</p> : null}
         </div>
         {source ? <SourceBadge source={source} /> : null}
-        {actions ? <div className="flex flex-wrap gap-2.5">{actions}</div> : null}
+        {actions ? <div className="flex min-w-0 max-w-full flex-wrap gap-2.5">{actions}</div> : null}
       </header>
       {children}
     </div>
@@ -127,7 +127,7 @@ export function CitizenPage({
         <header className="hidden flex-wrap items-end gap-3 lg:flex">
           <div className="mr-auto flex min-w-0 flex-col gap-1">
             {back ? (
-              <Link to={back.to} className="inline-flex items-center gap-1 text-[13px] text-brand hover:text-brand-dark">
+              <Link to={back.to} className="inline-flex min-h-6 items-center gap-1 self-start text-[13px] text-brand hover:text-brand-dark">
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 {back.label}
               </Link>
@@ -324,7 +324,7 @@ export function Callout({ tone = 'watch', children }: { tone?: Tone } & Children
 
 export function Segmented<T extends string>({ label, options, value, onChange, full }: { label: string; options: ReadonlyArray<{ value: T; label: string }>; value: T; onChange: (v: T) => void; full?: boolean }): React.ReactElement {
   return (
-    <div role="tablist" aria-label={label} className={cx('flex gap-1 rounded-btn bg-raised p-1', full && 'w-full')}>
+    <div role="tablist" aria-label={label} className={cx('flex max-w-full gap-1 overflow-x-auto rounded-btn bg-raised p-1', full && 'w-full')}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -334,7 +334,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, f
             role="tab"
             aria-selected={on}
             onClick={() => onChange(o.value)}
-            className={cx('h-9 rounded-xl px-4 text-[13px] font-medium', full && 'flex-1', on ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink')}
+            className={cx('h-9 shrink-0 whitespace-nowrap rounded-xl px-3 text-[13px] font-medium sm:px-4', full && 'flex-1', on ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink')}
           >
             {o.label}
           </button>
