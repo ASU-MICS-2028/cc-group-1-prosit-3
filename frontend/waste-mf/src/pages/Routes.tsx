@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, SAMPLE_ESTIMATION, Table, binPlace, combineSources, useApi, type DispatchPlan, type StateEstimation } from '@smartcity/design';
+import { Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, REPORT_WASTE_EFFICIENCY, SAMPLE_ESTIMATION, Table, binPlace, combineSources, useApi, type DispatchPlan, type StateEstimation } from '@smartcity/design';
 
 const TRUCKS = [
   { plate: 'GR 4821-23', driver: 'Kofi Asante', color: '#0066FF' },
@@ -14,7 +14,7 @@ export function Routes(): React.ReactElement {
   const stops = [...plan.data.stops].sort((a, b) => a.priorityRank - b.priorityRank);
   // Share the priority stops round-robin between the working trucks, as the planner does.
   const assigned = stops.map((s, i) => ({ ...s, truck: TRUCKS[i % TRUCKS.length] }));
-  const w = est.data.waste_dispatch_efficiency;
+  const w = est.data.waste_dispatch_efficiency ?? REPORT_WASTE_EFFICIENCY;
 
   return (
     <Page

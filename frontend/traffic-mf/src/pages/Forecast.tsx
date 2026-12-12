@@ -1,12 +1,69 @@
 import React from 'react';
-import { Card, Chip, Fig, Figs, Grid, H2, Item, LineChart, Note, Page, SAMPLE_ML, SAMPLE_TRAFFIC, Swatch, Table, combineSources, congestion, useApi, type MlForecast, type TrafficCorridor } from '@smartcity/design';
+import { Card, Chip, Fig, Figs, Grid, H2, Item, LineChart, Note, Page, SAMPLE_MAPREDUCE, SAMPLE_ML, SAMPLE_TRAFFIC, Swatch, Table, combineSources, congestion, useApi, type MapReduceOutputs, type MlForecast, type TrafficCorridor } from '@smartcity/design';
 
 const NEXT = ['Now', '+10', '+20', '+30', '+40', '+50', '+60 min'];
+
+type Hotspot = MapReduceOutputs['job1_top10_congested_intersections'][number];
+
+/** MapReduce job 1: the (intersection, hour) pairs that jam most often, as an intersection-by-hour grid. */
+function HotspotMatrix({ rows }: { rows: Hotspot[] }): React.ReactElement {
+  const places = [...new Set(rows.map((r) => r.intersection_id))];
+  const hours = [...new Set(rows.map((r) => r.hour))].sort((a, b) => a - b);
+  const max = Math.max(1, ...rows.map((r) => r.avg_vehicles));
+  const cell = (place: string, hour: number): Hotspot | undefined => rows.find((r) => r.intersection_id === place && r.hour === hour);
+  const label = (id: string): string => id.replace(/_INT_/, ' ').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  return (
+    <section className="flex flex-col gap-3">
+      <H2>Jams that come back every day</H2>
+      <div className="overflow-x-auto rounded-[20px] border border-line">
+        <table className="w-full min-w-[560px] border-collapse text-[13px]">
+          <caption className="sr-only">Average vehicles per reading at the most congested intersection and hour pairs</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="bg-raised px-3 py-2.5 text-left font-medium text-muted">Intersection</th>
+              {hours.map((h) => (
+                <th key={h} scope="col" className="bg-raised px-2 py-2.5 text-center font-medium text-muted">{String(h).padStart(2, '0')}:00</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {places.map((p) => (
+              <tr key={p} className="border-t border-line">
+                <th scope="row" className="px-3 py-2 text-left font-medium">{label(p)}</th>
+                {hours.map((h) => {
+                  const c = cell(p, h);
+                  const share = c ? c.avg_vehicles / max : 0;
+                  return (
+                    <td key={h} className="px-1 py-1 text-center">
+                      {c ? (
+                        <span
+                          className="block rounded-lg py-1.5 font-medium"
+                          style={{ background: `rgba(176, 18, 42, ${0.12 + share * 0.6})`, color: share > 0.6 ? '#FFFFFF' : '#1E1E2D' }}
+                          title={`${Math.round(c.avg_vehicles)} vehicles on average, slowest ${Math.round(c.min_speed_kmh)} km/h, ${c.readings} readings`}
+                        >
+                          {Math.round(c.avg_vehicles)}
+                        </span>
+                      ) : (
+                        <span className="text-muted" aria-label="Not in the top ten">·</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Note>From the traffic hotspots data job (average vehicles per reading, keyed by intersection and hour). Darker means busier.</Note>
+    </section>
+  );
+}
 
 /** Bernard's 1-hour-ahead congestion model, as a planning view for traffic officers. */
 export function Forecast(): React.ReactElement {
   const ml = useApi<MlForecast>('/api/v1/analytics/ml-forecast', SAMPLE_ML);
   const traffic = useApi<TrafficCorridor[]>('/api/v1/traffic/state', SAMPLE_TRAFFIC);
+  const mr = useApi<MapReduceOutputs>('/api/v1/analytics/mapreduce', SAMPLE_MAPREDUCE);
   const m = ml.data;
   // Forecast trend per corridor: the busiest corridors keep rising into the evening peak.
   const outlook = [...traffic.data]
@@ -14,11 +71,15 @@ export function Forecast(): React.ReactElement {
     .map((t, i) => ({ ...t, inHour: Math.round(t.estimatedVehicleCount * (i < 3 ? 1.12 : 0.94)) }));
 
   return (
-    <Page title="Next hour" sub="Expected traffic 60 minutes ahead, so lights and crews can move before a jam forms." back={{ to: '/traffic', label: 'Traffic' }} source={combineSources(ml.source, traffic.source)}>
+    <Page title="Next hour" sub="Expected traffic 60 minutes ahead, so lights and crews can move before a jam forms." back={{ to: '/traffic', label: 'Traffic' }} source={combineSources(ml.source, traffic.source, mr.source)}>
       <Figs>
         <Fig label="Forecast error" value={`${m.ml_mae.toFixed(2)}`} sub={`Vehicles per reading, against ${m.naive_mae.toFixed(2)} for "same as last hour"`} />
         <Fig label="Better than the simple guess" value={`${m.mae_improvement_pct.toFixed(0)}%`} sub={m.beats_baseline ? 'Beats the baseline' : 'Does not beat the baseline yet'} tone={m.beats_baseline ? 'good' : 'act'} />
-        <Fig label="Trained on" value={m.train_samples.toLocaleString('en-GB')} sub={`Readings; tested on ${m.test_samples.toLocaleString('en-GB')} it had not seen`} />
+        {m.train_samples != null ? (
+          <Fig label="Trained on" value={m.train_samples.toLocaleString('en-GB')} sub={m.test_samples != null ? `Readings; tested on ${m.test_samples.toLocaleString('en-GB')} it had not seen` : 'Readings'} />
+        ) : (
+          <Fig label="Simple guess error" value={m.naive_mae.toFixed(2)} sub='Vehicles per reading for "same as last hour"' />
+        )}
       </Figs>
 
       <figure className="flex flex-col gap-3 rounded-card border border-line p-5">
@@ -71,6 +132,8 @@ export function Forecast(): React.ReactElement {
           <Note>Forecasts are a guide. Officers decide; every forecast and result is kept to check the model.</Note>
         </Card>
       </Grid>
+
+      <HotspotMatrix rows={mr.data.job1_top10_congested_intersections} />
     </Page>
   );
 }

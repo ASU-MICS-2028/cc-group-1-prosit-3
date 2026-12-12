@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Chip, Fig, Figs, H2, Hero, HeroText, Note, Page, SAMPLE_ESTIMATION, SAMPLE_TRAFFIC, Table, combineSources, useApi, type StateEstimation, type Tone, type TrafficCorridor } from '@smartcity/design';
+import { Button, Chip, Fig, Figs, H2, Hero, HeroText, Note, Page, REPORT_SIGNAL_EFFICIENCY, SAMPLE_ESTIMATION, SAMPLE_TRAFFIC, Table, combineSources, useApi, type StateEstimation, type Tone, type TrafficCorridor } from '@smartcity/design';
 
 type Decision = 'waiting' | 'approved' | 'rejected';
 const LOG: Array<[string, string, string, string, Tone, string]> = [
@@ -16,7 +16,7 @@ export function Signals(): React.ReactElement {
   const traffic = useApi<TrafficCorridor[]>('/api/v1/traffic/state', SAMPLE_TRAFFIC);
   const est = useApi<StateEstimation>('/api/v1/analytics/estimation', SAMPLE_ESTIMATION);
   const circle = traffic.data.find((t) => t.zoneId === 'CIRCLE');
-  const eff = est.data.adaptive_signal_efficiency;
+  const eff = est.data.adaptive_signal_efficiency ?? REPORT_SIGNAL_EFFICIENCY;
   const extra = circle ? circle.recommendedGreenSplitSec - 54 : 12;
 
   return (
@@ -34,7 +34,7 @@ export function Signals(): React.ReactElement {
       <Figs>
         <Fig label="Junctions run by the AI" value="46 of 112" sub={paused ? 'Paused: all on fixed timings now' : 'The rest are on fixed timings'} />
         <Fig label="Changes today" value="12" sub="3 waited for an officer" />
-        <Fig label="Waiting at lights" value={`−${Math.round(eff.delay_reduction_pct)}%`} sub={`${eff.fixed_avg_delay_sec} s down to ${eff.adaptive_avg_delay_sec} s on average`} tone="good" />
+        <Fig label="Waiting at lights" value={`−${Math.round(eff.delay_reduction_pct)}%`} sub={`${eff.fixed_avg_delay_sec} s down to ${eff.adaptive_avg_delay_sec} s on average in the test`} tone="good" />
         <Fig label="Camera error after filtering" value={`−${est.data.traffic_rmse_improvement_pct.toFixed(0)}%`} sub="Kalman filter fills camera dropouts" />
       </Figs>
 

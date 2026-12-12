@@ -104,23 +104,25 @@ export interface AuditEntry {
   details: string;
 }
 
+/** GET /api/v1/analytics/estimation. The live API sends the energy fields and the Kalman improvement only; the rest come from the offline report. */
 export interface StateEstimation {
   energy_wls_loss_pct: number;
   energy_flagged_zones: string[];
-  traffic_kalman_rmse_raw: number;
-  traffic_kalman_rmse_est: number;
+  traffic_kalman_rmse_raw?: number;
+  traffic_kalman_rmse_est?: number;
   traffic_rmse_improvement_pct: number;
-  adaptive_signal_efficiency: { fixed_avg_delay_sec: number; adaptive_avg_delay_sec: number; delay_reduction_pct: number };
-  waste_dispatch_efficiency: { total_bins: number; dispatched_bins: number; fixed_route_km: number; smart_dispatch_km: number; distance_saved_pct: number };
+  adaptive_signal_efficiency?: { fixed_avg_delay_sec: number; adaptive_avg_delay_sec: number; delay_reduction_pct: number };
+  waste_dispatch_efficiency?: { total_bins: number; dispatched_bins: number; fixed_route_km: number; smart_dispatch_km: number; distance_saved_pct: number };
 }
 
+/** GET /api/v1/analytics/ml-forecast. The live API sends only the MAE fields; the rest come from the offline report. */
 export interface MlForecast {
-  train_samples: number;
-  test_samples: number;
+  train_samples?: number;
+  test_samples?: number;
   naive_mae: number;
   ml_mae: number;
-  naive_rmse: number;
-  ml_rmse: number;
+  naive_rmse?: number;
+  ml_rmse?: number;
   mae_improvement_pct: number;
   beats_baseline: boolean;
 }
@@ -133,29 +135,30 @@ export interface MapReduceOutputs {
   job2_flagged_anomaly_hours: number;
   job2_top_anomalies: Array<{ neighbourhood_id: string; hour: number; mean_kwh: number; variance_kwh: number; mean_voltage_v: number; anomaly_flag: boolean; readings: number }>;
   job3_waste_zone_readiness: Array<{ zone_id: string; total_bins: number; critical_bins_count: number; pct_over_threshold: number; avg_latest_fill_pct: number; priority_dispatch: boolean }>;
-  job4_best_dispatch_window_per_zone: Array<{ zone_id: string; hour: number; avg_fill_pct: number; avg_speed_kmh: number; avg_vehicles: number; dispatch_efficiency_score: number; recommended_window: boolean }>;
+  job4_best_dispatch_window_per_zone: Array<{ zone_id: string; hour: number; avg_fill_pct: number; avg_speed_kmh: number; avg_vehicles?: number; dispatch_efficiency_score: number; recommended_window: boolean }>;
 }
 
+/** GET /api/v1/analytics/ablations. The live API sends the headline ratios only; record counts, loads and the scale run come from the offline report. */
 export interface Ablations {
   combiner_ablation: {
-    raw_records_shuffled: number;
-    in_mapper_records_shuffled: number;
+    raw_records_shuffled?: number;
+    in_mapper_records_shuffled?: number;
     record_reduction_pct: number;
-    raw_shuffle_kb: number;
-    in_mapper_shuffle_kb: number;
+    raw_shuffle_kb?: number;
+    in_mapper_shuffle_kb?: number;
     byte_reduction_pct: number;
-    map_time_no_combiner_ms: number;
-    map_time_in_mapper_ms: number;
+    map_time_no_combiner_ms?: number;
+    map_time_in_mapper_ms?: number;
     exact_numerical_equivalence: boolean;
   };
   skew_ablation: {
     num_reducers: number;
-    naive_zone_key_loads: number[];
-    composite_key_loads: number[];
+    naive_zone_key_loads?: number[];
+    composite_key_loads?: number[];
     naive_max_to_mean_ratio: number;
     composite_max_to_mean_ratio: number;
   };
-  scale_ablation: Array<{ rows: number; sequential_sec: number; parallel_mr_in_mapper_sec: number; seq_rows_per_sec: number; mr_rows_per_sec: number }>;
+  scale_ablation?: Array<{ rows: number; sequential_sec: number; parallel_mr_in_mapper_sec: number; seq_rows_per_sec: number; mr_rows_per_sec: number }>;
 }
 
 export interface TelemetryReading {

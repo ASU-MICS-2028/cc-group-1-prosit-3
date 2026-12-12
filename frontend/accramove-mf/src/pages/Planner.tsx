@@ -67,7 +67,7 @@ export function Planner(): React.ReactElement {
             ariaLabel={`Trip time by departure time, slowest at 17:30 with 66 minutes, best at ${TIMES[best]}`}
           />
           <Note>
-            How sure are we? The city&apos;s one-hour forecast is {Math.round(ml.data.mae_improvement_pct)}% more accurate than assuming traffic stays the same (tested on {ml.data.test_samples.toLocaleString()} past readings). The curve above is illustrative.
+            How sure are we? The city&apos;s one-hour forecast is {Math.round(ml.data.mae_improvement_pct)}% more accurate than assuming traffic stays the same{ml.data.test_samples != null ? ` (tested on ${ml.data.test_samples.toLocaleString('en-GB')} past readings)` : ''}. The curve above is illustrative.
           </Note>
         </>
       )}

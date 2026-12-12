@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bus, Car } from 'lucide-react';
-import { Button, Callout, CitizenPage, Note, SAMPLE_ESTIMATION, useApi, type StateEstimation } from '@smartcity/design';
+import { Button, Callout, CitizenPage, Note, REPORT_SIGNAL_EFFICIENCY, SAMPLE_ESTIMATION, useApi, type StateEstimation } from '@smartcity/design';
 
 export function ProposalDetail(): React.ReactElement {
   const est = useApi<StateEstimation>('/api/v1/analytics/estimation', SAMPLE_ESTIMATION);
@@ -19,7 +19,7 @@ export function ProposalDetail(): React.ReactElement {
         <h3 className="text-[15px] font-medium">If you vote yes, the AI will</h3>
         <div className="flex items-center gap-3 rounded-[18px] bg-good-bg p-3.5 text-good"><Bus className="h-5 w-5" aria-hidden="true" /><span><b className="font-semibold">8 min faster</b> for bus and trotro riders at rush hour</span></div>
         <div className="flex items-center gap-3 rounded-[18px] bg-watch-bg p-3.5 text-watch"><Car className="h-5 w-5" aria-hidden="true" /><span><b className="font-semibold">3 min slower</b> for cars crossing Circle</span></div>
-        <Note>Worked out by the traffic forecast model from last month&apos;s counts. Today the AI already cuts waits by {Math.round(est.data.adaptive_signal_efficiency.delay_reduction_pct)}% against fixed timings.</Note>
+        <Note>Worked out by the traffic forecast model from last month&apos;s counts. In testing the AI cut waits by {Math.round((est.data.adaptive_signal_efficiency ?? REPORT_SIGNAL_EFFICIENCY).delay_reduction_pct)}% against fixed timings.</Note>
       </section>
       {sent ? (
         <Callout tone="good">Vote sent: {vote}. You can change it until Friday. <Link to="/community/discussion" className="font-medium underline">Join the discussion</Link></Callout>

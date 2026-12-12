@@ -294,6 +294,10 @@ export const SAMPLE_AUDIT: AuditEntry[] = [
   { id: 413, timestampUtc: '2026-12-12T08:15:00Z', actorId: 'a.mensah', actorRole: 'ama_official', action: 'AI_CHANGE_UNDONE', targetId: 'ACHIMOTA', details: '+10 s green on N1 undone by officer.' },
 ];
 
+/** Offline test-report figures. The live estimation API does not send these, so pages show them labelled as the test result. */
+export const REPORT_SIGNAL_EFFICIENCY = { fixed_avg_delay_sec: 52.38, adaptive_avg_delay_sec: 23.06, delay_reduction_pct: 55.97 };
+export const REPORT_WASTE_EFFICIENCY = { total_bins: 12, dispatched_bins: 5, fixed_route_km: 27.76, smart_dispatch_km: 23.11, distance_saved_pct: 16.74 };
+
 export const SAMPLE_ESTIMATION: StateEstimation = {
   "energy_wls_loss_pct": 17.85,
   "energy_flagged_zones": [
@@ -303,18 +307,8 @@ export const SAMPLE_ESTIMATION: StateEstimation = {
   "traffic_kalman_rmse_raw": 7.081,
   "traffic_kalman_rmse_est": 5.431,
   "traffic_rmse_improvement_pct": 23.31,
-  "adaptive_signal_efficiency": {
-    "fixed_avg_delay_sec": 52.38,
-    "adaptive_avg_delay_sec": 23.06,
-    "delay_reduction_pct": 55.97
-  },
-  "waste_dispatch_efficiency": {
-    "total_bins": 12.0,
-    "dispatched_bins": 5.0,
-    "fixed_route_km": 27.76,
-    "smart_dispatch_km": 23.11,
-    "distance_saved_pct": 16.74
-  }
+  "adaptive_signal_efficiency": REPORT_SIGNAL_EFFICIENCY,
+  "waste_dispatch_efficiency": REPORT_WASTE_EFFICIENCY
 };
 
 export const SAMPLE_ML: MlForecast = {
