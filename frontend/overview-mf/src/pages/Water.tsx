@@ -1,0 +1,68 @@
+import React, { useState } from 'react';
+import { Button, Chip, H2, Hero, HeroText, LineChart, Note, Page, Swatch, Table } from '@design';
+
+const HOURS = ['06:00', '08:00', '10:00', '12:00', '14:00', 'Now', '16:00', '17:00', '18:00'];
+
+export function Water(): React.ReactElement {
+  const [warned, setWarned] = useState(false);
+  const [crew, setCrew] = useState(false);
+  return (
+    <Page title="Water and flooding" sub="Drain levels and water supply. Flood sensors and pipe readings are simulated until they join the city API.">
+      <Hero eyebrow="Flood warning · Ghana Meteorological Agency forecast" title="Odawna drain is 78% full and will overflow around 16:30 if 30 mm of rain falls">
+        <HeroText>About 4,200 people live in the low streets of Kokomlemle and Circle.</HeroText>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          <Button onClick={() => setWarned(true)} disabled={warned}>
+            {warned ? 'SMS sent to 4,200 people' : 'Warn residents by SMS'}
+          </Button>
+          <Button variant="onDark" onClick={() => setCrew(true)} disabled={crew}>
+            {crew ? 'Drain crew booked' : 'Send a drain crew'}
+          </Button>
+        </div>
+      </Hero>
+
+      <figure className="flex flex-col gap-3 rounded-card border border-line p-5">
+        <figcaption className="flex flex-wrap justify-between gap-2">
+          <span className="text-base font-medium">Odawna drain level, today and forecast</span>
+          <span className="flex flex-wrap gap-4">
+            <Swatch color="#0066FF" label="Measured" />
+            <Swatch color="#9DB9F0" label="Forecast" />
+            <Swatch color="#B0122A" dashed label="Overflow" />
+          </span>
+        </figcaption>
+        <LineChart
+          ariaLabel="Odawna drain rose from 35% at 06:00 to 78% now and is forecast to pass 100% around 16:30"
+          xLabels={HOURS}
+          yMax={120}
+          unit="%"
+          series={[
+            { label: 'Overflow', values: HOURS.map(() => 100), color: '#B0122A', dashed: true },
+            { label: 'Measured', values: [35, 38, 44, 52, 66, 78, null, null, null], color: '#0066FF' },
+            { label: 'Forecast', values: [null, null, null, null, null, 78, 96, 108, 101], color: '#9DB9F0' },
+          ]}
+          marker={{ series: 1, index: 5 }}
+        />
+      </figure>
+
+      <section className="flex flex-col gap-3">
+        <H2>Drains</H2>
+        <Table head={['Drain', 'Level', 'Peak today', 'State']} widths={[40, 18, 20, 22]} minWidth={560}>
+          <tr><td className="font-medium">Odawna</td><td>78%</td><td>Over 100%</td><td><Chip tone="act">Act now</Chip></td></tr>
+          <tr><td className="font-medium">Korle Lagoon outfall</td><td>61%</td><td>84%</td><td><Chip tone="watch">Watch</Chip></td></tr>
+          <tr><td className="font-medium">Kaneshie First Light</td><td>44%</td><td>70%</td><td><Chip tone="good">Good</Chip></td></tr>
+          <tr><td className="font-medium">Nima, Kawukudi culvert</td><td>39%</td><td>62%</td><td><Chip tone="good">Good</Chip></td></tr>
+        </Table>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <H2>Water supply</H2>
+        <Table head={['Area', 'Pressure', 'Supply', 'Leaks']} widths={[28, 16, 28, 28]} minWidth={560}>
+          <tr><td className="font-medium">Osu</td><td>1.6 bar</td><td>On</td><td><Chip tone="watch">Possible, Cantonments Rd</Chip></td></tr>
+          <tr><td className="font-medium">Odawna, Circle</td><td>1.8 bar</td><td>On, lowered by AI</td><td>None</td></tr>
+          <tr><td className="font-medium">East Legon</td><td>2.4 bar</td><td>On until 18:00</td><td>None</td></tr>
+          <tr><td className="font-medium">Madina</td><td>2.2 bar</td><td>Off Sat 06:00 to 12:00</td><td>None</td></tr>
+        </Table>
+        <Note>Simulated readings, shaped like the Ghana Water pipe sensors that report every 15 minutes.</Note>
+      </section>
+    </Page>
+  );
+}

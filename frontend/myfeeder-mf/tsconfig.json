@@ -13,9 +13,19 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@design": [
+        "../design/src/index.ts"
+      ],
+      "@design/*": [
+        "../design/src/*"
+      ]
+    }
   },
   "include": [
-    "src"
+    "src",
+    "../design/src"
   ]
 }

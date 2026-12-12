@@ -1,49 +1,34 @@
 import React from 'react';
-import { Route, Routes } from 'react-router-dom';
-import { PlaceholderPage } from './shared/components/PlaceholderPage';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Allowed, RemoteRoot } from '@design';
+import './index.css';
+import { CityDashboard } from './pages/CityDashboard';
+import { Alerts } from './pages/Alerts';
+import { Emergency } from './pages/Emergency';
+import { Water } from './pages/Water';
+import { AiChanges } from './pages/AiChanges';
+import { Audit } from './pages/Audit';
+import { Ablations } from './pages/Ablations';
+import { Impact } from './pages/Impact';
+import { Revenue } from './pages/Revenue';
+
+const ADMIN = ['AMA_ADMIN'];
 
 export default function App(): React.ReactElement {
   return (
-    <Routes>
-      <Route
-        index
-        element={
-          <PlaceholderPage
-            moduleName="AMA City Command"
-            remoteName="overviewMf"
-            pageTitle="City Executive Overview"
-            routePath="/overview"
-            endpoints={['GET /api/v1/analytics/summary', 'GET /api/v1/analytics/mapreduce']}
-            roles={['AMA_ADMIN', 'WASTE_OFFICIAL', 'POWER_OFFICIAL', 'TRAFFIC_OFFICIAL']}
-          />
-        }
-      />
-      <Route
-        path="ablations"
-        element={
-          <PlaceholderPage
-            moduleName="AMA City Command"
-            remoteName="overviewMf"
-            pageTitle="AWS EMR MapReduce Ablations"
-            routePath="/overview/ablations"
-            endpoints={['GET /api/v1/analytics/ablations', 'GET /api/v1/analytics/estimation']}
-            roles={['AMA_ADMIN', 'WASTE_OFFICIAL', 'POWER_OFFICIAL', 'TRAFFIC_OFFICIAL']}
-          />
-        }
-      />
-      <Route
-        path="audit"
-        element={
-          <PlaceholderPage
-            moduleName="AMA City Command"
-            remoteName="overviewMf"
-            pageTitle="Governance, RBAC & Audit Logs"
-            routePath="/overview/audit"
-            endpoints={['GET /api/v1/audit', 'GET /api/v1/shell/registry?includeAll=true']}
-            roles={['AMA_ADMIN']}
-          />
-        }
-      />
-    </Routes>
+    <RemoteRoot>
+      <Routes>
+        <Route index element={<CityDashboard />} />
+        <Route path="alerts" element={<Alerts />} />
+        <Route path="emergency" element={<Emergency />} />
+        <Route path="water" element={<Water />} />
+        <Route path="ai" element={<AiChanges />} />
+        <Route path="audit" element={<Allowed roles={ADMIN}><Audit /></Allowed>} />
+        <Route path="ablations" element={<Ablations />} />
+        <Route path="impact" element={<Allowed roles={ADMIN}><Impact /></Allowed>} />
+        <Route path="revenue" element={<Allowed roles={ADMIN}><Revenue /></Allowed>} />
+        <Route path="*" element={<Navigate to="." replace />} />
+      </Routes>
+    </RemoteRoot>
   );
 }

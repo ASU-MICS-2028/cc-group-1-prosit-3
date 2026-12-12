@@ -13,18 +13,18 @@ export const ALL_ROLES: readonly IRoleMeta[] = [
   { role: 'WASTE_DRIVER', label: 'Waste Truck Driver', agency: 'BorlaFleet', defaultPath: '/waste/driver' },
   { role: 'POWER_OFFICIAL', label: 'ECG Grid Engineer', agency: 'VoltWatch SCADA', defaultPath: '/power' },
   { role: 'TRAFFIC_OFFICIAL', label: 'Urban Roads / MTTD', agency: 'LanePulse Ops', defaultPath: '/traffic' },
-  { role: 'CITIZEN', label: 'Accra Resident / Commuter', agency: 'Citizen Apps (3 MFEs)', defaultPath: '/borlapass' },
-  { role: 'BUSINESS_OWNER', label: 'Makola Market / Business', agency: 'Commercial Apps (3 MFEs)', defaultPath: '/borlapass/business' },
+  { role: 'CITIZEN', label: 'Accra Resident / Commuter', agency: 'Citizen Apps (6 MFEs)', defaultPath: '/citizen' },
+  { role: 'BUSINESS_OWNER', label: 'Makola Market / Business', agency: 'Commercial Apps (6 MFEs)', defaultPath: '/borlapass/business' },
 ];
 
 export const ROLE_ALLOWED_MODULES: Readonly<Record<UserRole, readonly string[]>> = {
-  AMA_ADMIN: ['overview', 'waste', 'power', 'traffic', 'borlapass', 'accramove', 'myfeeder'],
-  WASTE_OFFICIAL: ['overview', 'waste'],
-  WASTE_DRIVER: ['waste'],
-  POWER_OFFICIAL: ['overview', 'power'],
-  TRAFFIC_OFFICIAL: ['overview', 'traffic'],
-  CITIZEN: ['borlapass', 'accramove', 'myfeeder'],
-  BUSINESS_OWNER: ['borlapass', 'accramove', 'myfeeder'],
+  AMA_ADMIN: ['overview', 'waste', 'power', 'traffic', 'borlapass', 'accramove', 'myfeeder', 'citizen', 'planning', 'community', 'opendata'],
+  WASTE_OFFICIAL: ['overview', 'waste', 'opendata'],
+  WASTE_DRIVER: ['waste', 'opendata'],
+  POWER_OFFICIAL: ['overview', 'power', 'opendata'],
+  TRAFFIC_OFFICIAL: ['overview', 'traffic', 'opendata'],
+  CITIZEN: ['citizen', 'borlapass', 'accramove', 'myfeeder', 'community', 'opendata'],
+  BUSINESS_OWNER: ['citizen', 'borlapass', 'accramove', 'myfeeder', 'community', 'opendata'],
 };
 
 export const isModuleAccessible = (moduleId: string, role: UserRole): boolean =>

@@ -1,0 +1,11 @@
+{
+    "name": "opendata-mf",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Accra Open Data \u2014 Federated Remote Micro-Frontend (openDataMf)",
+    "scripts": {
+        "dev": "webpack serve --config webpack.dev.js",
+        "build": "webpack --config webpack.prod.js",
+        "typecheck": "tsc --noEmit"
+    }
+}

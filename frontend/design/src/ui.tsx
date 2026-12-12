@@ -1,0 +1,404 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Loader2, RefreshCw, WifiOff } from 'lucide-react';
+import type { DataSource } from './api';
+
+/* Shared building blocks for every SmartCity Accra screen (see the design canvas). */
+
+type Children = { children?: React.ReactNode };
+const cx = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' ');
+
+export type Tone = 'good' | 'watch' | 'act' | 'ai' | 'neutral';
+const TONE: Record<Tone, string> = {
+  good: 'bg-good-bg text-good',
+  watch: 'bg-watch-bg text-watch',
+  act: 'bg-act-bg text-act',
+  ai: 'bg-brand-tint text-brand-dark',
+  neutral: 'bg-raised text-muted',
+};
+export const toneText: Record<Tone, string> = {
+  good: 'text-good',
+  watch: 'text-watch',
+  act: 'text-act',
+  ai: 'text-brand-dark',
+  neutral: 'text-muted',
+};
+
+export function Chip({ tone = 'neutral', children }: { tone?: Tone } & Children): React.ReactElement {
+  return (
+    <span className={cx('inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', TONE[tone])}>
+      {children}
+    </span>
+  );
+}
+
+export interface BackTo {
+  to: string;
+  label: string;
+}
+
+/** A page for officials: wide, fluid, with a title row. */
+export function Page({
+  title,
+  sub,
+  back,
+  actions,
+  source,
+  children,
+}: {
+  title: string;
+  sub?: React.ReactNode;
+  back?: BackTo;
+  actions?: React.ReactNode;
+  source?: DataSource;
+} & Children): React.ReactElement {
+  return (
+    <div className="flex flex-col gap-6 font-sans text-ink">
+      <header className="flex flex-wrap items-end gap-3">
+        <div className="mr-auto flex min-w-0 flex-col gap-1">
+          {back ? (
+            <Link to={back.to} className="inline-flex items-center gap-1 text-[13px] text-brand hover:text-brand-dark">
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              {back.label}
+            </Link>
+          ) : null}
+          <h1 className="text-[26px] font-semibold leading-tight">{title}</h1>
+          {sub ? <p className="max-w-3xl text-sm text-muted">{sub}</p> : null}
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+        {actions ? <div className="flex flex-wrap gap-2.5">{actions}</div> : null}
+      </header>
+      {children}
+    </div>
+  );
+}
+
+/** A citizen-app page: one narrow column that reads like the phone designs. */
+export function CitizenPage({
+  title,
+  back,
+  action,
+  source,
+  children,
+}: { title: string; back?: BackTo; action?: React.ReactNode; source?: DataSource } & Children): React.ReactElement {
+  return (
+    <div className="mx-auto flex w-full max-w-[440px] flex-col gap-4 font-sans text-ink">
+      <header className="flex min-h-[44px] items-center justify-between gap-3">
+        {back ? (
+          <Link
+            to={back.to}
+            aria-label={back.label}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </Link>
+        ) : (
+          <span className="w-11" />
+        )}
+        <h1 className="text-center text-lg font-medium">{title}</h1>
+        {action ?? <span className="w-11" />}
+      </header>
+      {source ? (
+        <div className="flex justify-center">
+          <SourceBadge source={source} />
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+export function Card({ className, children, as: As = 'section' }: { className?: string; as?: 'section' | 'div' | 'article' | 'form' } & Children): React.ReactElement {
+  return <As className={cx('flex flex-col gap-3 rounded-card border border-line p-5', className)}>{children}</As>;
+}
+
+export function H2({ children, className }: { className?: string } & Children): React.ReactElement {
+  return <h2 className={cx('text-lg font-medium', className)}>{children}</h2>;
+}
+
+/** The dark card with the translucent blue circle, used for the one thing that matters most. */
+export function Hero({ eyebrow, title, children, className }: { eyebrow?: React.ReactNode; title: React.ReactNode; className?: string } & Children): React.ReactElement {
+  return (
+    <section className={cx('relative overflow-hidden rounded-card border border-hero-line bg-hero p-6 text-white', className)}>
+      <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-[rgba(0,102,255,0.3)]" />
+      <div className="relative flex flex-col gap-2">
+        {eyebrow ? <p className="text-[13px] text-hero-muted">{eyebrow}</p> : null}
+        <p className="text-[22px] font-semibold leading-snug">{title}</p>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export function HeroText({ children }: Children): React.ReactElement {
+  return <p className="max-w-3xl text-sm text-hero-text">{children}</p>;
+}
+
+export function Fig({ label, value, sub, tone, to }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: Tone; to?: string }): React.ReactElement {
+  const inner = (
+    <>
+      <span className="text-[13px] text-muted">{label}</span>
+      <span className={cx('text-[28px] font-semibold leading-tight', tone && toneText[tone])}>{value}</span>
+      {sub ? <span className="text-xs text-muted">{sub}</span> : null}
+    </>
+  );
+  const base = 'flex flex-col gap-1.5 rounded-card border p-[18px]';
+  return to ? (
+    <Link to={to} className={cx(base, 'border-brand-tint bg-brand-tint text-ink hover:border-brand-soft')}>
+      {inner}
+    </Link>
+  ) : (
+    <div className={cx(base, 'border-line')}>{inner}</div>
+  );
+}
+
+export function Figs({ children, min = 220 }: { min?: number } & Children): React.ReactElement {
+  return (
+    <section className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))` }}>
+      {children}
+    </section>
+  );
+}
+
+export function Grid({ children, min = 380 }: { min?: number } & Children): React.ReactElement {
+  return (
+    <div className="grid items-start gap-5" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))` }}>
+      {children}
+    </div>
+  );
+}
+
+/** Table rules from the design: header styling on the head cells, row styling on each cell. */
+export function Table({ head, widths, minWidth = 640, children, caption }: { head: string[]; widths?: number[]; minWidth?: number; caption?: string } & Children): React.ReactElement {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-separate border-spacing-0 overflow-clip rounded-[20px] border border-line text-left" style={{ minWidth }}>
+        {caption ? <caption className="sr-only">{caption}</caption> : null}
+        <thead>
+          <tr>
+            {head.map((h, i) => (
+              <th
+                key={h}
+                scope="col"
+                style={widths ? { width: `${widths[i]}%` } : undefined}
+                className="border-b border-line bg-raised px-4 py-3 text-[13px] font-medium text-muted"
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="[&_td]:border-b [&_td]:border-line [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_td]:text-sm [&_tr:last-child_td]:border-b-0">
+          {children}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type ButtonVariant = 'primary' | 'secondary' | 'onDark' | 'ghostDark' | 'danger';
+const BTN: Record<ButtonVariant, string> = {
+  primary: 'bg-brand text-white hover:bg-brand-dark',
+  secondary: 'bg-raised text-ink hover:bg-line',
+  onDark: 'bg-hero-raised text-white hover:bg-[#4A4A66]',
+  ghostDark: 'border border-[#4A4A66] bg-transparent text-white hover:bg-hero-raised',
+  danger: 'bg-white text-act hover:bg-act-bg',
+};
+const btnBase = 'inline-flex h-11 items-center justify-center gap-2 rounded-btn px-[18px] text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:bg-line disabled:text-muted';
+
+export function Button({ variant = 'primary', className, ...rest }: { variant?: ButtonVariant } & React.ButtonHTMLAttributes<HTMLButtonElement>): React.ReactElement {
+  return <button type="button" className={cx(btnBase, BTN[variant], className)} {...rest} />;
+}
+
+export function ButtonLink({ to, variant = 'primary', className, children }: { to: string; variant?: ButtonVariant; className?: string } & Children): React.ReactElement {
+  return (
+    <Link to={to} className={cx(btnBase, BTN[variant], className)}>
+      {children}
+    </Link>
+  );
+}
+
+export function Bar({ pct, color = '#0066FF', label }: { pct: number; color?: string; label?: string }): React.ReactElement {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return (
+    <div className="h-2 rounded bg-raised" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamped)} aria-label={label}>
+      <span className="block h-2 rounded" style={{ width: `${clamped}%`, background: color }} />
+    </div>
+  );
+}
+
+/** A bullet row with a leading chip, as in the "why" lists. */
+export function Item({ chip, tone = 'ai', children }: { chip: string; tone?: Tone } & Children): React.ReactElement {
+  return (
+    <div className="flex items-start gap-3 border-b border-line py-3 text-sm last:border-b-0">
+      <Chip tone={tone}>{chip}</Chip>
+      <span className="min-w-0">{children}</span>
+    </div>
+  );
+}
+
+/** A tappable row in the citizen app: icon circle, two lines, something on the right. */
+export function Row({ icon: Icon, title, sub, right, to, rightClass }: { icon?: React.ComponentType<{ className?: string }>; title: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode; to?: string; rightClass?: string }): React.ReactElement {
+  const inner = (
+    <>
+      {Icon ? (
+        <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-raised">
+          <Icon className="h-[18px] w-[18px]" />
+        </span>
+      ) : null}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-base font-medium">{title}</span>
+        {sub ? <span className="text-xs text-muted">{sub}</span> : null}
+      </span>
+      {right !== undefined ? <span className={cx('whitespace-nowrap text-[13px] font-medium', rightClass)}>{right}</span> : null}
+      {to && right === undefined ? <ChevronRight className="h-[18px] w-[18px] text-muted" aria-hidden="true" /> : null}
+    </>
+  );
+  return to ? (
+    <Link to={to} className="flex items-center gap-3.5 rounded-btn text-ink hover:bg-raised/60">
+      {inner}
+    </Link>
+  ) : (
+    <div className="flex items-center gap-3.5">{inner}</div>
+  );
+}
+
+export function Note({ children, className }: { className?: string } & Children): React.ReactElement {
+  return <p className={cx('text-xs text-muted', className)}>{children}</p>;
+}
+
+export function Callout({ tone = 'watch', children }: { tone?: Tone } & Children): React.ReactElement {
+  return <div className={cx('rounded-[20px] px-4 py-3.5 text-[13px] leading-5', TONE[tone])}>{children}</div>;
+}
+
+export function Segmented<T extends string>({ label, options, value, onChange, full }: { label: string; options: ReadonlyArray<{ value: T; label: string }>; value: T; onChange: (v: T) => void; full?: boolean }): React.ReactElement {
+  return (
+    <div role="tablist" aria-label={label} className={cx('flex gap-1 rounded-btn bg-raised p-1', full && 'w-full')}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(o.value)}
+            className={cx('h-9 rounded-xl px-4 text-[13px] font-medium', full && 'flex-1', on ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink')}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Field({ label, children, hint }: { label: string; hint?: string } & Children): React.ReactElement {
+  return (
+    <label className="flex flex-col gap-1.5 text-sm font-medium">
+      {label}
+      {children}
+      {hint ? <span className="text-xs font-normal text-muted">{hint}</span> : null}
+    </label>
+  );
+}
+
+export const inputClass = 'h-12 rounded-btn border border-line bg-raised px-3.5 text-sm font-normal text-ink focus:border-brand focus:outline-none';
+export const textareaClass = 'rounded-btn border border-line bg-raised px-3.5 py-3 text-sm font-normal text-ink focus:border-brand focus:outline-none';
+
+/* ---------- states ---------- */
+
+export function SourceBadge({ source }: { source: DataSource }): React.ReactElement | null {
+  if (source === 'live') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
+        <span className="h-2 w-2 rounded-full bg-good" aria-hidden="true" />
+        Live from the city API
+      </span>
+    );
+  }
+  if (source === 'loading') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+        Loading
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-watch-bg px-2.5 py-1 text-xs font-medium text-watch">
+      <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+      Sample data, city API not reachable
+    </span>
+  );
+}
+
+export function LoadingBlock({ lines = 4 }: { lines?: number }): React.ReactElement {
+  return (
+    <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: lines }, (_, i) => (
+        <span key={i} className="block h-3.5 animate-pulse rounded-full bg-raised" style={{ width: i === lines - 1 ? '60%' : '100%' }} />
+      ))}
+    </div>
+  );
+}
+
+export function ErrorBlock({ title, message, onRetry }: { title: string; message?: string; onRetry?: () => void }): React.ReactElement {
+  return (
+    <div className="flex flex-col gap-2.5" role="alert">
+      <span className="text-[15px] font-medium">{title}</span>
+      {message ? <Note>{message}</Note> : null}
+      {onRetry ? (
+        <div>
+          <Button onClick={onRetry}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Try again
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function EmptyBlock({ title, sub }: { title: string; sub?: string }): React.ReactElement {
+  return (
+    <div className="flex flex-col items-center gap-2 py-5 text-center">
+      <span className="text-base font-medium">{title}</span>
+      {sub ? <Note>{sub}</Note> : null}
+    </div>
+  );
+}
+
+/** Small "x of y" style legend swatch. */
+export function Swatch({ color, dashed, label }: { color: string; dashed?: boolean; label: string }): React.ReactElement {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+      <span className="inline-block w-4" style={dashed ? { borderTop: `3px dashed ${color}` } : { height: 3, background: color }} />
+      {label}
+    </span>
+  );
+}
+
+export { cx };
+
+/* ---------- role guard ---------- */
+
+export const activeRole = (): string => window.localStorage.getItem('smartcity.activeRole') ?? 'AMA_ADMIN';
+
+/** Menu permissions hide a link; this also stops someone opening the address directly. */
+export function Allowed({ roles, children }: { roles: readonly string[] } & Children): React.ReactElement {
+  if (roles.includes(activeRole())) {
+    return <>{children}</>;
+  }
+  return (
+    <div className="flex max-w-xl flex-col gap-2 rounded-card border border-line p-6 font-sans text-ink" role="alert">
+      <span className="text-[15px] font-medium">This page is not open to your role</span>
+      <Note>Ask an AMA administrator if you need it. Your role decides what you can see and approve.</Note>
+    </div>
+  );
+}
+
+/** Every remote's App renders inside this, which scopes the remote's Tailwind build (see tailwind.config.js). */
+export function RemoteRoot({ children }: Children): React.ReactElement {
+  return <div className="sca-mf font-sans text-ink">{children}</div>;
+}

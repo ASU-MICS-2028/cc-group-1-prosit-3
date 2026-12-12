@@ -1,0 +1,3 @@
+/* Loaded with ./App so the page is styled inside the shell. The shell supplies the base layer. */
+@tailwind components;
+@tailwind utilities;

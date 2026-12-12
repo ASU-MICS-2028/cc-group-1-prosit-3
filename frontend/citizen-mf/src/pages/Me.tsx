@@ -1,0 +1,45 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { CitizenPage, Row } from '@design';
+
+function Toggle({ label, on }: { label: string; on?: boolean }): React.ReactElement {
+  return (
+    <label className="flex items-center justify-between py-3 text-[15px] font-medium">
+      {label}
+      <input type="checkbox" defaultChecked={on} className="h-5 w-5 accent-brand" />
+    </label>
+  );
+}
+
+export function Me(): React.ReactElement {
+  return (
+    <CitizenPage title="Me" back={{ to: '/citizen', label: 'Back to home' }}>
+      <section className="flex items-center gap-3.5">
+        <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-tint text-lg font-semibold text-brand-dark">AB</span>
+        <span className="flex flex-1 flex-col">
+          <span className="text-lg font-semibold">Ama Boateng</span>
+          <span className="text-[13px] text-muted">East Legon · +233 24 ••• 5512</span>
+        </span>
+        <Link to="/citizen/sign-in" className="text-sm font-medium text-brand">Edit</Link>
+      </section>
+      <div className="flex flex-col gap-4">
+        <Row title="My reports" sub="7 sent" to="/citizen/reports" />
+        <Row title="My votes and comments" sub="4" to="/community" />
+        <Row title="Bills and payments" sub="1 due" to="/borlapass/pay" />
+      </div>
+      <div className="divide-y divide-line rounded-[20px] border border-line px-4">
+        <div className="flex items-center justify-between py-3 text-[15px] font-medium">Language <span className="text-sm font-normal text-muted">English</span></div>
+        <div className="flex items-center justify-between py-3 text-[15px] font-medium">Dark mode <span className="text-sm font-normal text-muted">Follow phone</span></div>
+        <Toggle label="SMS alerts" on />
+        <Toggle label="Larger text" />
+      </div>
+      <div className="divide-y divide-line rounded-[20px] border border-line px-4">
+        <Link to="/community/how-ai-works" className="flex items-center justify-between py-3 text-[15px] font-medium">How the AI uses my data <span aria-hidden="true">›</span></Link>
+        <Toggle label="Share my reports as open data" on />
+        <Link to="/opendata/privacy" className="flex items-center justify-between py-3 text-[15px] font-medium">Download my data <span aria-hidden="true">›</span></Link>
+      </div>
+      <Link to="/citizen/welcome" className="text-center text-sm font-medium text-act">Sign out</Link>
+      <Link to="/citizen/no-smartphone" className="text-center text-sm text-muted">Help someone without a smartphone</Link>
+    </CitizenPage>
+  );
+}

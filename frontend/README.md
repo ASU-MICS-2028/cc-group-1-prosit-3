@@ -1,6 +1,6 @@
 # SmartCity Accra — Frontend (`AccraPulse` Micro-Frontend Monorepo)
 
-Webpack 5 Module Federation **Host Shell (`shell/`) + 7 Federated Remote Micro-Frontends** in one unified npm workspace.
+Webpack 5 Module Federation **Host Shell (`shell/`) + 11 Federated Remote Micro-Frontends**, all drawn from one shared design kit (`design/`) in one unified npm workspace.
 
 ## Folder Structure
 
@@ -14,6 +14,18 @@ Webpack 5 Module Federation **Host Shell (`shell/`) + 7 Federated Remote Micro-F
 | `borlapass-mf/` | `borlaPassMf` | `/borlapass` | `3005` | **Citizen · BorlaPass (Waste)** — Smart bin, MoMo plans, commercial compound, overflow reports |
 | `accramove-mf/` | `accraMoveMf` | `/accramove` | `3006` | **Citizen · AccraMove (Traffic)** — Live Accra corridors, 1-hr ML departure advisor, jam reports |
 | `myfeeder-mf/` | `myFeederMf` | `/myfeeder` | `3007` | **Citizen · MyFeeder (Power)** — District feeder voltage health, sag alerts, outage reports |
+| `citizen-mf/` | `accraLifeMf` | `/citizen` | `3008` | **Citizen · AccraLife** — Resident home, sign-in by SMS, services, report a problem and track it, air, notifications, settings, USSD/SMS |
+| `planning-mf/` | `accraPlanMf` | `/planning` | `3009` | **City · AccraPlan** — What-if scenarios, saved scenarios, growth map, side-by-side compare (AMA_ADMIN) |
+| `community-mf/` | `accraVoiceMf` | `/community` | `3010` | **Citizen · AccraVoice** — Vote on and question the rules the city AI follows; leader view; AMA replies (AMA_ADMIN) |
+| `opendata-mf/` | `openDataMf` | `/opendata` | `3011` | **Everyone · Open data** — Dataset portal, dataset page, API try-it, SDG 11 progress, privacy rules |
+| `design/` | — | — | — | **Shared design kit** — Tailwind preset (tokens), UI components, charts, API client with sample-data fallback |
+
+## Design kit and CSS scoping
+
+- Every MF imports components from `@design` (webpack alias and tsconfig path to `design/src`). Tokens live in `design/tailwind.preset.js`.
+- `useApi(path, sample)` calls the .NET API and falls back to sample data (generated from the API seed and `docs/figures`) when it can't be reached; pages show a "Sample data" badge when that happens.
+- Remote Tailwind builds use `important: '.sca-mf'` and each remote `App` wraps its routes in `<RemoteRoot>`, so a remote's utilities never override the shell's. `src/base.css` (Tailwind base) is only loaded when a remote runs standalone.
+- To add a remote, copy an existing MF, then register it in `package.json` workspaces and `dev`, `shell/src/modules/access.ts`, `ShellRegistryService.cs`, and the shell and backend tests.
 
 ## Quick Start
 
@@ -21,7 +33,7 @@ Webpack 5 Module Federation **Host Shell (`shell/`) + 7 Federated Remote Micro-F
    ```bash
    dotnet run --project ../backend/SmartCityAccra.Api --urls http://localhost:8000
    ```
-2. Install & launch `shell/` + all 7 remotes:
+2. Install & launch `shell/` + all 11 remotes:
    ```bash
    cd frontend
    npm install

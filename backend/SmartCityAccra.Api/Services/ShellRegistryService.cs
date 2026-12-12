@@ -20,8 +20,8 @@ public sealed class ShellRegistryService(
         new("WASTE_DRIVER", "Waste Truck Driver", "BorlaFleet", "/waste/driver"),
         new("POWER_OFFICIAL", "ECG Grid Engineer", "VoltWatch SCADA", "/power"),
         new("TRAFFIC_OFFICIAL", "Urban Roads / MTTD", "LanePulse Ops", "/traffic"),
-        new("CITIZEN", "Accra Resident / Commuter", "Citizen Apps (3 MFEs)", "/borlapass"),
-        new("BUSINESS_OWNER", "Makola Market / Business", "Commercial Apps (3 MFEs)", "/borlapass/business"),
+        new("CITIZEN", "Accra Resident / Commuter", "Citizen Apps (6 MFEs)", "/citizen"),
+        new("BUSINESS_OWNER", "Makola Market / Business", "Commercial Apps (6 MFEs)", "/borlapass/business"),
     ];
 
     private static readonly IReadOnlyDictionary<string, string> RoleAliases =
@@ -93,6 +93,14 @@ public sealed class ShellRegistryService(
                 ["AMA_ADMIN", "CITIZEN", "BUSINESS_OWNER"], useRelative),
             CreateRemote("myfeeder", "myFeederMf", 3007, "MyFeeder (Power)", "/myfeeder",
                 ["AMA_ADMIN", "CITIZEN", "BUSINESS_OWNER"], useRelative),
+            CreateRemote("citizen", "accraLifeMf", 3008, "AccraLife (Citizen home)", "/citizen",
+                ["AMA_ADMIN", "CITIZEN", "BUSINESS_OWNER"], useRelative),
+            CreateRemote("planning", "accraPlanMf", 3009, "AccraPlan (Planning)", "/planning",
+                ["AMA_ADMIN"], useRelative),
+            CreateRemote("community", "accraVoiceMf", 3010, "AccraVoice (Have your say)", "/community",
+                ["AMA_ADMIN", "CITIZEN", "BUSINESS_OWNER"], useRelative),
+            CreateRemote("opendata", "openDataMf", 3011, "Accra Open Data", "/opendata",
+                ["AMA_ADMIN", "WASTE_OFFICIAL", "WASTE_DRIVER", "POWER_OFFICIAL", "TRAFFIC_OFFICIAL", "CITIZEN", "BUSINESS_OWNER"], useRelative),
         ];
     }
 

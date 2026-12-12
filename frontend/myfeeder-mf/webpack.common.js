@@ -10,16 +10,17 @@ const { ModuleFederationPlugin } = webpack.container;
 const SRC_DIR = path.resolve(__dirname, 'src');
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const PUBLIC_DIR = path.resolve(__dirname, 'public');
+const DESIGN_DIR = path.resolve(__dirname, '..', 'design', 'src');
 
 module.exports = () => ({
   entry: path.join(SRC_DIR, 'index.tsx'),
   output: { path: DIST_DIR, publicPath: 'auto', clean: true },
-  resolve: { extensions: ['.tsx', '.ts', '.jsx', '.js', '.json'] },
+  resolve: { extensions: ['.tsx', '.ts', '.jsx', '.js', '.json'], alias: { '@design': DESIGN_DIR } },
   module: {
     rules: [
       {
         test: /\.[jt]sx?$/,
-        include: SRC_DIR,
+        include: [SRC_DIR, DESIGN_DIR],
         exclude: /node_modules/,
         use: [{ loader: 'ts-loader', options: { transpileOnly: true } }],
       },

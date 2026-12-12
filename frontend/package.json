@@ -2,7 +2,7 @@
   "name": "smartcity-accra-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "SmartCity Accra (AccraPulse) — Single-Repo Webpack 5 Module Federation Shell + 7 Remote Micro-Frontends",
+  "description": "SmartCity Accra (AccraPulse) \u2014 Single-Repo Webpack 5 Module Federation Shell + 11 Remote Micro-Frontends",
   "workspaces": [
     "shell",
     "overview-mf",
@@ -11,10 +11,14 @@
     "traffic-mf",
     "borlapass-mf",
     "accramove-mf",
-    "myfeeder-mf"
+    "myfeeder-mf",
+    "citizen-mf",
+    "planning-mf",
+    "community-mf",
+    "opendata-mf"
   ],
   "scripts": {
-    "dev": "concurrently -n SHELL,OVERVIEW,WASTE,POWER,TRAFFIC,BORLAPASS,ACCRAMOVE,MYFEEDER -c cyan,green,yellow,magenta,blue,white,gray,red \"npm --workspace=shell run dev\" \"npm --workspace=overview-mf run dev\" \"npm --workspace=waste-mf run dev\" \"npm --workspace=power-mf run dev\" \"npm --workspace=traffic-mf run dev\" \"npm --workspace=borlapass-mf run dev\" \"npm --workspace=accramove-mf run dev\" \"npm --workspace=myfeeder-mf run dev\"",
+    "dev": "concurrently -n SHELL,OVERVIEW,WASTE,POWER,TRAFFIC,BORLAPASS,ACCRAMOVE,MYFEEDER,ACCRALIFE,ACCRAPLAN,ACCRAVOICE,OPENDATA -c cyan,green,yellow,magenta,blue,white,gray,red,greenBright,blueBright,magentaBright,yellowBright \"npm --workspace=shell run dev\" \"npm --workspace=overview-mf run dev\" \"npm --workspace=waste-mf run dev\" \"npm --workspace=power-mf run dev\" \"npm --workspace=traffic-mf run dev\" \"npm --workspace=borlapass-mf run dev\" \"npm --workspace=accramove-mf run dev\" \"npm --workspace=myfeeder-mf run dev\" \"npm --workspace=citizen-mf run dev\" \"npm --workspace=planning-mf run dev\" \"npm --workspace=community-mf run dev\" \"npm --workspace=opendata-mf run dev\"",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "npm run typecheck",

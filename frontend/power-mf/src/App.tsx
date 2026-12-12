@@ -1,36 +1,18 @@
 import React from 'react';
-import { Route, Routes } from 'react-router-dom';
-import { PlaceholderPage } from './shared/components/PlaceholderPage';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { RemoteRoot } from '@design';
+import './index.css';
+import { Grid } from './pages/Grid';
+import { Alarms } from './pages/Alarms';
 
 export default function App(): React.ReactElement {
   return (
-    <Routes>
-      <Route
-        index
-        element={
-          <PlaceholderPage
-            moduleName="VoltWatch SCADA"
-            remoteName="powerMf"
-            pageTitle="ECG Live Grid & Voltage SCADA"
-            routePath="/power"
-            endpoints={['GET /api/v1/energy/state', 'GET /api/v1/analytics/estimation']}
-            roles={['AMA_ADMIN', 'POWER_OFFICIAL']}
-          />
-        }
-      />
-      <Route
-        path="alarms"
-        element={
-          <PlaceholderPage
-            moduleName="VoltWatch SCADA"
-            remoteName="powerMf"
-            pageTitle="WLS Feeder Fault Alarms"
-            routePath="/power/alarms"
-            endpoints={['GET /api/v1/energy/state', 'POST /api/v1/telemetry/ingest']}
-            roles={['AMA_ADMIN', 'POWER_OFFICIAL']}
-          />
-        }
-      />
-    </Routes>
+    <RemoteRoot>
+      <Routes>
+        <Route index element={<Grid />} />
+        <Route path="alarms" element={<Alarms />} />
+        <Route path="*" element={<Navigate to="." replace />} />
+      </Routes>
+    </RemoteRoot>
   );
 }
