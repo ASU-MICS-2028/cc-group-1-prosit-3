@@ -86,7 +86,7 @@ One web app, with the screens each person sees chosen by their role.
 
 ## Architecture
 
-Both diagrams are draw.io files in [`docs/architecture/`](docs/architecture/). To change one, open the `.drawio` file in draw.io ([app.diagrams.net](https://app.diagrams.net) or the desktop app), edit it, then File, Export as, PNG at 200% zoom over the `.png` beside it.
+Both diagrams are draw.io files, drawn with draw.io's AWS icon set, in [`docs/architecture/`](docs/architecture/). To change one, open the `.drawio` file in draw.io ([app.diagrams.net](https://app.diagrams.net) or the desktop app), edit it, then File, Export as, PNG at 200% zoom over the `.png` beside it.
 
 ### Whole system
 
