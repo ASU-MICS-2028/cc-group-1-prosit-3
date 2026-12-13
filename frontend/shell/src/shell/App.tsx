@@ -62,7 +62,6 @@ interface IResidentTab {
   id: 'home' | 'services' | 'report' | 'voice' | 'me';
   title: string;
   /** Fits under an icon on a 320 px phone. */
-  short?: string;
   path: string;
   icon: LucideIcon;
 }
@@ -71,7 +70,7 @@ const RESIDENT_TABS: IResidentTab[] = [
   { id: 'home', title: 'Home', path: '/citizen', icon: Home },
   { id: 'services', title: 'Services', path: '/citizen/services', icon: LayoutGrid },
   { id: 'report', title: 'Report', path: '/citizen/report', icon: Camera },
-  { id: 'voice', title: 'Have your say', short: 'Your say', path: '/community', icon: MessageSquare },
+  { id: 'voice', title: 'Have your say', path: '/community', icon: MessageSquare },
   { id: 'me', title: 'Me', path: '/citizen/me', icon: User },
 ];
 
@@ -98,7 +97,7 @@ function ResidentTabBar({ pathname }: { pathname: string }): React.ReactElement 
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto flex max-w-md items-stretch justify-between px-1">
+      <ul className="mx-auto flex max-w-md items-stretch justify-between px-2">
         {RESIDENT_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = tab.id === current;
@@ -107,19 +106,24 @@ function ResidentTabBar({ pathname }: { pathname: string }): React.ReactElement 
             <li key={tab.id} className="flex-1">
               <Link
                 to={tab.path}
+                aria-label={tab.title}
+                title={tab.title}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[11px] leading-tight ${
-                  active ? 'font-medium text-brand-dark' : 'text-muted'
-                }`}
+                className="relative flex h-16 items-end justify-center overflow-hidden"
               >
+                {/* Active tab: a half disc that grows up from the bottom edge behind the icon. */}
                 <span
-                  className={`flex h-8 items-center justify-center rounded-full ${
-                    isReport ? 'w-12 bg-brand text-white' : active ? 'w-12 bg-brand-tint' : 'w-12'
+                  aria-hidden="true"
+                  className={`absolute bottom-0 left-1/2 h-12 w-[4.5rem] -translate-x-1/2 origin-bottom rounded-t-full bg-brand transition-transform duration-300 ease-out ${
+                    active ? 'scale-100' : 'scale-0'
                   }`}
-                >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="whitespace-nowrap text-center">{tab.short ?? tab.title}</span>
+                />
+                <Icon
+                  aria-hidden="true"
+                  className={`relative mb-3.5 h-6 w-6 transition-colors duration-300 ${
+                    active ? 'text-white' : isReport ? 'text-brand' : 'text-muted'
+                  }`}
+                />
               </Link>
             </li>
           );
