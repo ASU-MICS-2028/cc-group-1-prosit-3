@@ -3,7 +3,7 @@
 <p align="center">
   <b>ICS 534 Cloud Computing · Prosit 3 · Group 1 · Ashesi University</b><br>
   An integrated urban intelligence platform tackling <b>Traffic Congestion</b>, <b>Smart Waste ("Uber for Waste")</b>,<br>
-  and <b>Energy Grid Inefficiency</b> across Accra using AWS EMR MapReduce, State Estimation, and a .NET 10 + React PWA.
+  and <b>Energy Grid Inefficiency</b> across Accra using AWS EMR MapReduce, State Estimation, a .NET 10 API and a React micro-frontend web app.
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
 
 <p align="center">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square">
-  <img alt="React 19 PWA" src="https://img.shields.io/badge/React-19_PWA-1565c0?style=flat-square">
+  <img alt="React 18 Module Federation" src="https://img.shields.io/badge/React_18-Module_Federation-1565c0?style=flat-square">
   <img alt="AWS EMR MapReduce" src="https://img.shields.io/badge/AWS_EMR-MapReduce-e65100?style=flat-square">
   <img alt="Zero Paid APIs" src="https://img.shields.io/badge/API_keys-zero_paid_APIs-2e7d32?style=flat-square">
   <!-- status:badge --><img alt="Issues" src="https://img.shields.io/badge/issues-0_of_19_closed-d4a72c?style=flat-square"><!-- /status:badge -->
@@ -78,7 +78,7 @@ flowchart LR
     EMR["AWS EMR MapReduce (Batch Layer)\nJobs 1-4 + Combiners + Skew Partitioner"]
     SE["State Estimation Engine (Speed Layer)\nWLS Grid Estimator + Kalman Traffic/Waste"]
     API["C# .NET 10 API (Serving Layer)\nWaste Dispatch · Subscriptions · AMA Intel"]
-    PWA["React 19 + Leaflet PWA\nDriver Map · Subscriber Portal · AMA Dashboard"]
+    PWA["React 18 Module Federation shell\n11 micro-frontends (city ops, citizen apps, open data)"]
 
     Sim --> S3 --> EMR --> API
     Sim --> SE --> API
@@ -615,7 +615,17 @@ dotnet test -c Release
 dotnet run --project SmartCityAccra.Api   # http://localhost:8000 (OpenAPI at /openapi/v1.json)
 ```
 
-### 3. Push Issues to GitHub (One-Time Setup)
+### 3. Frontend (shell + 11 micro-frontends)
+```bash
+cd frontend
+npm ci
+npm run dev        # shell on http://localhost:3000, remotes on 3001-3011; needs the API from step 2
+npm run test:ci    # federation, registry, route and button contract tests
+npm run build      # production bundles for every workspace
+```
+See [`frontend/README.md`](frontend/README.md) for the remotes, roles and the responsive test.
+
+### 4. Push Issues to GitHub (One-Time Setup)
 ```bash
 python -m scripts.create_github_issues
 python -m scripts.update_readme
@@ -636,8 +646,8 @@ cc-group-1-prosit-3/
 │   ├── benchmarks/
 │   └── tests/
 ├── backend/                  # C# / .NET 10 Minimal APIs + xUnit route integration tests
-├── deploy/                   # AWS EMR step scripts (PowerShell & Bash), Docker configs
+├── deploy/                   # Terraform (AWS), app server compose/proxy/deploy script, EMR and ML scripts
 ├── docs/                     # Issue cards YAML, figures for PPT/report, governance & cost docs
-├── frontend/                 # React 19 + TypeScript + Vite + Tailwind + Leaflet PWA
+├── frontend/                 # Webpack 5 Module Federation: shell/, 11 *-mf/ remotes, design/ kit
 └── scripts/                  # GitHub issue seeder & README status auto-updater
 ```

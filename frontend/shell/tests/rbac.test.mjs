@@ -15,9 +15,13 @@ const EXPECTED_REMOTES = [
   'borlapass-mf',
   'accramove-mf',
   'myfeeder-mf',
+  'citizen-mf',
+  'planning-mf',
+  'community-mf',
+  'opendata-mf',
 ];
 
-test('shell and all 7 remote micro-frontends exist with required federation contracts', () => {
+test('shell and all 11 remote micro-frontends exist with required federation contracts', () => {
   assert.ok(fs.existsSync(path.join(frontendRoot, 'shell', 'webpack.common.js')));
   assert.ok(fs.existsSync(path.join(frontendRoot, 'shell', 'src', 'modules', 'registry.ts')));
 

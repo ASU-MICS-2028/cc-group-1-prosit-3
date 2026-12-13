@@ -1,49 +1,20 @@
 import React from 'react';
-import { Route, Routes } from 'react-router-dom';
-import { PlaceholderPage } from './shared/components/PlaceholderPage';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { RemoteRoot } from '@smartcity/design';
+import './index.css';
+import { Planner } from './pages/Planner';
+import { Report } from './pages/Report';
+import { Roads } from './pages/Roads';
 
 export default function App(): React.ReactElement {
   return (
-    <Routes>
-      <Route
-        index
-        element={
-          <PlaceholderPage
-            moduleName="AccraMove (Citizen Traffic)"
-            remoteName="accraMoveMf"
-            pageTitle="Live Accra Commute Corridors"
-            routePath="/accramove"
-            endpoints={['GET /api/v1/traffic/state']}
-            roles={['AMA_ADMIN', 'CITIZEN', 'BUSINESS_OWNER']}
-          />
-        }
-      />
-      <Route
-        path="planner"
-        element={
-          <PlaceholderPage
-            moduleName="AccraMove (Citizen Traffic)"
-            remoteName="accraMoveMf"
-            pageTitle="1-Hour ML Departure Advisor"
-            routePath="/accramove/planner"
-            endpoints={['GET /api/v1/analytics/ml-forecast']}
-            roles={['AMA_ADMIN', 'CITIZEN', 'BUSINESS_OWNER']}
-          />
-        }
-      />
-      <Route
-        path="report"
-        element={
-          <PlaceholderPage
-            moduleName="AccraMove (Citizen Traffic)"
-            remoteName="accraMoveMf"
-            pageTitle="Report Traffic Jam or Broken Signal"
-            routePath="/accramove/report"
-            endpoints={['POST /api/v1/telemetry/ingest']}
-            roles={['AMA_ADMIN', 'CITIZEN', 'BUSINESS_OWNER']}
-          />
-        }
-      />
-    </Routes>
+    <RemoteRoot>
+      <Routes>
+        <Route index element={<Roads />} />
+        <Route path="planner" element={<Planner />} />
+        <Route path="report" element={<Report />} />
+        <Route path="*" element={<Navigate to="/accramove" replace />} />
+      </Routes>
+    </RemoteRoot>
   );
 }

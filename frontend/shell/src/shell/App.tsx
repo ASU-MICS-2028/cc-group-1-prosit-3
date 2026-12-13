@@ -8,7 +8,7 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import { Activity, AlertTriangle, Menu, Radio, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, LayoutGrid, Loader2, LogIn, Menu, RefreshCw, X } from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
@@ -16,6 +16,7 @@ import {
   loadRemoteManifest,
 } from '@shell/federation/remoteLoader';
 import { ErrorBoundary } from '@shell/components/ErrorBoundary';
+import { SignInPage } from '@shell/components/SignInPage';
 import type {
   ILoadedModule,
   IRemoteModuleConfig,
@@ -31,22 +32,34 @@ const readInitialRole = (): UserRole => {
   return valid ? valid.role : 'AMA_ADMIN';
 };
 
-function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactElement {
-  const RemoteComponent = useMemo(() => createRemoteAppComponent(config), [config]);
+const initials = (label: string): string =>
+  label
+    .split(/[\s/]+/)
+    .filter((w) => /^[A-Za-z]/.test(w))
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
 
+// Looks the remote up inside the error boundary, so "Try again" mounts a fresh component after a failed load.
+function RemoteApp({ config }: { config: IRemoteModuleConfig }): React.ReactElement {
+  const RemoteComponent = createRemoteAppComponent(config);
+  return <RemoteComponent />;
+}
+
+function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactElement {
   return (
     <ErrorBoundary moduleName={config.fallbackTitle}>
       <Suspense
         fallback={
-          <div className="flex h-64 items-center justify-center rounded-xl border border-white/10 bg-[#0B1221]">
-            <div className="flex items-center gap-3 text-sm text-slate-400">
-              <Radio className="h-4 w-4 animate-pulse text-emerald-400" />
-              Loading {config.fallbackTitle} remote bundle...
+          <div className="flex h-64 items-center justify-center rounded-card border border-line bg-white">
+            <div className="flex items-center gap-3 text-sm text-muted">
+              <Loader2 className="h-4 w-4 animate-spin text-brand" aria-hidden="true" />
+              Loading {config.fallbackTitle}
             </div>
           </div>
         }
       >
-        <RemoteComponent />
+        <RemoteApp config={config} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -55,6 +68,7 @@ function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactEl
 function ShellLayout(): React.ReactElement {
   const [role, setRole] = useState<UserRole>(readInitialRole);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [registry, setRegistry] = useState<IShellRegistryResponse | null>(null);
   const [registryError, setRegistryError] = useState<string | null>(null);
   const [registryLoading, setRegistryLoading] = useState(true);
@@ -120,162 +134,249 @@ function ShellLayout(): React.ReactElement {
   };
 
   const roleChoices = registry ? registry.availableRoles : ALL_ROLES;
-  const activeAgency = registry ? registry.agency : 'Connecting to Registry API...';
+  const activeRole = roleChoices.find((item) => item.role === role) ?? ALL_ROLES[0];
+  const activeAgency = registry ? registry.agency : activeRole.agency;
   const defaultPath = registry ? registry.defaultPath : getDefaultPathForRole(role);
 
+  // App Switcher (Bernard, 9136d6d): jump between every app this role may open.
+  const activeModule = useMemo(() => {
+    const matched = loadedModules.find((entry) => location.pathname.startsWith(entry.config.basePath));
+    return matched ?? loadedModules[0] ?? null;
+  }, [loadedModules, location.pathname]);
+
+  const activeModuleTitle = activeModule ? activeModule.manifest?.title ?? activeModule.config.fallbackTitle : 'Apps';
+
+  const handleSwitchApp = (basePath: string): void => {
+    setSwitcherOpen(false);
+    setDrawerOpen(false);
+    navigate(basePath);
+  };
+
+  if (location.pathname === '/sign-in') {
+    return <SignInPage roles={roleChoices} current={role} onChoose={handleRoleChange} />;
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#050811] text-slate-100">
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/10 bg-[#0B1221]/95 px-4 backdrop-blur">
-        <div className="flex items-center gap-3">
+    <div className="flex min-h-screen flex-col bg-white font-sans text-ink">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
-            className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/5 lg:hidden"
-            aria-label="Toggle navigation"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden"
+            aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={drawerOpen}
           >
-            {drawerOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-              <Activity className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-sm font-bold tracking-tight text-white">AccraPulse</p>
-              <p className="font-mono text-[10px] text-slate-400">
-                SmartCity Accra · Dynamic Shell
-              </p>
-            </div>
-          </div>
+          {/* Full name from 640 px, "SmartCity" from 380 px, menu button only on the smallest phones */}
+          <Link to={defaultPath} aria-label="SmartCity Accra" className="hidden truncate text-[17px] font-semibold text-ink min-[380px]:inline">
+            SmartCity<span className="hidden sm:inline"> Accra</span>
+          </Link>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300 md:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            GET /api/v1/shell/registry
-          </span>
-          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#050811] px-2.5 py-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-sky-400" />
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen((prev) => !prev)}
+              aria-label="Switch app"
+              aria-expanded={switcherOpen}
+              aria-haspopup="true"
+              className="flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-2.5 text-[13px] font-medium text-ink hover:bg-raised sm:gap-2 sm:px-3"
+            >
+              <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
+              <span className="hidden max-w-[160px] truncate md:inline">{activeModuleTitle}</span>
+              <span className="hidden rounded-full bg-raised px-1.5 text-[11px] text-muted sm:inline">{loadedModules.length}</span>
+              <ChevronDown className="h-4 w-4 text-muted" aria-hidden="true" />
+            </button>
+
+            {switcherOpen ? (
+              <div
+                className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-[20px] border border-line bg-white p-2.5 shadow-[0_12px_40px_rgba(30,30,45,0.12)]"
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setSwitcherOpen(false);
+                }}
+              >
+                <div className="mb-1 flex items-center justify-between px-2 py-1">
+                  <span className="text-[13px] font-medium text-muted">Switch app ({loadedModules.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => setSwitcherOpen(false)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink"
+                    aria-label="Close app switcher"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="flex max-h-[70vh] flex-col gap-1 overflow-y-auto">
+                  {loadedModules.map(({ config, manifest, status }) => {
+                    const isActive = activeModule?.config.id === config.id;
+                    const title = manifest?.title ?? config.fallbackTitle;
+                    const subtitle = manifest?.subtitle ?? config.basePath;
+                    return (
+                      <button
+                        key={config.id}
+                        type="button"
+                        onClick={() => handleSwitchApp(config.basePath)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`flex items-center justify-between gap-2 rounded-[14px] px-3 py-2.5 text-left ${
+                          isActive ? 'bg-brand-tint text-brand-dark' : 'text-ink hover:bg-raised'
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${status === 'ready' ? 'bg-good' : 'bg-watch-dot'}`}
+                            />
+                            <span className="truncate text-sm font-medium">{title}</span>
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-muted">{subtitle}</span>
+                        </span>
+                        {isActive ? <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <label className="flex items-center gap-2 text-[13px] text-muted">
+            <span className="hidden sm:inline">Viewing as</span>
             <select
-              aria-label="Active RBAC Role"
+              aria-label="View the platform as"
               value={role}
               onChange={(event) => handleRoleChange(event.target.value as UserRole)}
-              className="bg-transparent text-xs font-medium text-slate-100 focus:outline-none"
+              className="h-10 w-[104px] rounded-btn border border-line bg-raised px-2 text-[13px] font-medium text-ink focus:border-brand focus:outline-none sm:w-auto sm:max-w-[220px] sm:px-3"
             >
               {roleChoices.map((item) => (
-                <option key={item.role} value={item.role} className="bg-[#0B1221] text-slate-100">
-                  {item.label} ({item.role})
+                <option key={item.role} value={item.role}>
+                  {item.label}
                 </option>
               ))}
             </select>
-          </div>
+          </label>
+          <Link
+            to="/sign-in"
+            aria-label="Sign in"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line"
+          >
+            <LogIn className="h-[18px] w-[18px]" />
+          </Link>
         </div>
       </header>
 
       <div className="flex flex-1">
         <aside
           className={`${
-            drawerOpen ? 'block' : 'hidden'
-          } w-64 shrink-0 border-r border-white/10 bg-[#0B1221] p-4 lg:block`}
+            drawerOpen ? 'flex' : 'hidden'
+          } fixed inset-y-16 left-0 z-20 w-64 shrink-0 flex-col border-r border-line bg-white px-5 py-6 lg:static lg:flex`}
         >
-          <div className="mb-4 rounded-lg border border-white/10 bg-[#050811] p-3">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Active Agency
-            </p>
-            <p className="mt-0.5 text-xs font-semibold text-white">{activeAgency}</p>
-            <p className="font-mono text-[10px] text-emerald-400">X-User-Role: {role}</p>
-          </div>
-
           {registryLoading ? (
-            <p className="px-2 font-mono text-xs text-slate-400">Loading remote registry...</p>
+            <p className="flex items-center gap-2 px-3 text-[13px] text-muted">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              Loading menu
+            </p>
           ) : null}
 
-          <nav className="space-y-4">
+          <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto">
             {loadedModules.map(({ config, manifest, status }) => {
               const filtered = manifest ? filterManifestForRole(manifest, role) : null;
               const title = filtered ? filtered.title : config.fallbackTitle;
               const menus = filtered ? filtered.menus : [];
 
               return (
-                <div key={config.id}>
-                  <div className="mb-1.5 flex items-center justify-between px-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      {title}
-                    </span>
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        status === 'ready' ? 'bg-emerald-400' : 'bg-amber-400'
-                      }`}
-                      title={`Remote ${config.remoteEntryName}: ${status}`}
-                    />
+                <div key={config.id} className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between px-3 pb-1.5 pt-3.5">
+                    <span className="text-xs text-muted">{title}</span>
+                    {status !== 'ready' ? (
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${status === 'loading' ? 'bg-line' : 'bg-watch-dot'}`}
+                        title={status === 'loading' ? 'Loading' : 'Not reachable'}
+                      />
+                    ) : null}
                   </div>
-                  <div className="space-y-1">
-                    {menus.length > 0 ? (
-                      menus.map((item) => {
-                        const Icon = item.icon;
-                        const active = location.pathname === item.path;
-                        return (
-                          <Link
-                            key={item.id}
-                            to={item.path}
-                            onClick={() => setDrawerOpen(false)}
-                            className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition ${
-                              active
-                                ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
-                                : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2">
-                              {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
-                              {item.title}
+                  {menus.length > 0 ? (
+                    menus.map((item) => {
+                      const Icon = item.icon;
+                      const active = location.pathname === item.path;
+                      return (
+                        <Link
+                          key={item.id}
+                          to={item.path}
+                          onClick={() => setDrawerOpen(false)}
+                          aria-current={active ? 'page' : undefined}
+                          className={`flex items-center justify-between gap-2 rounded-btn px-3 py-2.5 text-sm transition-colors ${
+                            active
+                              ? 'bg-brand-tint font-medium text-brand-dark'
+                              : 'text-muted hover:bg-raised hover:text-ink'
+                          }`}
+                        >
+                          <span className="flex items-center gap-3">
+                            {Icon ? <Icon className="h-[18px] w-[18px]" /> : null}
+                            {item.title}
+                          </span>
+                          {item.badge !== undefined ? (
+                            <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">
+                              {item.badge}
                             </span>
-                            {item.badge !== undefined ? (
-                              <span className="rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">
-                                {item.badge}
-                              </span>
-                            ) : null}
-                          </Link>
-                        );
-                      })
-                    ) : (
-                      <Link
-                        to={config.basePath}
-                        onClick={() => setDrawerOpen(false)}
-                        className="block rounded-lg px-2.5 py-2 text-xs text-slate-400 hover:bg-white/5 hover:text-white"
-                      >
-                        Open {title}
-                      </Link>
-                    )}
-                  </div>
+                          ) : null}
+                        </Link>
+                      );
+                    })
+                  ) : (
+                    <Link
+                      to={config.basePath}
+                      onClick={() => setDrawerOpen(false)}
+                      className="rounded-btn px-3 py-2.5 text-sm text-muted hover:bg-raised hover:text-ink"
+                    >
+                      Open {title}
+                    </Link>
+                  )}
                 </div>
               );
             })}
           </nav>
+
+          <div className="mt-auto flex items-center gap-2.5 px-3 pt-5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-hero text-xs font-medium text-white">
+              {initials(activeRole.label)}
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-[13px] font-medium">{activeRole.label}</span>
+              <span className="truncate text-[11px] text-muted">{activeAgency}</span>
+            </span>
+          </div>
         </aside>
 
-        <main className="flex-1 overflow-y-auto p-5">
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-7 sm:px-8">
           {registryError ? (
-            <div className="rounded-xl border border-amber-500/30 bg-[#0B1221] p-6">
-              <div className="flex items-center gap-3 text-amber-300">
-                <AlertTriangle className="h-5 w-5" />
-                <h2 className="text-base font-semibold">Shell Registry API Unreachable</h2>
+            <div className="flex max-w-2xl flex-col gap-3 rounded-card border border-line p-6" role="alert">
+              <div className="flex items-center gap-3 text-watch">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                <h2 className="text-base font-semibold text-ink">The menu could not load</h2>
               </div>
-              <p className="mt-2 font-mono text-xs text-slate-300">{registryError}</p>
-              <p className="mt-2 text-xs text-slate-400">
-                Start the C# .NET 10 backend on port 8000 (
-                <code className="font-mono text-emerald-300">
-                  dotnet run --project backend/SmartCityAccra.Api --urls http://localhost:8000
-                </code>
-                ) so the Shell can fetch its RBAC remote registry from{' '}
-                <code className="font-mono text-sky-300">GET /api/v1/shell/registry</code>.
+              <p className="text-sm text-muted">
+                The shell gets its list of apps from the city API (
+                <code className="font-mono text-xs">GET /api/v1/shell/registry</code>). Start the .NET 10
+                API on port 8000:
               </p>
-              <button
-                type="button"
-                onClick={() => setReloadNonce((n) => n + 1)}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-100 hover:bg-white/10"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Retry Registry Fetch
-              </button>
+              <code className="rounded-btn bg-raised px-3 py-2 font-mono text-xs text-ink">
+                dotnet run --project backend/SmartCityAccra.Api --urls http://localhost:8000
+              </code>
+              <p className="font-mono text-xs text-muted">{registryError}</p>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setReloadNonce((n) => n + 1)}
+                  className="inline-flex h-11 items-center gap-2 rounded-btn bg-brand px-[18px] text-sm font-medium text-white hover:bg-brand-dark"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Try again
+                </button>
+              </div>
             </div>
           ) : (
             <Routes>
@@ -283,7 +384,7 @@ function ShellLayout(): React.ReactElement {
                 <Route
                   key={config.id}
                   path={`${config.basePath}/*`}
-                  element={<RemoteMount config={config} />}
+                  element={<RemoteMount key={config.id} config={config} />}
                 />
               ))}
               {loadedModules.length > 0 ? (

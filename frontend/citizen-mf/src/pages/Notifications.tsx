@@ -1,0 +1,50 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CitizenPage, Note, Segmented } from '@smartcity/design';
+
+type Kind = 'all' | 'warn' | 'reports' | 'votes';
+const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; when: string; urgent?: boolean; to?: string }> = [
+  { kind: 'warn', title: 'Flood warning, Boundary Road', body: 'Heavy rain from 2 pm. Move cars off low roads. Odawna drain is 80% full.', when: '12 min ago', urgent: true },
+  { kind: 'reports', title: 'Crew booked for your report', body: 'Blocked drain on Boundary Road, tomorrow 8 to 11 am.', when: '1 h ago', to: '/citizen/reports/2481' },
+  { kind: 'warn', title: 'Dusty air today', body: 'Air index 86. Keep windows shut if you have asthma.', when: '7:02 am', to: '/citizen/air' },
+  { kind: 'votes', title: 'East Legon vote closes Friday', body: 'Power rotation: choose morning, afternoon or night.', when: 'Yesterday', to: '/community/proposal' },
+  { kind: 'reports', title: 'Bins collected', body: 'Lagos Avenue bins were emptied at 6:40 am.', when: 'Yesterday', to: '/borlapass' },
+];
+
+export function Notifications(): React.ReactElement {
+  const [kind, setKind] = useState<Kind>('all');
+  const shown = ITEMS.filter((i) => kind === 'all' || i.kind === kind);
+  return (
+    <CitizenPage title="Notifications" back={{ to: '/citizen', label: 'Back to home' }}>
+      <Segmented
+        label="Show"
+        full
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: 'all', label: 'All' },
+          { value: 'warn', label: 'Warnings' },
+          { value: 'reports', label: 'My reports' },
+          { value: 'votes', label: 'Votes' },
+        ]}
+      />
+      <ul className="flex flex-col gap-3">
+        {shown.map((n) => {
+          const body = (
+            <>
+              <span className="flex items-start justify-between gap-3">
+                <span className="text-[15px] font-medium">{n.title}</span>
+                <span className="whitespace-nowrap text-xs text-muted">{n.when}</span>
+              </span>
+              <span className="text-[13px] text-muted">{n.body}</span>
+            </>
+          );
+          const cls = `flex flex-col gap-1 rounded-[18px] p-4 ${n.urgent ? 'border border-act bg-act-bg' : 'bg-raised'}`;
+          return <li key={n.title}>{n.to ? <Link to={n.to} className={`${cls} hover:bg-line`}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
+        })}
+      </ul>
+      <Note>Warnings also come by SMS, even without data.</Note>
+      <Link to="/citizen/me" className="text-center text-sm font-medium text-brand">Change what you get</Link>
+    </CitizenPage>
+  );
+}

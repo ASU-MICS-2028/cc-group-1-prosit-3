@@ -10,17 +10,23 @@ SmartCity Accra solves Accra's **waste, power, and traffic** crises through a si
 
 ---
 
-## 2. Product Naming & Brand Identity
+## 2. Product Naming & Micro-Frontend Catalog (1 Host Shell + 11 Remotes + 1 Shared Design Package)
 
-| Module / Experience | Brand Name | Target Audience | Core Purpose |
-| :--- | :--- | :--- | :--- |
-| **Host Shell** | **AccraPulse Shell** | All authenticated roles | Single entry point, SSO/RBAC, dynamic sidebar, breadcrumbs, error boundaries |
-| **Executive Overview** | **AMA City Command** | AMA Directors & Admins | Cross-domain KPIs, AWS EMR MapReduce ablations, SDG 11 & citizen triage |
-| **Waste Operations** | **BorlaOps** | AMA Sanitation Officials | City-wide bin heatmap, MapReduce readiness windows, fleet & revenue oversight |
-| **Driver Dispatch** | **BorlaFleet** | Sanitation Truck Drivers | Traffic-aware optimal route for `≥75%` bins (`-16.7%` to `-31.9%` km saved) |
-| **Power & Grid SCADA** | **VoltWatch** | ECG Grid Engineers | ThingsBoard-style SCADA: voltage bands, WLS loss/theft localization, live alarms |
-| **Traffic Operations** | **LanePulse** | Urban Roads & MTTD Police | Kalman dropout recovery, adaptive green splits (`-56.0%` delay), 1-hr ML forecast |
-| **Citizen & Business App** | **AccraLife** *(BorlaPass · AccraMove · MyFeeder)* | Residents, Commuters & Market Traders | Personal bin & **BorlaPass** plan, commuter trip planner, feeder power status & issue reporting |
+| Folder (`frontend/`) | Federation Name | Brand Name | Base Path | Port | Layer & Target Audience | Core Purpose |
+| :--- | :--- | :--- | :--- | :---: | :--- | :--- |
+| `shell/` | `shell` (Host) | **AccraPulse Shell** | `/` | `3000` | All authenticated roles | Single entry point, dynamic registry fetch (`GET /api/v1/shell/registry`), RBAC sidebar, Error Boundaries |
+| `overview-mf/` | `overviewMf` | **AMA City Command** | `/overview` | `3001` | City · AMA Directors & Admins | Cross-domain KPIs, AWS EMR MapReduce ablations, SDG 11 & Audit Center |
+| `waste-mf/` | `wasteMf` | **BorlaOps & BorlaFleet** | `/waste` | `3002` | City · AMA Sanitation & Drivers | City-wide bin heatmap, MapReduce readiness + traffic-aware driver route dispatch (`≥75%` bins) |
+| `power-mf/` | `powerMf` | **VoltWatch SCADA** | `/power` | `3003` | City · ECG Grid Engineers | ThingsBoard-style SCADA: voltage bands (`205V–235V`), WLS loss/theft localization, live alarms |
+| `traffic-mf/` | `trafficMf` | **LanePulse Ops** | `/traffic` | `3004` | City · Urban Roads & MTTD | Kalman dropout recovery (`-23.3%` RMSE), adaptive green splits (`-56.0%`), 1-hr ML forecast |
+| `borlapass-mf/` | `borlaPassMf` | **BorlaPass** | `/borlapass` | `3005` | Citizen & Business · Waste | Personal/compound smart bin fill gauge, MoMo pickup plans (*Home Keeper · Shop & Stall · Estate Shield*), overflow reporting |
+| `accramove-mf/` | `accraMoveMf` | **AccraMove** | `/accramove` | `3006` | Citizen & Commuter · Traffic | Live Accra corridor speeds, 1-hour-ahead ML departure advisor, jam/signal reporting |
+| `myfeeder-mf/` | `myFeederMf` | **MyFeeder** | `/myfeeder` | `3007` | Citizen & Business · Power | Neighborhood feeder voltage stability, commercial voltage-sag alerts, outage reporting |
+| `citizen-mf/` | `accraLifeMf` | **AccraLife** | `/citizen` | `3008` | Citizen & Business · Home | Citizen landing page (`CITIZEN` default), services, report a problem and track it, air quality, notifications, settings, USSD/SMS access |
+| `planning-mf/` | `accraPlanMf` | **AccraPlan** | `/planning` | `3009` | City · AMA Admin | Predictive planning scenarios: what-if, new and saved scenarios, growth map, scenario comparison |
+| `community-mf/` | `accraVoiceMf` | **AccraVoice** | `/community` | `3010` | Citizen & Business (AMA Admin replies) | Community proposals, the AI's reasoning, ask a question, discussion, challenge an AI decision, neighbourhood controls, leader view |
+| `opendata-mf/` | `openDataMf` | **Accra Open Data** | `/opendata` | `3011` | All 7 roles | Public non-sensitive datasets, dataset pages with CSV/JSON download, API reference, SDG 11 progress, what is not published |
+| `design/` | — (npm package `@smartcity/design`) | Shared design kit | — | — | Imported by the shell and all 11 remotes | Tailwind preset (tokens), UI components, charts, API client with sample-data fallback. An npm workspace package, bundled into each app; not a federation module |
 
 ---
 
@@ -68,13 +74,13 @@ Millions of historical telemetry records are stored in **AWS S3** and processed 
 ---
 
 ### Step 5: Micro-Frontend Shell & Federated Architecture (Webpack 5 Module Federation)
-Instead of a monolith, the frontend uses the **Host Shell + Federated Remote Micro-Frontends** pattern so each city department and citizen portal can be developed, tested, and deployed independently while sharing one unified dark obsidian experience (`#050811` canvas, `#0B1221` hairline cards, `#10B981` emerald, `#38BDF8` sky, `#F59E0B` amber, `#F43F5E` rose, `Plus Jakarta Sans` + `JetBrains Mono`):
+Instead of a monolith, the frontend uses the **Host Shell + Federated Remote Micro-Frontends** pattern so each city department and citizen portal can be developed, tested, and deployed independently while sharing one light visual language from the `@smartcity/design` Tailwind preset (`frontend/design/tailwind.preset.js`: white canvas, `#1E1E2D` ink, `#0066FF` brand blue, `#25253D` hero panels, status colours `good` `#13703A` / `watch` `#8A4B00` / `act` `#B0122A`, `Poppins`, 25px card radius):
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
 │                     AccraPulse Shell (Host · Port 3000)                    │
 │  ┌──────────────────────────────────────────────────────────────────────┐  │
-│  │ Top Bar: Brand · Role Badge · Live Telemetry Pulse · Alerts · User   │  │
+│  │ Top Bar: Brand · App Switcher · "Viewing as" Role · Sign in          │  │
 │  └──────────────────────────────────────────────────────────────────────┘  │
 │  ┌──────────────────────┬───────────────────────────────────────────────┐  │
 │  │ Dynamic RBAC Sidebar │ Federated Content Outlet                      │  │
@@ -87,31 +93,52 @@ Instead of a monolith, the frontend uses the **Host Shell + Federated Remote Mic
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-#### Frontend Repository Structure (`frontend/`)
+#### Frontend Monorepo Structure (`frontend/`)
 ```text
 frontend/
-├── smartcity-shell/            # Webpack 5 Module Federation HOST (Port 3000)
-│   ├── webpack.common.js       # Shared singletons (react 18.3.1, router v6, lucide-react)
-│   ├── src/shell/index.tsx     # Async boundary: void import('./bootstrap')
-│   ├── src/shell/ManifestLoader.ts  # Fetches ./manifest from remotes & filters by RBAC
-│   └── src/shell/RoleGuard.tsx      # Enforces route-level permissions + fallback
-├── smartcity-overview-mf/      # Remote: AMA City Command     (/overview · Port 3001)
-├── smartcity-waste-mf/         # Remote: BorlaOps & BorlaFleet (/waste    · Port 3002)
-├── smartcity-power-mf/         # Remote: VoltWatch SCADA      (/power    · Port 3003)
-├── smartcity-traffic-mf/       # Remote: LanePulse Ops        (/traffic  · Port 3004)
-└── smartcity-citizen-mf/       # Remote: AccraLife Portal     (/citizen  · Port 3005)
+├── package.json              # npm workspaces root (npm run dev / lint / test:ci / build)
+├── Dockerfile                # Multi-stage build: Shell at / and all 11 remotes at /remotes/<id>/
+├── design/                   # npm workspace package @smartcity/design (shared kit, bundled into each app)
+│   ├── package.json          # main: src/index.ts · peers: react, react-router-dom, lucide-react
+│   ├── tailwind.preset.js    # Design tokens: presets: [require('@smartcity/design/tailwind.preset')]
+│   └── src/                  # UI components, charts, API client + sample data: import from '@smartcity/design'
+├── shell/                    # Webpack 5 Module Federation HOST (Port 3000)
+│   ├── webpack.common.js     # Shared singletons (react 18.3.1, react-router-dom ^7.18.7, lucide-react)
+│   ├── src/shell/index.tsx   # Async boundary: void import('./bootstrap')
+│   ├── src/modules/registry.ts     # Fetches dynamic remote list from GET /api/v1/shell/registry
+│   ├── src/modules/access.ts       # 7-role RBAC rules & per-role default landing paths
+│   └── src/shell/federation/remoteLoader.ts  # Runtime script injection & container init
+├── overview-mf/              # Remote: overviewMf   · AMA City Command      (/overview  · Port 3001)
+├── waste-mf/                 # Remote: wasteMf      · BorlaOps & BorlaFleet (/waste     · Port 3002)
+├── power-mf/                 # Remote: powerMf      · VoltWatch SCADA       (/power     · Port 3003)
+├── traffic-mf/               # Remote: trafficMf    · LanePulse Ops         (/traffic   · Port 3004)
+├── borlapass-mf/             # Remote: borlaPassMf  · Citizen Waste         (/borlapass · Port 3005)
+├── accramove-mf/             # Remote: accraMoveMf  · Citizen Traffic       (/accramove · Port 3006)
+├── myfeeder-mf/              # Remote: myFeederMf   · Citizen Power         (/myfeeder  · Port 3007)
+├── citizen-mf/               # Remote: accraLifeMf  · AccraLife             (/citizen   · Port 3008)
+├── planning-mf/              # Remote: accraPlanMf  · AccraPlan             (/planning  · Port 3009)
+├── community-mf/             # Remote: accraVoiceMf · AccraVoice            (/community · Port 3010)
+└── opendata-mf/              # Remote: openDataMf   · Accra Open Data       (/opendata  · Port 3011)
 ```
+
+Every remote keeps the same layout: `webpack.{common,dev,prod}.js`, `tsconfig.json`, `tailwind.config.js`, `postcss.config.js`, `public/index.html`, and `src/{index.tsx,bootstrap.tsx,App.tsx,manifest.ts,types.ts,index.css,base.css}` plus `src/pages/`.
+
+#### How the Shell & All 11 Micro-Frontends Work Together at Runtime
+1. **Dynamic Registry Discovery (`GET /api/v1/shell/registry`):** On load (and whenever the active role changes), `shell/src/modules/registry.ts` calls the C# `.NET 10` backend with `X-User-Role`. The backend's `ShellRegistryService` returns **only** the remotes permitted for that role—using `http://localhost:300X/remoteEntry.js` in local dev and `/remotes/<id>/remoteEntry.js` in Production (zero hardcoded remotes in the Shell bundle).
+2. **Runtime Script Injection (`remoteLoader.ts`):** For each remote returned by the API, the Shell dynamically injects `<script src=".../remoteEntry.js">`, initializes Webpack shared singletons (`react 18.3.1`, `react-dom 18.3.1`, `react-router-dom ^7.18.7`, `lucide-react`, all `eager: false` behind `void import('./bootstrap')`), and fetches `./manifest` to build the left navigation sidebar dynamically.
+3. **Fault-Isolated Mounting (`ErrorBoundary` + `Suspense`):** When a user navigates to a remote's `basePath` (e.g., `/power/*` or `/borlapass/*`), the Shell lazily mounts that remote's exposed `./App` inside an isolated React `ErrorBoundary`. If one micro-frontend is offline or throws an error, every other city/citizen module continues working unaffected.
+4. **Single-Container Production Deployment (`frontend/Dockerfile`):** In staging/production on AWS, one multi-stage Docker build compiles all 13 workspaces (`design`, `shell` and 11 remotes) and serves `shell/dist/` at `/` and each remote's `dist/` at `/remotes/<id>/` behind Nginx.
 
 #### Remote Module Contract (`exposes`)
 Every remote micro-frontend exposes strictly two entry points:
 ```js
 exposes: {
-  './manifest': './src/remote/manifest.ts', // Module ID, basePath, menus, required permissions
-  './App': './src/remote/App.tsx',          // Root component with relative <Routes>
+  './manifest': './src/manifest.ts', // Module ID, basePath, menus, icons & required permissions
+  './App': './src/App.tsx',          // Root component with relative <Routes>
 }
 ```
-* **Shared Singletons (`eager: false`):** `react` (`18.3.1`), `react-dom` (`18.3.1`), `react-router-dom` (`^6.28.0`), `lucide-react` (`^0.468.0`).
-* **Fault Isolation:** Each remote `./App` mounts inside a Shell `ErrorBoundary`—if one department's micro-frontend goes down, all other city modules stay online.
+
+**Styling contract:** each remote's `App` imports `src/index.css` (Tailwind `components` + `utilities` only) and wraps its pages in `.sca-mf` (`RemoteRoot` from `@smartcity/design`); `tailwind.config.js` sets `important: '.sca-mf'` so a remote's utilities never override the shell's. The Tailwind `base` layer comes from the shell, or from `src/base.css` when a remote runs standalone.
 
 ---
 
@@ -126,12 +153,26 @@ Access is enforced at **two layers**:
 | Role (`X-User-Role`) | Default Landing View | `AMA City Command` (`/overview`) | `BorlaOps` (`/waste/ops`) | `BorlaFleet` (`/waste/driver`) | `VoltWatch SCADA` (`/power`) | `LanePulse Traffic` (`/traffic`) | `AccraLife` (`/citizen`) | `Audit & RBAC` (`/admin`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`CITIZEN`** | `/citizen` | — | — | — | — | — | **Full (Personal)** | — |
-| **`BUSINESS_OWNER`** | `/citizen/business` | — | — | — | — | — | **Full (Multi-Bin)** | — |
+| **`BUSINESS_OWNER`** | `/borlapass/business` | — | — | — | — | — | **Full (Multi-Bin)** | — |
 | **`WASTE_DRIVER`** | `/waste/driver` | — | — | **Full (Own Route)** | — | — | — | — |
 | **`WASTE_OFFICIAL`** | `/waste/ops` | Read (Waste KPIs) | **Full** | Read / Reassign | — | — | — | Waste Audit |
 | **`POWER_OFFICIAL`** | `/power` | Read (Power KPIs) | — | — | **Full (SCADA + Ack)** | — | — | Power Audit |
 | **`TRAFFIC_OFFICIAL`** | `/traffic` | Read (Traffic KPIs) | — | — | — | **Full (Signals + Advisories)** | — | Traffic Audit |
 | **`AMA_ADMIN`** | `/overview` | **Full** | Read / Oversight | Read | Read / Oversight | Read / Oversight | Preview | **Full** |
+
+#### Remotes Each Role Loads (Shell `access.ts` `ROLE_ALLOWED_MODULES` = backend `ShellRegistryService`)
+
+| Role | Remotes returned by `GET /api/v1/shell/registry` |
+| :--- | :--- |
+| **`AMA_ADMIN`** | `overview`, `waste`, `power`, `traffic`, `borlapass`, `accramove`, `myfeeder`, `citizen`, `planning`, `community`, `opendata` (all 11) |
+| **`WASTE_OFFICIAL`** | `overview`, `waste`, `opendata` |
+| **`WASTE_DRIVER`** | `waste`, `opendata` |
+| **`POWER_OFFICIAL`** | `overview`, `power`, `opendata` |
+| **`TRAFFIC_OFFICIAL`** | `overview`, `traffic`, `opendata` |
+| **`CITIZEN`** | `citizen`, `borlapass`, `accramove`, `myfeeder`, `community`, `opendata` |
+| **`BUSINESS_OWNER`** | `citizen`, `borlapass`, `accramove`, `myfeeder`, `community`, `opendata` |
+
+`AccraPlan` (`/planning`) is AMA Admin only; `Accra Open Data` (`/opendata`) is open to every role because it holds only non-sensitive data.
 
 ---
 
@@ -149,7 +190,7 @@ Access is enforced at **two layers**:
   * Live feeder voltage stability for the user's district (e.g., *East Legon Feeder E-04 · Stable 228V* vs. *Voltage Sag Advisory 201V*) + 24-hour stability timeline so residents can plan appliance/backup power usage.
 * **Report to AMA:** One-tap geotagged issue reporting (`Overflowing Bin`, `Power Flicker / Outage`, `Traffic Jam / Faulty Light`) with live ticket status tracking.
 
-#### 2. Market Trader & Business Owner (`BUSINESS_OWNER`) → `AccraLife Commercial` (`/citizen/business`)
+#### 2. Market Trader & Business Owner (`BUSINESS_OWNER`) → `BorlaPass Business` (`/borlapass/business`, plus all `AccraLife` citizen screens)
 * Everything in `CITIZEN`, **plus**:
   * **Multi-Bin Compound View:** Monitor 2–10 linked smart bins on one screen with automated overflow alerts.
   * **BorlaPass Commercial Tiers:** *Shop & Stall* (GHS 120/mo) and *Estate Shield* (GHS 350/mo) with downloadable MoMo receipts and scheduled bulk pickups.
@@ -218,6 +259,6 @@ Access is enforced at **two layers**:
 | **Cloud Big Data (MapReduce)** | Distributed batch analytics + AWS EMR + ablations | 4 jobs in `analytics/mapreduce/`, `deploy/emr/submit_emr_jobs.ps1`, `docs/MAPREDUCE_ABLATION_REPORT.md` |
 | **AI / ML & State Estimation** | Forecasting + real-time optimization + anomaly detection | Kalman Filter, Adaptive Signals, WLS Grid Estimator, `HistGradientBoosting` in `analytics/state_estimation/` |
 | **Backend API & Security** | High-speed ingestion, persistence, RBAC, audit logging | C# `.NET 10` API + EF Core 10 (PostgreSQL 17 / SQLite) + `82.5%` test coverage in `backend/` |
-| **Federated Dashboards & Citizen Apps** | AMA Command + BorlaOps/Fleet + VoltWatch + LanePulse + AccraLife | Webpack 5 Module Federation Shell + 5 Remote MFEs (dark obsidian PWA) |
+| **Federated Dashboards & Citizen Apps** | AMA Command + BorlaOps/Fleet + VoltWatch + LanePulse + AccraLife | Webpack 5 Module Federation Shell + 11 Remote MFEs + `@smartcity/design` shared package (light theme) |
 | **Sustainability & Governance** | Revenue model + community reporting + SDG 11 + $0 paid APIs | **BorlaPass** MoMo plans, free OpenStreetMap, citizen reporting & immutable audit logs |
 | **CI/CD & Quality Gates** | Automated linting, builds, tests (`≥70%` coverage), Docker | `.github/workflows/{ci.yml,deploy.yml,readme-status.yml}`, `deploy/docker-compose.yml` |

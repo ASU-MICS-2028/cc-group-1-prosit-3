@@ -1,0 +1,99 @@
+import React, { useState } from 'react';
+import { Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, REPORT_WASTE_EFFICIENCY, SAMPLE_ESTIMATION, Table, binPlace, combineSources, useApi, type DispatchPlan, type StateEstimation } from '@smartcity/design';
+
+const TRUCKS = [
+  { plate: 'GR 4821-23', driver: 'Kofi Asante', color: '#0066FF' },
+  { plate: 'GT 5520-24', driver: 'Esi Darko', color: '#13703A' },
+  { plate: 'GR 2290-21', driver: 'Yaw Mensah', color: '#C77700' },
+];
+
+export function Routes(): React.ReactElement {
+  const plan = useApi<DispatchPlan>('/api/v1/waste/dispatch', SAMPLE_DISPATCH);
+  const est = useApi<StateEstimation>('/api/v1/analytics/estimation', SAMPLE_ESTIMATION);
+  const [sent, setSent] = useState(false);
+  const stops = [...plan.data.stops].sort((a, b) => a.priorityRank - b.priorityRank);
+  // Share the priority stops round-robin between the working trucks, as the planner does.
+  const assigned = stops.map((s, i) => ({ ...s, truck: TRUCKS[i % TRUCKS.length] }));
+  const w = est.data.waste_dispatch_efficiency ?? REPORT_WASTE_EFFICIENCY;
+
+  return (
+    <Page
+      title="Bin routes"
+      sub="Each night the AI plans the next day's truck routes from bin sensors and traffic. Only bins at 75% or more get a visit."
+      back={{ to: '/waste/ops', label: 'Waste and trucks' }}
+      source={combineSources(plan.source, est.source)}
+      actions={
+        <Button onClick={() => setSent(true)} disabled={sent}>
+          {sent ? 'Routes sent to drivers' : 'Send routes to drivers'}
+        </Button>
+      }
+    >
+      <Figs>
+        <Fig label="Priority stops" value={`${plan.data.priorityStopsCount}`} sub={`Of ${plan.data.totalBinsMonitored} bins watched`} />
+        <Fig label="Trucks planned" value={`${TRUCKS.length}`} sub="GR 1107-22 is in repair" />
+        <Fig label="Distance against fixed routes" value={`−${Math.round(plan.data.estimatedDistanceSavedPct)}%`} sub={`${w.fixed_route_km} km down to ${w.smart_dispatch_km} km in the test`} tone="good" />
+        <Fig label="Bins left overflowing" value="3" sub="Down from 41 in September" />
+      </Figs>
+
+      <section className="flex flex-col gap-3">
+        <H2>Stops, in order</H2>
+        <Table head={['Order', 'Bin', 'How full', 'Road speed', 'Priority', 'Truck']} widths={[10, 30, 14, 14, 12, 20]} minWidth={720}>
+          {assigned.map((s) => (
+            <tr key={s.binId}>
+              <td>{s.priorityRank}</td>
+              <td className="font-medium">{binPlace(s.zoneId)}</td>
+              <td>{Math.round(s.fillPct)}%</td>
+              <td>{Math.round(s.corridorSpeedKmh)} km/h</td>
+              <td>{s.priorityScore.toFixed(1)}</td>
+              <td>
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.truck.color }} aria-hidden="true" />
+                  {s.truck.plate}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </section>
+
+      <Grid>
+        <Card>
+          <H2>Why the plan changed</H2>
+          <div>
+            <Item chip="AI">Makola Market goes first. Its bin fills fastest on Fridays and rain is due at 2 pm.</Item>
+            <Item chip="AI">Truck GR 1107-22 left out. It is at the Kpone depot for brake repairs.</Item>
+            <Item chip="Check" tone="watch">Agbogbloshie bins 4 to 9 have sent no reading for 2 days. A crew will look at them by hand.</Item>
+            <Item chip="Rule" tone="good">No truck works past 18:00, so drivers finish on time.</Item>
+          </div>
+          <div>
+            <ButtonLink to="/waste/driver" variant="secondary">
+              See the driver&apos;s screen
+            </ButtonLink>
+          </div>
+        </Card>
+        <Card>
+          <H2>Trucks</H2>
+          <Table head={['Truck', 'Driver', 'Stops', 'Start']} widths={[30, 30, 20, 20]} minWidth={400}>
+            {TRUCKS.map((t) => (
+              <tr key={t.plate}>
+                <td className="font-medium">{t.plate}</td>
+                <td>{t.driver}</td>
+                <td>{assigned.filter((s) => s.truck.plate === t.plate).length}</td>
+                <td>05:30</td>
+              </tr>
+            ))}
+            <tr>
+              <td className="font-medium">GR 1107-22</td>
+              <td>Not assigned</td>
+              <td>0</td>
+              <td>
+                <Chip>In repair</Chip>
+              </td>
+            </tr>
+          </Table>
+          <Note>Truck names and drivers are sample data; stops and fill come from the dispatch plan.</Note>
+        </Card>
+      </Grid>
+    </Page>
+  );
+}
