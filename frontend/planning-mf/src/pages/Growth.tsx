@@ -51,6 +51,19 @@ export function Growth(): React.ReactElement {
       <Card className="flex flex-col gap-4">
         <Segmented label="Show" value={layer} onChange={setLayer} options={(Object.keys(LAYERS) as Layer[]).map((k) => ({ value: k, label: LAYERS[k].label }))} />
         <p className="text-sm text-muted">{L.legend}</p>
+        {/* Phones: the districts as a ranked list, so no name is cut. Wider screens: the tile map. */}
+        <ol className="flex flex-col gap-2 sm:hidden" aria-label={L.legend}>
+          {[...DISTRICTS].sort((a, b) => b[layer] - a[layer]).map((d) => (
+            <li key={d.name} className="flex items-center gap-3">
+              <span className="w-28 shrink-0 text-sm">{d.name}</span>
+              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-raised">
+                <span className="block h-full rounded-full" style={{ width: `${Math.max(4, (d[layer] / L.max) * 100)}%`, background: shade(d[layer], L.max) }} />
+              </span>
+              <span className="w-12 shrink-0 text-right text-sm font-medium">+{d[layer]}{L.unit}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="hidden sm:block">
         <div className="grid grid-cols-6 grid-rows-3 gap-2" role="list" aria-label={L.legend}>
           {DISTRICTS.map((d) => {
             const v = d[layer];
@@ -64,7 +77,8 @@ export function Growth(): React.ReactElement {
             );
           })}
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted" aria-hidden="true">
+        </div>
+        <div className="hidden items-center gap-2 text-xs text-muted sm:flex" aria-hidden="true">
           Less
           {['#E6F0FF', '#C2D8FF', '#8FB6FF', '#4D8CFF', '#0066FF', '#0047B3'].map((c) => <span key={c} className="h-3 w-8 rounded" style={{ background: c }} />)}
           More

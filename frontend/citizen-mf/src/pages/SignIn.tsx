@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, CitizenPage, Field, inputClass } from '@smartcity/design';
+import { BrandLogo, Button, CitizenPage, Field, inputClass } from '@smartcity/design';
 
 const AREAS = ['East Legon', 'Madina', 'Osu', 'Makola', 'Jamestown', 'Nima'];
 
@@ -15,7 +15,7 @@ export function SignIn(): React.ReactElement {
   const phoneOk = /^0?\d{9}$/.test(phone.replace(/\s/g, ''));
 
   return (
-    <CitizenPage title="Sign in" layout="narrow" back={{ to: '/citizen/welcome', label: 'Back' }}>
+    <CitizenPage title="Sign in" layout="narrow" back={{ to: '/citizen/welcome', label: 'Back' }} aside={<SignInAside />}>
       <p className="text-center text-sm text-muted">Just your phone number. No password to remember.</p>
       <Field label="Phone number">
         <div className="flex gap-2">
@@ -50,5 +50,22 @@ export function SignIn(): React.ReactElement {
         Continue
       </Button>
     </CitizenPage>
+  );
+}
+
+/** Laptops: the brand panel beside the form (navy hero with the reverse logo, as the brand kit asks). */
+function SignInAside(): React.ReactElement {
+  return (
+    <section className="relative flex flex-col gap-5 overflow-hidden rounded-card bg-hero p-8 text-white">
+      <span aria-hidden="true" className="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-[#1D3F8F]" />
+      <BrandLogo tone="reverse" className="relative h-11 w-auto self-start" />
+      <h2 className="relative text-[22px] font-semibold leading-snug">Your part of Accra, on any screen</h2>
+      <ul className="relative flex flex-col gap-3 text-sm text-hero-text">
+        <li>See your area&apos;s air, bins, power and water, live.</li>
+        <li>Report a problem with one photo and follow it to fixed.</li>
+        <li>Vote on the limits the city&apos;s AI must follow.</li>
+      </ul>
+      <p className="relative text-xs text-hero-muted">No password. We text you a code each time you sign in.</p>
+    </section>
   );
 }

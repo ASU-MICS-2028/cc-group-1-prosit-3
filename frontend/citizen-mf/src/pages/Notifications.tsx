@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Note, Segmented } from '@smartcity/design';
+import { CitizenPage, Note, Row, Segmented } from '@smartcity/design';
+import { Bell, Languages, MessageSquare } from 'lucide-react';
 
 type Kind = 'all' | 'warn' | 'reports' | 'votes';
 const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; when: string; urgent?: boolean; to?: string }> = [
@@ -15,7 +16,19 @@ export function Notifications(): React.ReactElement {
   const [kind, setKind] = useState<Kind>('all');
   const shown = ITEMS.filter((i) => kind === 'all' || i.kind === kind);
   return (
-    <CitizenPage title="Notifications" back={{ to: '/citizen', label: 'Back to home' }}>
+    <CitizenPage
+      title="Notifications"
+      layout="narrow"
+      back={{ to: '/citizen', label: 'Back to home' }}
+      aside={
+        <section className="flex flex-col gap-4 rounded-card border border-line p-6">
+          <h2 className="text-base font-medium">How alerts reach you</h2>
+          <Row icon={Bell} title="In the app" sub="Everything here, newest first" />
+          <Row icon={MessageSquare} title="By text message" sub="Flood, water, power and bin alerts, even without data" to="/citizen/sms" />
+          <Row icon={Languages} title="In your language" sub="Pick it in Me" to="/citizen/me" />
+        </section>
+      }
+    >
       <Segmented
         label="Show"
         full

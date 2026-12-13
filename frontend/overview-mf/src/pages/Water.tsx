@@ -20,6 +20,8 @@ export function Water(): React.ReactElement {
         </div>
       </Hero>
 
+      {/* Laptops and wide monitors: the chart and the drain list side by side. */}
+      <div className="grid items-start gap-6 xl:grid-cols-2">
       <figure className="flex flex-col gap-3 rounded-card border border-line p-5">
         <figcaption className="flex flex-wrap justify-between gap-2">
           <span className="text-base font-medium">Odawna drain level, today and forecast</span>
@@ -45,13 +47,14 @@ export function Water(): React.ReactElement {
 
       <section className="flex flex-col gap-3">
         <H2>Drains</H2>
-        <Table head={['Drain', 'Level', 'Peak today', 'State']} widths={[40, 18, 20, 22]} minWidth={560}>
+        <Table head={['Drain', 'Level', 'Peak today', 'State']} widths={[38, 16, 22, 24]} minWidth={460}>
           <tr><td className="font-medium">Odawna</td><td>78%</td><td>Over 100%</td><td><Chip tone="act">Act now</Chip></td></tr>
           <tr><td className="font-medium">Korle Lagoon outfall</td><td>61%</td><td>84%</td><td><Chip tone="watch">Watch</Chip></td></tr>
           <tr><td className="font-medium">Kaneshie First Light</td><td>44%</td><td>70%</td><td><Chip tone="good">Good</Chip></td></tr>
           <tr><td className="font-medium">Nima, Kawukudi culvert</td><td>39%</td><td>62%</td><td><Chip tone="good">Good</Chip></td></tr>
         </Table>
       </section>
+      </div>
 
       <section className="flex flex-col gap-3">
         <H2>Water supply</H2>

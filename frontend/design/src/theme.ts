@@ -46,9 +46,14 @@ export function useResidentTheme(): { theme: ResidentTheme; dark: boolean } {
   return { theme, dark: theme === 'dark' || (theme === 'system' && systemDark) };
 }
 
-/** Dark only for residents: staff dashboards stay in the light theme. */
+/** The brand kit gives the waste truck driver's app the navy theme, always (bright sun, gloves on). */
+export const DRIVER_ROLE = 'WASTE_DRIVER';
+
+/** Dark for residents who chose it, always for the driver app; staff dashboards stay in the light theme. */
 export function useResidentDark(role?: string): boolean {
   const { dark } = useResidentTheme();
+  const current = role ?? window.localStorage.getItem(ROLE_KEY) ?? '';
+  if (current === DRIVER_ROLE) return true;
   const resident = role ? RESIDENT_ROLES.includes(role) : isResident();
   return dark && resident;
 }
