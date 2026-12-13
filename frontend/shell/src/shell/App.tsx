@@ -272,7 +272,7 @@ function ShellLayout(): React.ReactElement {
         <aside
           className={`${
             drawerOpen ? 'flex' : 'hidden'
-          } fixed inset-y-16 left-0 z-20 w-64 shrink-0 flex-col border-r border-line bg-white px-5 py-6 lg:static lg:flex`}
+          } fixed inset-y-16 left-0 z-20 w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-white px-5 py-6 lg:sticky lg:top-16 lg:flex lg:h-[calc(100vh-4rem)] lg:self-start`}
         >
           {registryLoading ? (
             <p className="flex items-center gap-2 px-3 text-[13px] text-muted">
