@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Camera, Check, MapPin } from 'lucide-react';
 import { submitReading, type TelemetryReading } from './api';
 import { addReport } from './reports';
-import { Button, ButtonLink, Callout, CitizenPage, Note, textareaClass, type BackTo } from './ui';
+import { Button, ButtonLink, Callout, CitizenPage, Note, Steps, textareaClass, type BackTo } from './ui';
 
 export interface ReportCategory {
   label: string;
@@ -84,9 +84,25 @@ export function ReportFlow({
     setStep('sent');
   };
 
+  // Laptops: what happens after sending sits beside the form (phones keep the single column).
+  const aside = (
+    <>
+      <Steps
+        title="What happens next"
+        steps={[
+          { title: 'You send it', sub: 'A photo and the place. Faces and number plates are blurred on your device first.' },
+          { title: 'The AI sorts it', sub: `It reads the photo and sends it to ${cat.goesTo}.` },
+          { title: 'A crew is booked', sub: `${cat.goesTo} usually looks at it ${cat.usualWait}.` },
+          { title: 'You confirm it is fixed', sub: 'We tell you at each step, by app or SMS.' },
+        ]}
+      />
+      <Callout tone="ai">Reports are never published with your name or number.</Callout>
+    </>
+  );
+
   if (step === 'photo') {
     return (
-      <CitizenPage title={title} back={back} layout="narrow">
+      <CitizenPage title={title} back={back} layout="narrow" aside={aside}>
         <p className="-mt-2 text-center text-xs text-muted">1 of 2</p>
         <div className="relative flex aspect-[3/4] max-h-[460px] w-full items-center justify-center overflow-hidden rounded-card bg-[#14141F]">
           <span aria-hidden="true" className="absolute inset-10 rounded-[18px] border-2 border-dashed border-white/40" />
@@ -107,7 +123,7 @@ export function ReportFlow({
 
   if (step === 'details') {
     return (
-      <CitizenPage title={title} back={{ to: back.to, label: back.label }} layout="narrow">
+      <CitizenPage title={title} back={{ to: back.to, label: back.label }} layout="narrow" aside={aside}>
         <p className="-mt-2 text-center text-xs text-muted">2 of 2</p>
         {photo ? (
           <div className="flex items-center gap-3 rounded-[20px] bg-raised p-3">
@@ -177,7 +193,7 @@ export function ReportFlow({
   }
 
   return (
-    <CitizenPage title="Report sent" layout="narrow">
+    <CitizenPage title="Report sent" layout="narrow" aside={aside}>
       <div className="flex flex-col items-center gap-3 pt-4 text-center">
         <span className="flex h-20 w-20 items-center justify-center rounded-full bg-good-bg">
           <Check className="h-10 w-10 text-good" aria-hidden="true" />

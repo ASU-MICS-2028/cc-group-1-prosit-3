@@ -6,6 +6,7 @@ using SmartCityAccra.Api.Data;
 using SmartCityAccra.Api.Models;
 using SmartCityAccra.Api.Payments;
 using SmartCityAccra.Api.Services;
+using SmartCityAccra.Api.Simulation;
 using SmartCityAccra.Api.Sms;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,6 +51,9 @@ builder.Services.AddScoped<ISmsSender>(sp =>
         ? sp.GetRequiredService<HttpSmsSender>()
         : sp.GetRequiredService<LogOnlySmsSender>());
 builder.Services.AddScoped<SmsService>();
+// The city simulator: one city per API instance, ticked by a background worker only while staff run it.
+builder.Services.AddSingleton<CitySimulator>();
+builder.Services.AddHostedService<SimulatorWorker>();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
@@ -192,6 +196,7 @@ app.MapGet("/api/v1/analytics/ml-forecast", async (IMapReduceArtifactService art
 
 app.MapCivicEndpoints(ResolveActor);
 app.MapSmsEndpoints(ResolveActor);
+app.MapSimulatorEndpoints(ResolveActor);
 
 app.Run();
 

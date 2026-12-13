@@ -1,4 +1,4 @@
-import { BarChart3, Bell, Bot, Coins, Droplets, Gauge, HeartHandshake, LayoutDashboard, ShieldAlert, Siren } from 'lucide-react';
+import { BarChart3, Bell, Bot, Coins, Droplets, Gauge, HeartHandshake, LayoutDashboard, MonitorPlay, ShieldAlert, Siren } from 'lucide-react';
 import type { IModuleManifest } from './types';
 
 const OFFICIALS: IModuleManifest['permissions'] = ['AMA_ADMIN', 'WASTE_OFFICIAL', 'POWER_OFFICIAL', 'TRAFFIC_OFFICIAL'];
@@ -13,6 +13,7 @@ export const manifest: IModuleManifest = {
     { id: 'overview-home', title: 'Overview', path: '/overview', icon: LayoutDashboard },
     { id: 'overview-alerts', title: 'Alerts', path: '/overview/alerts', icon: Bell, badge: 7 },
     { id: 'overview-emergency', title: 'Emergency response', path: '/overview/emergency', icon: Siren },
+    { id: 'overview-simulator', title: 'City simulator', path: '/overview/simulator', icon: MonitorPlay },
     { id: 'overview-water', title: 'Water and flooding', path: '/overview/water', icon: Droplets },
     { id: 'overview-ai', title: 'What the AI changed', path: '/overview/ai', icon: Bot },
     { id: 'overview-water-pressure', title: 'Water pressure and leaks', path: '/overview/water-pressure', icon: Gauge },

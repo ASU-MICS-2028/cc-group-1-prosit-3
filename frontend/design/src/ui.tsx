@@ -113,11 +113,23 @@ export function CitizenPage({
   action,
   source,
   layout = 'wide',
+  flow = 'columns',
+  aside,
   children,
-}: { title: string; back?: BackTo; action?: React.ReactNode; source?: DataSource; layout?: 'wide' | 'narrow' } & Children): React.ReactElement {
+}: {
+  title: string;
+  back?: BackTo;
+  action?: React.ReactNode;
+  source?: DataSource;
+  layout?: 'wide' | 'narrow';
+  /** Wide pages on laptops: sections in two columns (default), or one full-width flow for a page that lays itself out. */
+  flow?: 'columns' | 'single';
+  /** Laptops only: a panel beside a narrow page, so a step-by-step flow does not float alone in an empty screen. */
+  aside?: React.ReactNode;
+} & Children): React.ReactElement {
   const wide = layout === 'wide';
-  return (
-    <div className={cx('mx-auto flex w-full max-w-[440px] flex-col gap-4 font-sans text-ink', wide ? 'lg:mx-0 lg:max-w-[1180px] lg:gap-6' : 'lg:max-w-[560px]')}>
+  const page = (
+    <div className={cx('mx-auto flex w-full max-w-[440px] flex-col gap-4 font-sans text-ink', wide ? 'lg:mx-0 lg:max-w-[1180px] lg:gap-6' : 'lg:max-w-[560px]', !!aside && !wide && 'lg:mx-0')}>
       <header className={cx('flex min-h-[44px] items-center justify-between gap-3', wide && 'lg:hidden')}>
         {back ? (
           <Link
@@ -153,7 +165,9 @@ export function CitizenPage({
           <SourceBadge source={source} />
         </div>
       ) : null}
-      {wide ? (
+      {wide && flow === 'single' ? (
+        <div className="flex flex-col gap-4 lg:gap-6">{children}</div>
+      ) : wide ? (
         <div className="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-6">
           {groupSections(children).map((group, i) => (
             // display: contents on phones keeps the single column exactly as designed
@@ -166,6 +180,33 @@ export function CitizenPage({
         <div className="flex flex-col gap-4">{children}</div>
       )}
     </div>
+  );
+  if (!aside || wide) return page;
+  return (
+    <div className="lg:mx-auto lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-10">
+      {page}
+      <aside className="hidden lg:sticky lg:top-24 lg:mt-[60px] lg:flex lg:flex-col lg:gap-4">{aside}</aside>
+    </div>
+  );
+}
+
+/** A numbered "what happens next" list for the side panel of a step-by-step flow. */
+export function Steps({ title, steps }: { title: string; steps: ReadonlyArray<{ title: string; sub: string }> }): React.ReactElement {
+  return (
+    <section className="flex flex-col gap-4 rounded-card border border-line p-6">
+      <h2 className="text-base font-medium">{title}</h2>
+      <ol className="flex flex-col gap-4">
+        {steps.map((st, i) => (
+          <li key={st.title} className="flex gap-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-[13px] font-medium text-brand-dark">{i + 1}</span>
+            <span className="flex flex-col">
+              <span className="text-sm font-medium">{st.title}</span>
+              <span className="text-[13px] text-muted">{st.sub}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -230,12 +271,28 @@ export function Grid({ children, min = 380 }: { min?: number } & Children): Reac
 }
 
 /** Table rules from the design: header styling on the head cells, row styling on each cell. */
+/**
+ * A data table. Laptops: a normal table. Phones (under 640 px): each row becomes a small card with
+ * the column names beside the values, so nothing runs off the edge of the screen.
+ */
 export function Table({ head, widths, minWidth = 640, children, caption }: { head: string[]; widths?: number[]; minWidth?: number; caption?: string } & Children): React.ReactElement {
+  const ref = React.useRef<HTMLTableSectionElement>(null);
+  // Label every cell with its column name, for the phone card view.
+  React.useLayoutEffect(() => {
+    ref.current?.querySelectorAll('tr').forEach((tr) => {
+      Array.from(tr.children).forEach((td, i) => {
+        if (head[i]) (td as HTMLElement).dataset.label = head[i];
+      });
+    });
+  });
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-0 overflow-clip rounded-[20px] border border-line text-left" style={{ minWidth }}>
+    <div className="sm:overflow-x-auto">
+      <table
+        className="w-full border-separate border-spacing-0 overflow-clip text-left max-sm:block sm:min-w-[var(--table-min)] sm:rounded-[20px] sm:border sm:border-line"
+        style={{ '--table-min': `${minWidth}px` } as React.CSSProperties}
+      >
         {caption ? <caption className="sr-only">{caption}</caption> : null}
-        <thead>
+        <thead className="max-sm:sr-only">
           <tr>
             {head.map((h, i) => (
               <th
@@ -249,7 +306,19 @@ export function Table({ head, widths, minWidth = 640, children, caption }: { hea
             ))}
           </tr>
         </thead>
-        <tbody className="[&_td]:border-b [&_td]:border-line [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_td]:text-sm [&_tr:last-child_td]:border-b-0">
+        <tbody
+          ref={ref}
+          className={cx(
+            '[&_td]:align-top [&_td]:text-sm',
+            'sm:[&_td]:border-b sm:[&_td]:border-line sm:[&_td]:px-4 sm:[&_td]:py-3 sm:[&_tr:last-child_td]:border-b-0',
+            // phones: one card per row, "Column  value" lines
+            'max-sm:flex max-sm:flex-col max-sm:gap-3',
+            'max-sm:[&_tr]:flex max-sm:[&_tr]:flex-col max-sm:[&_tr]:gap-1.5 max-sm:[&_tr]:rounded-[18px] max-sm:[&_tr]:border max-sm:[&_tr]:border-line max-sm:[&_tr]:p-4',
+            'max-sm:[&_td]:flex max-sm:[&_td]:items-start max-sm:[&_td]:justify-between max-sm:[&_td]:gap-3 max-sm:[&_td]:text-right',
+            'max-sm:[&_td:first-child]:mb-1 max-sm:[&_td:first-child]:text-left max-sm:[&_td:first-child]:text-[15px] max-sm:[&_td:first-child]:font-medium',
+            'max-sm:[&_td:not(:first-child)]:before:shrink-0 max-sm:[&_td:not(:first-child)]:before:text-left max-sm:[&_td:not(:first-child)]:before:text-[13px] max-sm:[&_td:not(:first-child)]:before:text-muted max-sm:[&_td:not(:first-child)]:before:content-[attr(data-label)]',
+          )}
+        >
           {children}
         </tbody>
       </table>

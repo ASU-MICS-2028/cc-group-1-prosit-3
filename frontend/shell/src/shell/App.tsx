@@ -266,6 +266,8 @@ function ShellLayout(): React.ReactElement {
   const isResident = RESIDENT_ROLES.includes(role);
   // The brand kit's dark theme, when a resident picks it in Me (staff stay light).
   const dark = useResidentDark(role);
+  // The driver's app is phone-first too: on phones no menu, app switcher or role picker, and the navy header.
+  const isDriver = role === 'WASTE_DRIVER';
   const roleChoices = registry ? registry.availableRoles : ALL_ROLES;
   const activeRole = roleChoices.find((item) => item.role === role) ?? ALL_ROLES[0];
   const activeAgency = registry ? registry.agency : activeRole.agency;
@@ -293,7 +295,7 @@ function ShellLayout(): React.ReactElement {
     <div className={`flex min-h-screen flex-col font-sans ${dark ? 'bg-[#161622] text-white' : 'bg-white text-ink'}`}>
       <header
         className={`sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b px-3 backdrop-blur sm:gap-3 sm:px-6 ${
-          dark ? 'border-[#2A2C3C] bg-[#161622]/95' : 'border-line bg-white/95'
+          isDriver ? 'border-[#2A2C3C] bg-hero' : dark ? 'border-[#2A2C3C] bg-[#161622]/95' : 'border-line bg-white/95'
         }`}
       >
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -301,7 +303,7 @@ function ShellLayout(): React.ReactElement {
             <button
               type="button"
               onClick={() => setDrawerOpen((prev) => !prev)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden"
+              className={`h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden ${isDriver ? 'hidden' : 'flex'}`}
               aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={drawerOpen}
             >
@@ -326,7 +328,7 @@ function ShellLayout(): React.ReactElement {
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {isResident ? null : (
             <>
-              <div className="relative">
+              <div className={isDriver ? 'relative hidden lg:block' : 'relative'}>
                 <button
                   type="button"
                   onClick={() => setSwitcherOpen((prev) => !prev)}
@@ -393,7 +395,7 @@ function ShellLayout(): React.ReactElement {
                 ) : null}
               </div>
 
-              <div className="flex items-center gap-2 text-[13px] text-muted">
+              <div className={`items-center gap-2 text-[13px] text-muted ${isDriver ? 'hidden lg:flex' : 'flex'}`}>
                 <span className="hidden sm:inline">Viewing as</span>
                 <Dropdown<UserRole>
                   label="View the platform as"
