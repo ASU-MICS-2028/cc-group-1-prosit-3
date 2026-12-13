@@ -8,7 +8,22 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import { AlertTriangle, Check, ChevronDown, LayoutGrid, Loader2, LogIn, Menu, RefreshCw, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Camera,
+  Check,
+  ChevronDown,
+  Home,
+  LayoutGrid,
+  Loader2,
+  LogIn,
+  Menu,
+  MessageSquare,
+  RefreshCw,
+  User,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
@@ -39,6 +54,109 @@ const initials = (label: string): string =>
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('');
+
+/** Residents use the city from their phones: five tabs instead of every app's menu. */
+const RESIDENT_ROLES: UserRole[] = ['CITIZEN', 'BUSINESS_OWNER'];
+
+interface IResidentTab {
+  id: 'home' | 'services' | 'report' | 'voice' | 'me';
+  title: string;
+  /** Fits under an icon on a 320 px phone. */
+  path: string;
+  icon: LucideIcon;
+}
+
+const RESIDENT_TABS: IResidentTab[] = [
+  { id: 'home', title: 'Home', path: '/citizen', icon: Home },
+  { id: 'services', title: 'Services', path: '/citizen/services', icon: LayoutGrid },
+  { id: 'report', title: 'Report', path: '/citizen/report', icon: Camera },
+  { id: 'voice', title: 'Have your say', path: '/community', icon: MessageSquare },
+  { id: 'me', title: 'Me', path: '/citizen/me', icon: User },
+];
+
+/** Which tab a page belongs to. Every service a resident opens from Services keeps Services lit. */
+const residentTabFor = (pathname: string): IResidentTab['id'] => {
+  if (/\/report\/?$/.test(pathname)) return 'report';
+  if (pathname.startsWith('/community')) return 'voice';
+  if (pathname.startsWith('/citizen/me')) return 'me';
+  if (
+    pathname === '/citizen' ||
+    pathname === '/citizen/' ||
+    pathname.startsWith('/citizen/notifications') ||
+    pathname.startsWith('/citizen/reports')
+  ) {
+    return 'home';
+  }
+  return 'services';
+};
+
+function ResidentTabBar({ pathname }: { pathname: string }): React.ReactElement {
+  const current = residentTabFor(pathname);
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+    >
+      <ul className="mx-auto flex max-w-md items-stretch justify-between px-2">
+        {RESIDENT_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = tab.id === current;
+          const isReport = tab.id === 'report';
+          return (
+            <li key={tab.id} className="flex-1">
+              <Link
+                to={tab.path}
+                aria-label={tab.title}
+                title={tab.title}
+                aria-current={active ? 'page' : undefined}
+                className="relative flex h-16 items-end justify-center overflow-hidden"
+              >
+                {/* Active tab: a half disc that grows up from the bottom edge behind the icon. */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute bottom-0 left-1/2 h-12 w-[4.5rem] -translate-x-1/2 origin-bottom rounded-t-full bg-brand transition-transform duration-300 ease-out ${
+                    active ? 'scale-100' : 'scale-0'
+                  }`}
+                />
+                <Icon
+                  aria-hidden="true"
+                  className={`relative mb-3.5 h-6 w-6 transition-colors duration-300 ${
+                    active ? 'text-white' : isReport ? 'text-brand' : 'text-muted'
+                  }`}
+                />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function ResidentSideNav({ pathname }: { pathname: string }): React.ReactElement {
+  const current = residentTabFor(pathname);
+  return (
+    <nav aria-label="Main" className="flex flex-col gap-1">
+      {RESIDENT_TABS.map((tab) => {
+        const Icon = tab.icon;
+        const active = tab.id === current;
+        return (
+          <Link
+            key={tab.id}
+            to={tab.path}
+            aria-current={active ? 'page' : undefined}
+            className={`flex items-center gap-3 rounded-btn px-3 py-2.5 text-sm transition-colors ${
+              active ? 'bg-brand-tint font-medium text-brand-dark' : 'text-muted hover:bg-raised hover:text-ink'
+            }`}
+          >
+            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+            {tab.title}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 // Looks the remote up inside the error boundary, so "Try again" mounts a fresh component after a failed load.
 function RemoteApp({ config }: { config: IRemoteModuleConfig }): React.ReactElement {
@@ -133,6 +251,7 @@ function ShellLayout(): React.ReactElement {
     navigate(getDefaultPathForRole(nextRole));
   };
 
+  const isResident = RESIDENT_ROLES.includes(role);
   const roleChoices = registry ? registry.availableRoles : ALL_ROLES;
   const activeRole = roleChoices.find((item) => item.role === role) ?? ALL_ROLES[0];
   const activeAgency = registry ? registry.agency : activeRole.agency;
@@ -160,104 +279,110 @@ function ShellLayout(): React.ReactElement {
     <div className="flex min-h-screen flex-col bg-white font-sans text-ink">
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen((prev) => !prev)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden"
-            aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={drawerOpen}
-          >
-            {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {isResident ? null : (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen((prev) => !prev)}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden"
+              aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={drawerOpen}
+            >
+              {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          )}
           {/* Full name from 640 px, "SmartCity" from 380 px, menu button only on the smallest phones */}
-          <Link to={defaultPath} aria-label="SmartCity Accra" className="hidden truncate text-[17px] font-semibold text-ink min-[380px]:inline">
+          <Link to={defaultPath} aria-label="SmartCity Accra" className={`${isResident ? 'inline' : 'hidden min-[380px]:inline'} truncate text-[17px] font-semibold text-ink`}>
             SmartCity<span className="hidden sm:inline"> Accra</span>
           </Link>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setSwitcherOpen((prev) => !prev)}
-              aria-label="Switch app"
-              aria-expanded={switcherOpen}
-              aria-haspopup="true"
-              className="flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-2.5 text-[13px] font-medium text-ink hover:bg-raised sm:gap-2 sm:px-3"
-            >
-              <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
-              <span className="hidden max-w-[160px] truncate md:inline">{activeModuleTitle}</span>
-              <span className="hidden rounded-full bg-raised px-1.5 text-[11px] text-muted sm:inline">{loadedModules.length}</span>
-              <ChevronDown className="h-4 w-4 text-muted" aria-hidden="true" />
-            </button>
+          {isResident ? null : (
+            <>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setSwitcherOpen((prev) => !prev)}
+                  aria-label="Switch app"
+                  aria-expanded={switcherOpen}
+                  aria-haspopup="true"
+                  className="flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-2.5 text-[13px] font-medium text-ink hover:bg-raised sm:gap-2 sm:px-3"
+                >
+                  <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <span className="hidden max-w-[160px] truncate md:inline">{activeModuleTitle}</span>
+                  <span className="hidden rounded-full bg-raised px-1.5 text-[11px] text-muted sm:inline">{loadedModules.length}</span>
+                  <ChevronDown className="h-4 w-4 text-muted" aria-hidden="true" />
+                </button>
 
-            {switcherOpen ? (
-              <div
-                className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-[20px] border border-line bg-white p-2.5 shadow-[0_12px_40px_rgba(30,30,45,0.12)]"
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') setSwitcherOpen(false);
-                }}
-              >
-                <div className="mb-1 flex items-center justify-between px-2 py-1">
-                  <span className="text-[13px] font-medium text-muted">Switch app ({loadedModules.length})</span>
-                  <button
-                    type="button"
-                    onClick={() => setSwitcherOpen(false)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink"
-                    aria-label="Close app switcher"
+                {switcherOpen ? (
+                  <div
+                    className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-[20px] border border-line bg-white p-2.5 shadow-[0_12px_40px_rgba(30,30,45,0.12)]"
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') setSwitcherOpen(false);
+                    }}
                   >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="flex max-h-[70vh] flex-col gap-1 overflow-y-auto">
-                  {loadedModules.map(({ config, manifest, status }) => {
-                    const isActive = activeModule?.config.id === config.id;
-                    const title = manifest?.title ?? config.fallbackTitle;
-                    const subtitle = manifest?.subtitle ?? config.basePath;
-                    return (
+                    <div className="mb-1 flex items-center justify-between px-2 py-1">
+                      <span className="text-[13px] font-medium text-muted">Switch app ({loadedModules.length})</span>
                       <button
-                        key={config.id}
                         type="button"
-                        onClick={() => handleSwitchApp(config.basePath)}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={`flex items-center justify-between gap-2 rounded-[14px] px-3 py-2.5 text-left ${
-                          isActive ? 'bg-brand-tint text-brand-dark' : 'text-ink hover:bg-raised'
-                        }`}
+                        onClick={() => setSwitcherOpen(false)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink"
+                        aria-label="Close app switcher"
                       >
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-2">
-                            <span
-                              aria-hidden="true"
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${status === 'ready' ? 'bg-good' : 'bg-watch-dot'}`}
-                            />
-                            <span className="truncate text-sm font-medium">{title}</span>
-                          </span>
-                          <span className="mt-0.5 block truncate text-xs text-muted">{subtitle}</span>
-                        </span>
-                        {isActive ? <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> : null}
+                        <X className="h-4 w-4" />
                       </button>
-                    );
-                  })}
-                </div>
+                    </div>
+                    <div className="flex max-h-[70vh] flex-col gap-1 overflow-y-auto">
+                      {loadedModules.map(({ config, manifest, status }) => {
+                        const isActive = activeModule?.config.id === config.id;
+                        const title = manifest?.title ?? config.fallbackTitle;
+                        const subtitle = manifest?.subtitle ?? config.basePath;
+                        return (
+                          <button
+                            key={config.id}
+                            type="button"
+                            onClick={() => handleSwitchApp(config.basePath)}
+                            aria-current={isActive ? 'page' : undefined}
+                            className={`flex items-center justify-between gap-2 rounded-[14px] px-3 py-2.5 text-left ${
+                              isActive ? 'bg-brand-tint text-brand-dark' : 'text-ink hover:bg-raised'
+                            }`}
+                          >
+                            <span className="min-w-0">
+                              <span className="flex items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${status === 'ready' ? 'bg-good' : 'bg-watch-dot'}`}
+                                />
+                                <span className="truncate text-sm font-medium">{title}</span>
+                              </span>
+                              <span className="mt-0.5 block truncate text-xs text-muted">{subtitle}</span>
+                            </span>
+                            {isActive ? <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
 
-          <label className="flex items-center gap-2 text-[13px] text-muted">
-            <span className="hidden sm:inline">Viewing as</span>
-            <select
-              aria-label="View the platform as"
-              value={role}
-              onChange={(event) => handleRoleChange(event.target.value as UserRole)}
-              className="h-10 w-[104px] rounded-btn border border-line bg-raised px-2 text-[13px] font-medium text-ink focus:border-brand focus:outline-none sm:w-auto sm:max-w-[220px] sm:px-3"
-            >
-              {roleChoices.map((item) => (
-                <option key={item.role} value={item.role}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              <label className="flex items-center gap-2 text-[13px] text-muted">
+                <span className="hidden sm:inline">Viewing as</span>
+                <select
+                  aria-label="View the platform as"
+                  value={role}
+                  onChange={(event) => handleRoleChange(event.target.value as UserRole)}
+                  className="h-10 w-[104px] rounded-btn border border-line bg-raised px-2 text-[13px] font-medium text-ink focus:border-brand focus:outline-none sm:w-auto sm:max-w-[220px] sm:px-3"
+                >
+                  {roleChoices.map((item) => (
+                    <option key={item.role} value={item.role}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
           <Link
             to="/sign-in"
             aria-label="Sign in"
@@ -281,64 +406,68 @@ function ShellLayout(): React.ReactElement {
             </p>
           ) : null}
 
-          <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto">
-            {loadedModules.map(({ config, manifest, status }) => {
-              const filtered = manifest ? filterManifestForRole(manifest, role) : null;
-              const title = filtered ? filtered.title : config.fallbackTitle;
-              const menus = filtered ? filtered.menus : [];
+          {isResident ? (
+            <ResidentSideNav pathname={location.pathname} />
+          ) : (
+            <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto">
+              {loadedModules.map(({ config, manifest, status }) => {
+                const filtered = manifest ? filterManifestForRole(manifest, role) : null;
+                const title = filtered ? filtered.title : config.fallbackTitle;
+                const menus = filtered ? filtered.menus : [];
 
-              return (
-                <div key={config.id} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between px-3 pb-1.5 pt-3.5">
-                    <span className="text-xs text-muted">{title}</span>
-                    {status !== 'ready' ? (
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${status === 'loading' ? 'bg-line' : 'bg-watch-dot'}`}
-                        title={status === 'loading' ? 'Loading' : 'Not reachable'}
-                      />
-                    ) : null}
-                  </div>
-                  {menus.length > 0 ? (
-                    menus.map((item) => {
-                      const Icon = item.icon;
-                      const active = location.pathname === item.path;
-                      return (
-                        <Link
-                          key={item.id}
-                          to={item.path}
-                          onClick={() => setDrawerOpen(false)}
-                          aria-current={active ? 'page' : undefined}
-                          className={`flex items-center justify-between gap-2 rounded-btn px-3 py-2.5 text-sm transition-colors ${
-                            active
-                              ? 'bg-brand-tint font-medium text-brand-dark'
-                              : 'text-muted hover:bg-raised hover:text-ink'
-                          }`}
-                        >
-                          <span className="flex items-center gap-3">
-                            {Icon ? <Icon className="h-[18px] w-[18px]" /> : null}
-                            {item.title}
-                          </span>
-                          {item.badge !== undefined ? (
-                            <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">
-                              {item.badge}
+                return (
+                  <div key={config.id} className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between px-3 pb-1.5 pt-3.5">
+                      <span className="text-xs text-muted">{title}</span>
+                      {status !== 'ready' ? (
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${status === 'loading' ? 'bg-line' : 'bg-watch-dot'}`}
+                          title={status === 'loading' ? 'Loading' : 'Not reachable'}
+                        />
+                      ) : null}
+                    </div>
+                    {menus.length > 0 ? (
+                      menus.map((item) => {
+                        const Icon = item.icon;
+                        const active = location.pathname === item.path;
+                        return (
+                          <Link
+                            key={item.id}
+                            to={item.path}
+                            onClick={() => setDrawerOpen(false)}
+                            aria-current={active ? 'page' : undefined}
+                            className={`flex items-center justify-between gap-2 rounded-btn px-3 py-2.5 text-sm transition-colors ${
+                              active
+                                ? 'bg-brand-tint font-medium text-brand-dark'
+                                : 'text-muted hover:bg-raised hover:text-ink'
+                            }`}
+                          >
+                            <span className="flex items-center gap-3">
+                              {Icon ? <Icon className="h-[18px] w-[18px]" /> : null}
+                              {item.title}
                             </span>
-                          ) : null}
-                        </Link>
-                      );
-                    })
-                  ) : (
-                    <Link
-                      to={config.basePath}
-                      onClick={() => setDrawerOpen(false)}
-                      className="rounded-btn px-3 py-2.5 text-sm text-muted hover:bg-raised hover:text-ink"
-                    >
-                      Open {title}
-                    </Link>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
+                            {item.badge !== undefined ? (
+                              <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">
+                                {item.badge}
+                              </span>
+                            ) : null}
+                          </Link>
+                        );
+                      })
+                    ) : (
+                      <Link
+                        to={config.basePath}
+                        onClick={() => setDrawerOpen(false)}
+                        className="rounded-btn px-3 py-2.5 text-sm text-muted hover:bg-raised hover:text-ink"
+                      >
+                        Open {title}
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
+          )}
 
           <div className="mt-auto flex items-center gap-2.5 px-3 pt-5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-hero text-xs font-medium text-white">
@@ -346,12 +475,12 @@ function ShellLayout(): React.ReactElement {
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-[13px] font-medium">{activeRole.label}</span>
-              <span className="truncate text-[11px] text-muted">{activeAgency}</span>
+              {isResident ? null : <span className="truncate text-[11px] text-muted">{activeAgency}</span>}
             </span>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-7 sm:px-8">
+        <main className={`min-w-0 flex-1 overflow-y-auto px-4 py-7 sm:px-8 ${isResident ? 'pb-28 lg:pb-7' : ''}`}>
           {registryError ? (
             <div className="flex max-w-2xl flex-col gap-3 rounded-card border border-line p-6" role="alert">
               <div className="flex items-center gap-3 text-watch">
@@ -394,6 +523,7 @@ function ShellLayout(): React.ReactElement {
           )}
         </main>
       </div>
+      {isResident ? <ResidentTabBar pathname={location.pathname} /> : null}
     </div>
   );
 }

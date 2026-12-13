@@ -4,7 +4,7 @@ import { ReportFlow } from '@smartcity/design';
 export function Report(): React.ReactElement {
   return (
     <ReportFlow
-      categories={['drain', 'rubbish', 'flood', 'light', 'pipe', 'other']}
+      categories={['bin', 'drain', 'rubbish', 'flood', 'outage', 'light', 'jam', 'signal', 'pipe', 'other']}
       initial="drain"
       back={{ to: '/citizen', label: 'Back to home' }}
       trackTo="/citizen/reports/2481"
