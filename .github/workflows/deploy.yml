@@ -122,3 +122,19 @@ jobs:
           curl -fsS "${{ vars.APP_URL }}/health"
           curl -fsS -o /dev/null -w "bins endpoint: %{http_code}\n" "${{ vars.APP_URL }}/api/v1/waste/bins"
           curl -fsS -o /dev/null -w "frontend: %{http_code}\n" "${{ vars.APP_URL }}/"
+          curl -fsS -o /dev/null -w "deep link /citizen/air: %{http_code}\n" "${{ vars.APP_URL }}/citizen/air"
+
+      - name: Smoke test every micro-frontend the registry lists
+        run: |
+          # A remote missing from the image leaves its pages blank while /health stays green.
+          urls=$(curl -fsS -H "X-User-Role: AMA_ADMIN" "${{ vars.APP_URL }}/api/v1/shell/registry?includeAll=true" \
+            | jq -r '.remotes[].remoteEntryUrl')
+          [ -n "$urls" ] || { echo "::error::the shell registry listed no remotes"; exit 1; }
+          failed=0
+          for u in $urls; do
+            case "$u" in /*) u="${{ vars.APP_URL }}$u";; esac
+            body=$(curl -fsS "$u") || { echo "::error::$u did not load"; failed=1; continue; }
+            # It must be JavaScript, not an HTML page served in its place.
+            if [[ "$body" == "<"* ]]; then echo "::error::$u returned HTML, not JavaScript"; failed=1; else echo "ok $u"; fi
+          done
+          exit $failed
