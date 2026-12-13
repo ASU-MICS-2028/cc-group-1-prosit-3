@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, Chip, EmptyBlock, H2, Hero, HeroText, LineChart, Note, Page, SAMPLE_ENERGY, Swatch, useApi, zoneName, ReportsQueue, type EnergyFeeder } from '@smartcity/design';
+import { Button, Card, Chip, Dropdown, EmptyBlock, H2, Hero, HeroText, LineChart, Note, Page, SAMPLE_ENERGY, Swatch, useApi, zoneName, ReportsQueue, type EnergyFeeder } from '@smartcity/design';
 
 const HOURS = ['00:00', '04:00', '08:00', '10:00', '12:00', '14:00', '16:00', 'Now'];
 /** Daily load shape, scaled to each feeder's current readings (the API serves the latest value only). */
@@ -129,14 +129,15 @@ function AlarmDetail({ feeder: f, action, team, onTeam, onAction }: { feeder: En
         </Card>
         <Card>
           <H2>What to do</H2>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
+          <div className="flex flex-col gap-1.5 text-sm font-medium">
             Send to
-            <select value={team} onChange={(e) => onTeam(e.target.value)} className="h-12 rounded-btn border border-line bg-raised px-3 text-sm font-normal">
-              <option>ECG Makola field team</option>
-              <option>AMA Energy desk</option>
-              <option>ECG revenue protection</option>
-            </select>
-          </label>
+            <Dropdown
+              label="Send to"
+              value={team}
+              onChange={onTeam}
+              options={['ECG Makola field team', 'AMA Energy desk', 'ECG revenue protection'].map((t) => ({ value: t, label: t }))}
+            />
+          </div>
           <div className="flex flex-wrap gap-2.5">
             <Button onClick={() => onAction('sent')}>Send</Button>
             <Button variant="secondary" onClick={() => onAction('order')}>Create work order</Button>
