@@ -6,3 +6,4 @@ export * from './traffic';
 export * from './waste';
 export * from './report';
 export * from './reports';
+export * from './brand';

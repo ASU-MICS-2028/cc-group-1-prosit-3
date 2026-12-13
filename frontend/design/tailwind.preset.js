@@ -7,11 +7,11 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ink: '#1E1E2D',
+        ink: '#161622',
         muted: '#686D76',
         raised: '#F4F4F4',
         line: '#E8E8EC',
-        brand: { DEFAULT: '#0066FF', dark: '#0052CC', tint: '#E6F0FF', soft: '#9DB9F0' },
+        brand: { DEFAULT: '#0066FF', dark: '#0052CC', tint: '#E6F0FF', soft: '#7EAEFF' },
         hero: { DEFAULT: '#25253D', line: '#2A2C3C', muted: '#A2A2A7', text: '#D4D4DC', raised: '#3A3A55' },
         good: { DEFAULT: '#13703A', bg: '#E3F5EA' },
         watch: { DEFAULT: '#8A4B00', bg: '#FFF1D6', dot: '#C77700' },

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { BrandLogo } from '@smartcity/design/src/brand';
 import type { IRoleMeta, UserRole } from '@/types';
 
 /**
@@ -21,7 +22,7 @@ export function SignInPage({
     <div className="flex min-h-screen flex-wrap bg-white font-sans text-ink">
       <section className="relative flex min-h-[320px] flex-[1_1_480px] flex-col justify-between overflow-hidden bg-hero p-10 text-white sm:p-14">
         <span aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-[rgba(0,102,255,0.3)]" />
-        <p className="relative text-xl font-semibold">SmartCity Accra</p>
+        <BrandLogo tone="reverse" className="relative h-12 w-auto self-start" />
         <div className="relative flex max-w-[460px] flex-col gap-3.5">
           <p className="text-[34px] font-semibold leading-[44px]">The city&apos;s live picture, for the people who run it and live in it.</p>
           <p className="text-[15px] text-hero-text">

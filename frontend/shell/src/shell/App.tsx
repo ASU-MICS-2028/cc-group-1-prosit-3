@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
 import { Dropdown } from '@smartcity/design/src/ui';
+import { BrandLogo, BrandMark } from '@smartcity/design/src/brand';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
   createRemoteAppComponent,
@@ -291,9 +292,10 @@ function ShellLayout(): React.ReactElement {
               {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           )}
-          {/* Full name from 640 px, "SmartCity" from 380 px, menu button only on the smallest phones */}
-          <Link to={defaultPath} aria-label="SmartCity Accra" className={`${isResident ? 'inline' : 'hidden min-[380px]:inline'} truncate text-[17px] font-semibold text-ink`}>
-            SmartCity<span className="hidden sm:inline"> Accra</span>
+          {/* The team's logo: full lockup from 640 px; on phones residents get it without the tagline and staff the bar mark only. */}
+          <Link to={defaultPath} aria-label="SmartCity Accra, home" className="flex shrink-0 items-center">
+            <BrandLogo className="hidden h-10 w-auto sm:block" />
+            {isResident ? <BrandLogo tagline={false} className="h-7 w-auto sm:hidden" /> : <BrandMark label={false} className="h-9 w-9 sm:hidden" />}
           </Link>
         </div>
 
