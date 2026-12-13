@@ -43,14 +43,23 @@ Gateway certificates are written to `deploy/terraform/.certs/` (git-ignored, mod
 Off until each environment has a secret `smartcity-accra/<env>/paystack` in Secrets Manager, holding
 `{"secretKey":"sk_test_...","publicKey":"pk_test_..."}` (the same shape as HealthConnect's `healthconnect/<env>/paystack`).
 The API reads it at start-up with the server's role (`compute.tf` allows `smartcity-accra/*/paystack-*`), so no key
-is ever in the repo, an image or GitHub. Apply `compute.tf` once, then create the secrets; the next deploy switches payments on.
+is ever in the repo, an image or GitHub.
+
+1. Once, with admin credentials, run `terraform apply` here. It lets the server read the secret (`compute.tf`) and
+   lets the GitHub deploy role copy HealthConnect's keys across (`github.tf`). GitHub can't grant itself these rights.
+2. In GitHub, Actions tab, workflow **Paystack keys**, **Run workflow**, pick `staging`, then again for `production`
+   (production waits for approval like a deploy). It copies the keys without printing them, restarts the API and
+   checks `/api/v1/payments/config` says payments are on. Run it again whenever HealthConnect's keys change.
+
+Or by hand, from the same terminal as step 1 (also without printing the keys):
 ```bash
-# Copy the HealthConnect test keys across without printing them
 for env in staging production; do
   aws secretsmanager create-secret --region af-south-1 --name "smartcity-accra/$env/paystack" \
     --secret-string "$(aws secretsmanager get-secret-value --region af-south-1 --secret-id "healthconnect/$env/paystack" --query SecretString --output text)"
 done
 ```
+then redeploy (or restart the API) so it reads them.
+
 Optional: set the Paystack webhook to `https://<cloudfront>/api/v1/payments/webhook`. Without it the payment page still
 confirms each payment with Paystack when the phone comes back.
 
