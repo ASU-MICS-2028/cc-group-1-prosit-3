@@ -25,7 +25,7 @@ export function Water(): React.ReactElement {
           <span className="text-base font-medium">Odawna drain level, today and forecast</span>
           <span className="flex flex-wrap gap-4">
             <Swatch color="#0066FF" label="Measured" />
-            <Swatch color="#9DB9F0" label="Forecast" />
+            <Swatch color="#7EAEFF" label="Forecast" />
             <Swatch color="#B0122A" dashed label="Overflow" />
           </span>
         </figcaption>
@@ -37,7 +37,7 @@ export function Water(): React.ReactElement {
           series={[
             { label: 'Overflow', values: HOURS.map(() => 100), color: '#B0122A', dashed: true },
             { label: 'Measured', values: [35, 38, 44, 52, 66, 78, null, null, null], color: '#0066FF' },
-            { label: 'Forecast', values: [null, null, null, null, null, 78, 96, 108, 101], color: '#9DB9F0' },
+            { label: 'Forecast', values: [null, null, null, null, null, 78, 96, 108, 101], color: '#7EAEFF' },
           ]}
           marker={{ series: 1, index: 5 }}
         />

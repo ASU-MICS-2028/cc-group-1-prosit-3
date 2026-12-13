@@ -10,13 +10,13 @@
 .sca-mf .sca-dark { background: #161622; color: #FFFFFF; border-radius: 25px; padding: 20px 16px; color-scheme: dark; }
 .sca-mf .sca-dark .text-ink, .sca-mf .sca-dark .hover\:text-ink:hover { color: #FFFFFF; }
 .sca-mf .sca-dark .text-muted { color: #A2A2A7; }
-.sca-mf .sca-dark .bg-white { background-color: #1E1E2D; }
-.sca-mf .sca-dark .bg-raised { background-color: #1E1E2D; }
+.sca-mf .sca-dark .bg-white { background-color: #161622; }
+.sca-mf .sca-dark .bg-raised { background-color: #161622; }
 .sca-mf .sca-dark .bg-line, .sca-mf .sca-dark .hover\:bg-line:hover, .sca-mf .sca-dark .hover\:bg-raised:hover { background-color: #2A2C3C; }
 .sca-mf .sca-dark .border-line { border-color: #2A2C3C; }
 .sca-mf .sca-dark .divide-line > :not([hidden]) ~ :not([hidden]) { border-color: #2A2C3C; }
 .sca-mf .sca-dark .bg-brand-tint { background-color: #1D2A4A; }
-.sca-mf .sca-dark .text-brand-dark { color: #9DB9F0; }
+.sca-mf .sca-dark .text-brand-dark { color: #7EAEFF; }
 .sca-mf .sca-dark .text-brand, .sca-mf .sca-dark a.text-brand { color: #3D85FF; }
 .sca-mf .sca-dark .bg-good-bg { background-color: #173A26; }
 .sca-mf .sca-dark .text-good { color: #7ED9A2; }
@@ -24,5 +24,5 @@
 .sca-mf .sca-dark .text-watch { color: #F5C677; }
 .sca-mf .sca-dark .bg-act-bg { background-color: #46141C; }
 .sca-mf .sca-dark .text-act { color: #FF8A99; }
-.sca-mf .sca-dark input, .sca-mf .sca-dark textarea, .sca-mf .sca-dark select { background-color: #1E1E2D; color: #FFFFFF; }
+.sca-mf .sca-dark input, .sca-mf .sca-dark textarea, .sca-mf .sca-dark select { background-color: #161622; color: #FFFFFF; }
 .sca-mf .sca-dark [role="tab"][aria-selected="true"] { background-color: #3A3A55; color: #FFFFFF; }

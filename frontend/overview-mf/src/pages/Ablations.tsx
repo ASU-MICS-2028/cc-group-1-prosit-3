@@ -61,7 +61,7 @@ export function Ablations(): React.ReactElement {
               values={[...naiveLoads, ...mixedLoads]}
               labels={[...naiveLoads.map((_, i) => `Zone ${i + 1}`), ...mixedLoads.map((_, i) => `Mixed ${i + 1}`)]}
               yMax={Math.ceil(maxLoad / 10000) * 10000}
-              color={(_, i) => (i < naiveLoads.length ? '#9DB9F0' : '#0066FF')}
+              color={(_, i) => (i < naiveLoads.length ? '#7EAEFF' : '#0066FF')}
               height={200}
             />
           ) : (
