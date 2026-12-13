@@ -35,7 +35,7 @@ export function Portal(): React.ReactElement {
       <Card className="flex flex-col gap-4">
         <form role="search" className="flex gap-2" onSubmit={(e) => e.preventDefault()}>
           <label className="sr-only" htmlFor="ds-search">Search datasets</label>
-          <input id="ds-search" className={`${inputClass} flex-1`} placeholder="Search datasets" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="ds-search" className={`${inputClass} min-w-0 flex-1`} placeholder="Search datasets" value={q} onChange={(e) => setQ(e.target.value)} />
           <Button type="submit">Search</Button>
         </form>
         <div className="flex flex-wrap gap-2">
