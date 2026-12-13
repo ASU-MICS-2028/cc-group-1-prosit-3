@@ -6,9 +6,11 @@ using SmartCityAccra.Api.Data;
 using SmartCityAccra.Api.Models;
 using SmartCityAccra.Api.Payments;
 using SmartCityAccra.Api.Services;
+using SmartCityAccra.Api.Sms;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddPaystackSecret(); // no-op unless PAYSTACK_SECRET_ID is set (deploy/server/compose.yml)
+builder.Configuration.AddSmsSecret(); // no-op unless SMS_SECRET_ID is set; without it texts are only logged
 
 builder.Services.AddOpenApi();
 // Read when the first DbContext is made, not here, so test hosts' settings apply (each test gets its own database).
@@ -40,6 +42,14 @@ builder.Services.AddScoped<IAirQualityFeed>(sp =>
 builder.Services.AddSingleton(sp => PaystackSettings.From(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddHttpClient<IPaystack, PaystackClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddHttpClient<HttpSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<LogOnlySmsSender>();
+// Read per request, not here, so test hosts' settings apply.
+builder.Services.AddScoped<ISmsSender>(sp =>
+    string.Equals(sp.GetRequiredService<IConfiguration>()["Sms:Provider"], HttpSmsSender.Provider, StringComparison.OrdinalIgnoreCase)
+        ? sp.GetRequiredService<HttpSmsSender>()
+        : sp.GetRequiredService<LogOnlySmsSender>());
+builder.Services.AddScoped<SmsService>();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
@@ -181,6 +191,7 @@ app.MapGet("/api/v1/analytics/ml-forecast", async (IMapReduceArtifactService art
     Results.Ok(await artifacts.GetMlForecastMetricsAsync(ct)));
 
 app.MapCivicEndpoints(ResolveActor);
+app.MapSmsEndpoints(ResolveActor);
 
 app.Run();
 

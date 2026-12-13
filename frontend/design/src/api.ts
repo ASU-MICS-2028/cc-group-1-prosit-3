@@ -249,6 +249,74 @@ export interface PaymentStatus {
   channel: string | null;
 }
 
+/** /api/v1/sms/status: whether alert texts really go out (a phone gateway is set up) and what is on offer. */
+export interface SmsLanguage {
+  code: string;
+  name: string;
+  englishName: string;
+  ready: boolean;
+  /** No native speaker has checked the wording yet. */
+  draft: boolean;
+}
+
+export interface SmsStatus {
+  live: boolean;
+  languages: SmsLanguage[];
+  areas: Array<{ id: string; name: string }>;
+  kinds: string[];
+  subscribers: number;
+}
+
+export interface SmsSubscription {
+  phone: string;
+  area: string;
+  areaName: string;
+  language: string;
+  active: boolean;
+  live: boolean;
+  welcomeSent: boolean;
+}
+
+export interface SmsAlert {
+  alertId: string;
+  kind: string;
+  area: string;
+  areaName: string;
+  time: string;
+  sentBy: string;
+  recipients: number;
+  delivered: number;
+  failed: number;
+  live: boolean;
+  createdAtUtc: string;
+  previewEnglish: string;
+}
+
+/** Shown until the API answers (and offline): the same languages and areas the API offers. */
+export const SAMPLE_SMS_STATUS: SmsStatus = {
+  live: false,
+  languages: [
+    { code: 'en', name: 'English', englishName: 'English', ready: true, draft: false },
+    { code: 'tw', name: 'Twi', englishName: 'Twi (Akan)', ready: true, draft: true },
+    { code: 'gaa', name: 'Gã', englishName: 'Ga', ready: true, draft: true },
+    { code: 'ee', name: 'Eʋegbe', englishName: 'Ewe', ready: true, draft: true },
+    { code: 'ha', name: 'Hausa', englishName: 'Hausa', ready: true, draft: true },
+    { code: 'dag', name: 'Dagbanli', englishName: 'Dagbani', ready: false, draft: true },
+  ],
+  areas: [
+    { id: 'CIRCLE', name: 'Circle' },
+    { id: 'MAKOLA', name: 'Makola' },
+    { id: 'EAST_LEGON', name: 'East Legon' },
+    { id: 'OSU', name: 'Osu' },
+    { id: 'MADINA', name: 'Madina' },
+    { id: 'SPINTEX', name: 'Spintex' },
+    { id: 'AIRPORT', name: 'Airport' },
+    { id: 'TEMA', name: 'Tema' },
+  ],
+  kinds: ['flood', 'water', 'power', 'bin', 'air'],
+  subscribers: 0,
+};
+
 /*
  * The shell's roles (AMA_ADMIN, WASTE_DRIVER...) are newer than the role names the API's own
  * permission checks use (ama_official, driver). Data calls send the name the API checks for;

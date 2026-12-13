@@ -54,6 +54,21 @@ done
 Optional: set the Paystack webhook to `https://<cloudfront>/api/v1/payments/webhook`. Without it the payment page still
 confirms each payment with Paystack when the phone comes back.
 
+## Alert texts (SMS through a phone, like HealthConnect)
+Residents sign up on Me, Text alerts (number, area, language). Staff send from Overview, Alerts, Text residents, and
+each resident gets the text in their own language (English, or Twi, Ga, Ewe and Hausa drafts that still need a native
+speaker's check). Until a phone is connected the API only logs texts, and both screens say so.
+
+Texts go out through **httpSMS**: an Android phone running the httpSMS app sends them from its own SIM.
+1. On the phone, install httpSMS from the Play Store, sign in at httpsms.com with the same account, and allow it to send SMS.
+2. In the app's settings set an encryption key (any passphrase). Texts are then end-to-end encrypted.
+3. Copy the API key from httpsms.com, Settings.
+4. Create the secret (once per environment, typed by you, never committed):
+   `smartcity-accra/staging/sms` and `smartcity-accra/production/sms`, holding
+   `{"provider":"httpsms","apiKey":"...","from":"+233...","encryptionKey":"..."}` (`from` is the phone's own number).
+5. `terraform apply` once (`compute.tf` lets the server read `smartcity-accra/*/sms-*`), then redeploy or restart the API.
+`GET /api/v1/sms/status` shows `"live": true` once texts really go out. The phone has to stay on, charged and online.
+
 ## Air quality
 `/api/v1/air/*` takes readings from Open-Meteo's free air-quality and weather APIs (no key) through the NAT, cached for
 30 minutes. AQ sensors can post to `POST /api/v1/air/readings` (role `sensor_gateway`). Set `AirQuality__Feed=off` to stop the outbound calls.
