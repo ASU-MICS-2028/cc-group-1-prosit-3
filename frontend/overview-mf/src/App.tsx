@@ -12,6 +12,7 @@ import { Audit } from './pages/Audit';
 import { Ablations } from './pages/Ablations';
 import { Impact } from './pages/Impact';
 import { Revenue } from './pages/Revenue';
+import { Simulator } from './pages/Simulator';
 
 const ADMIN = ['AMA_ADMIN'];
 
@@ -23,6 +24,7 @@ export default function App(): React.ReactElement {
         <Route path="alerts" element={<Alerts />} />
         <Route path="emergency" element={<Emergency />} />
         <Route path="water" element={<Water />} />
+        <Route path="simulator" element={<Simulator />} />
         <Route path="water-pressure" element={<WaterPressure />} />
         <Route path="ai" element={<AiChanges />} />
         <Route path="audit" element={<Allowed roles={ADMIN}><Audit /></Allowed>} />

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Car, CreditCard, ListChecks, Wind } from 'lucide-react';
-import { Chip, SAMPLE_BINS, SAMPLE_ENERGY, SourceBadge, combineSources, useApi, type EnergyFeeder, type SmartBin, type Tone } from '@smartcity/design';
+import { Chip, CityLiveAlerts, SAMPLE_BINS, SAMPLE_ENERGY, SourceBadge, combineSources, useApi, type EnergyFeeder, type SmartBin, type Tone } from '@smartcity/design';
 
 const SHORTCUTS = [
   { label: 'Pay', to: '/borlapass/pay', icon: CreditCard },
@@ -41,6 +41,7 @@ export function Home(): React.ReactElement {
       </header>
 
       <div className="flex flex-col gap-5">
+        <CityLiveAlerts zoneIds={['EAST_LEGON', 'AIRPORT', 'MADINA']} limit={2} />
         <section className="relative overflow-hidden rounded-card bg-hero p-5 text-white">
           <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[rgba(0,102,255,0.3)]" />
           <div className="relative flex items-center justify-between text-[13px] text-hero-muted">

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Note, Row, Segmented } from '@smartcity/design';
+import { CitizenPage, CityLiveAlerts, Note, Row, Segmented } from '@smartcity/design';
 import { Bell, Languages, MessageSquare } from 'lucide-react';
 
 type Kind = 'all' | 'warn' | 'reports' | 'votes';
@@ -29,6 +29,7 @@ export function Notifications(): React.ReactElement {
         </section>
       }
     >
+      <CityLiveAlerts zoneIds={['EAST_LEGON']} limit={2} />
       <Segmented
         label="Show"
         full
