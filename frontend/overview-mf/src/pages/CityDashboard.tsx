@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Car, Droplets, Trash2, Wind, Zap, Waves } from 'lucide-react';
 import {
   Chip,
-  H2,
   Hero,
   HeroText,
   Page,
@@ -24,6 +22,11 @@ import {
 } from '@smartcity/design';
 
 type Area = 'all' | 'EAST_LEGON' | 'MAKOLA';
+type View = 'attention' | 'areas';
+const VIEWS: ReadonlyArray<{ value: View; label: string }> = [
+  { value: 'attention', label: 'Needs attention' },
+  { value: 'areas', label: 'Area by area' },
+];
 const AREAS: ReadonlyArray<{ value: Area; label: string }> = [
   { value: 'all', label: 'All of Accra' },
   { value: 'EAST_LEGON', label: 'East Legon pilot' },
@@ -42,27 +45,9 @@ const SIMULATED: Record<string, { flood: string; air: number; reports: number }>
   TEMA: { flood: 'Low', air: 72, reports: 2 },
 };
 
-const congestionTone = (level: string): Tone =>
-  level === 'SEVERE' ? 'act' : level === 'HIGH' ? 'watch' : 'good';
-
-function Tile({ icon: Icon, name, tone, label, value, text, to }: { icon: React.ComponentType<{ className?: string }>; name: string; tone: Tone; label: string; value: string; text: string; to: string }): React.ReactElement {
-  return (
-    <Link to={to} className="flex flex-col gap-2 rounded-card border border-line p-[18px] text-ink hover:border-brand-soft">
-      <span className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-medium">
-          <Icon className="h-[18px] w-[18px]" />
-          {name}
-        </span>
-        <Chip tone={tone}>{label}</Chip>
-      </span>
-      <span className="text-[28px] font-semibold leading-tight">{value}</span>
-      <span className="text-[13px] text-muted">{text}</span>
-    </Link>
-  );
-}
-
 export function CityDashboard(): React.ReactElement {
   const [area, setArea] = useState<Area>('all');
+  const [view, setView] = useState<View>('attention');
   const summary = useApi<CitySummary>('/api/v1/analytics/summary', SAMPLE_SUMMARY);
   const traffic = useApi<TrafficCorridor[]>('/api/v1/traffic/state', SAMPLE_TRAFFIC);
   const energy = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
@@ -71,8 +56,6 @@ export function CityDashboard(): React.ReactElement {
 
   const inArea = <T extends { zoneId: string }>(rows: T[]): T[] => (area === 'all' ? rows : rows.filter((r) => r.zoneId === area));
   const worstRoad = [...inArea(traffic.data)].sort((a, b) => a.estimatedSpeedKmh - b.estimatedSpeedKmh)[0];
-  const fullestBin = [...inArea(bins.data)].sort((a, b) => b.fillPct - a.fillPct)[0];
-  const lossFeeder = [...inArea(energy.data)].sort((a, b) => b.normalizedResidual - a.normalizedResidual)[0];
   const binsFull = bins.data.filter((b) => b.fillPct >= 80).length;
   const flagged = energy.data.filter((e) => e.lossOrFaultDetected);
   const severe = worstRoad?.congestionLevel === 'SEVERE';
@@ -113,60 +96,47 @@ export function CityDashboard(): React.ReactElement {
         </div>
       </Hero>
 
-      <section className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))' }}>
-        {worstRoad ? (
-          <Tile icon={Car} name="Traffic" tone={congestionTone(worstRoad.congestionLevel)} label={worstRoad.congestionLevel === 'SEVERE' ? 'Act now' : worstRoad.congestionLevel === 'HIGH' ? 'Watch' : 'Good'} value={`${Math.round(worstRoad.estimatedSpeedKmh)} km/h`} text={`${worstRoad.corridorName}. AI suggests ${worstRoad.recommendedGreenSplitSec} s green.`} to="/traffic" />
-        ) : null}
-        {fullestBin ? (
-          <Tile icon={Trash2} name="Waste" tone={fullestBin.fillPct >= 90 ? 'act' : fullestBin.fillPct >= 75 ? 'watch' : 'good'} label={fullestBin.fillPct >= 90 ? 'Act now' : fullestBin.fillPct >= 75 ? 'Watch' : 'Good'} value={`${Math.round(fullestBin.fillPct)}%`} text={`Fullest bin, ${zoneName(fullestBin.zoneId)}. Full in ${fullestBin.hoursToFull <= 0 ? 'now' : `${fullestBin.hoursToFull.toFixed(1)} h`}.`} to="/waste/ops" />
-        ) : null}
-        {lossFeeder ? (
-          <Tile icon={Zap} name="Energy" tone={lossFeeder.lossOrFaultDetected ? 'act' : 'good'} label={lossFeeder.lossOrFaultDetected ? 'Act now' : 'Good'} value={`${(lossFeeder.estimatedKw - lossFeeder.measuredKw).toFixed(1)} kW`} text={lossFeeder.lossOrFaultDetected ? `Unmetered on the ${zoneName(lossFeeder.zoneId)} feeder.` : `Metered and estimated load agree in ${zoneName(lossFeeder.zoneId)}.`} to="/power/alarms" />
-        ) : null}
-        <Tile icon={Droplets} name="Water" tone="good" label="Good" value="2.4 bar" text="Pressure normal in all 8 zones. No leaks found today." to="/overview/water" />
-        <Tile icon={Waves} name="Flooding" tone="act" label="Act now" value="78%" text="Odawna drain full. Heavy rain expected from 15:00." to="/overview/emergency" />
-        <Tile icon={Wind} name="Air" tone="watch" label="Watch" value="AQI 112" text="Kaneshie Market. Unhealthy for children and older people." to="/overview/impact" />
-      </section>
-
       <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <H2>Needs attention</H2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />
           <Link to="/overview/alerts" className="text-sm font-medium text-brand hover:text-brand-dark">
-            See all
+            All alerts
           </Link>
         </div>
-        <div className="flex flex-col rounded-card border border-line px-5">
-          {flagged.slice(0, 1).map((f) => (
-            <AttentionRow key={f.feederId} tone="act" title="Suspected unmetered load" meta={`Energy · ${zoneName(f.zoneId)} · 6 h`} to="/power/alarms" />
-          ))}
-          <AttentionRow tone="act" title="Drain at 78%, rain coming" meta="Flooding · Odawna · 40 min" to="/overview/emergency" />
-          {worstRoad ? <AttentionRow tone="watch" title={`${worstRoad.corridorName} slow, AI gave ${worstRoad.recommendedGreenSplitSec} s green`} meta={`Traffic · ${zoneName(worstRoad.zoneId)} · 12 min`} to="/traffic/signals" action="Review" /> : null}
-          <AttentionRow tone="watch" title={`${binsFull} bins over 80% full`} meta={`Waste · ${bins.data.filter((b) => b.fillPct >= 80).map((b) => zoneName(b.zoneId)).join(', ')}`} to="/waste/ops" />
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <H2>Area by area</H2>
-        <Table head={['Area', 'Traffic', 'Fullest bin', 'Power', 'Flood', 'Air', 'Reports today']} widths={[22, 12, 13, 15, 11, 11, 16]} minWidth={760}>
-          {zones.map((z) => {
-            const t = traffic.data.find((r) => r.zoneId === z);
-            const b = bins.data.filter((r) => r.zoneId === z).sort((p, q) => q.fillPct - p.fillPct)[0];
-            const e = energy.data.find((r) => r.zoneId === z);
-            const sim = SIMULATED[z] ?? { flood: 'Low', air: 60, reports: 0 };
-            return (
-              <tr key={z}>
-                <td className="font-medium">{t?.corridorName.startsWith('Kwame') ? 'Kwame Nkrumah Circle' : zoneName(z)}</td>
-                <td>{t ? `${Math.round(t.estimatedSpeedKmh)} km/h` : '—'}</td>
-                <td>{b ? `${Math.round(b.fillPct)}%` : '—'}</td>
-                <td>{e ? e.lossOrFaultDetected ? <Chip tone="act">Loss flagged</Chip> : 'Normal' : '—'}</td>
-                <td>{sim.flood}</td>
-                <td>AQI {sim.air}</td>
-                <td>{sim.reports}</td>
-              </tr>
-            );
-          })}
-        </Table>
-        <p className="text-xs text-muted">Traffic, bins and power come from the city API. Air, water and flood readings are simulated until those sensors go live.</p>
+        {view === 'attention' ? (
+          <div className="flex flex-col rounded-card border border-line px-5">
+            {flagged.slice(0, 1).map((f) => (
+              <AttentionRow key={f.feederId} tone="act" title="Suspected unmetered load" meta={`Energy · ${zoneName(f.zoneId)} · 6 h`} to="/power/alarms" />
+            ))}
+            <AttentionRow tone="act" title="Drain at 78%, rain coming" meta="Flooding · Odawna · 40 min" to="/overview/emergency" />
+            {worstRoad ? <AttentionRow tone="watch" title={`${worstRoad.corridorName} slow, AI gave ${worstRoad.recommendedGreenSplitSec} s green`} meta={`Traffic · ${zoneName(worstRoad.zoneId)} · 12 min`} to="/traffic/signals" action="Review" /> : null}
+            <AttentionRow tone="watch" title={`${binsFull} bins over 80% full`} meta={`Waste · ${bins.data.filter((b) => b.fillPct >= 80).map((b) => zoneName(b.zoneId)).join(', ')}`} to="/waste/ops" />
+            <AttentionRow tone="watch" title="Air unhealthy for children at Kaneshie Market" meta="Air · AQI 112 · simulated" to="/overview/impact" />
+          </div>
+        ) : (
+          <>
+            <Table head={['Area', 'Traffic', 'Fullest bin', 'Power', 'Flood', 'Air', 'Reports today']} widths={[22, 12, 13, 15, 11, 11, 16]} minWidth={760}>
+              {zones.map((z) => {
+                const t = traffic.data.find((r) => r.zoneId === z);
+                const b = bins.data.filter((r) => r.zoneId === z).sort((p, q) => q.fillPct - p.fillPct)[0];
+                const e = energy.data.find((r) => r.zoneId === z);
+                const sim = SIMULATED[z] ?? { flood: 'Low', air: 60, reports: 0 };
+                return (
+                  <tr key={z}>
+                    <td className="font-medium">{t?.corridorName.startsWith('Kwame') ? 'Kwame Nkrumah Circle' : zoneName(z)}</td>
+                    <td>{t ? `${Math.round(t.estimatedSpeedKmh)} km/h` : '—'}</td>
+                    <td>{b ? `${Math.round(b.fillPct)}%` : '—'}</td>
+                    <td>{e ? e.lossOrFaultDetected ? <Chip tone="act">Loss flagged</Chip> : 'Normal' : '—'}</td>
+                    <td>{sim.flood}</td>
+                    <td>AQI {sim.air}</td>
+                    <td>{sim.reports}</td>
+                  </tr>
+                );
+              })}
+            </Table>
+            <p className="text-xs text-muted">Traffic, bins and power come from the city API. Air, water and flood readings are simulated until those sensors go live.</p>
+          </>
+        )}
       </section>
     </Page>
   );
