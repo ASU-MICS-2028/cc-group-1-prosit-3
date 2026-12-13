@@ -1,15 +1,16 @@
-import { TrafficCone, Activity } from 'lucide-react';
+import { Activity, Clock, TrafficCone } from 'lucide-react';
 import type { IModuleManifest } from './types';
 
 export const manifest: IModuleManifest = {
   id: 'traffic',
-  title: 'LanePulse Ops',
-  subtitle: 'Kalman Dropout Recovery, Adaptive Signals & 1-hr ML Forecast',
+  title: 'Traffic',
+  subtitle: 'LanePulse: live corridors, adaptive lights and the 1-hour forecast',
   basePath: '/traffic',
   permissions: ['AMA_ADMIN', 'TRAFFIC_OFFICIAL'],
   menus: [
-    { id: 'traffic-ops', title: 'Adaptive Signals', path: '/traffic', icon: TrafficCone },
-    { id: 'traffic-ml', title: '1-hr ML Forecast', path: '/traffic/forecast', icon: Activity },
+    { id: 'traffic-now', title: 'Traffic now', path: '/traffic', icon: Activity },
+    { id: 'traffic-signals', title: 'Traffic lights', path: '/traffic/signals', icon: TrafficCone, badge: 1 },
+    { id: 'traffic-forecast', title: 'Next hour', path: '/traffic/forecast', icon: Clock },
   ],
 };
 

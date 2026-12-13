@@ -31,25 +31,23 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     }
 
     return (
-      <div className="rounded-xl border border-rose-500/30 bg-[#0B1221] p-6 text-slate-200">
-        <div className="flex items-center gap-3 text-rose-400">
-          <AlertTriangle className="h-5 w-5" />
-          <h2 className="text-base font-semibold">
-            {this.props.moduleName} is temporarily unavailable
-          </h2>
+      <div className="flex max-w-2xl flex-col gap-3 rounded-card border border-line p-6 text-ink" role="alert">
+        <div className="flex items-center gap-3 text-act">
+          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-ink">{this.props.moduleName} could not open</h2>
         </div>
-        <p className="mt-2 font-mono text-xs text-slate-400">{this.state.message}</p>
-        <p className="mt-2 text-xs text-slate-400">
-          Fault isolation active: other SmartCity Accra modules remain unaffected.
-        </p>
-        <button
-          type="button"
-          onClick={this.handleRetry}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-100 hover:bg-white/10"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Retry Mount
-        </button>
+        <p className="text-sm text-muted">The other apps keep working. Try again, or come back to it later.</p>
+        <p className="font-mono text-xs text-muted">{this.state.message}</p>
+        <div>
+          <button
+            type="button"
+            onClick={this.handleRetry}
+            className="inline-flex h-11 items-center gap-2 rounded-btn bg-brand px-[18px] text-sm font-medium text-white hover:bg-brand-dark"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Try again
+          </button>
+        </div>
       </div>
     );
   }

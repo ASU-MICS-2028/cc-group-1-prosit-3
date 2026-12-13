@@ -25,7 +25,8 @@ module.exports = () => ({
   },
   output: {
     path: DIST_DIR,
-    publicPath: 'auto',
+    // The host is always served from the site root; 'auto' made deep links such as /citizen/air request /citizen/shell.js.
+    publicPath: '/',
     clean: true,
   },
   resolve: {

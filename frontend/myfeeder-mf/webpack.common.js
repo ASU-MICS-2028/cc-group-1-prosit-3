@@ -10,6 +10,8 @@ const { ModuleFederationPlugin } = webpack.container;
 const SRC_DIR = path.resolve(__dirname, 'src');
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const PUBLIC_DIR = path.resolve(__dirname, 'public');
+// Shared design kit, resolved as the @smartcity/design workspace package (its real path, so ts-loader compiles it).
+const DESIGN_DIR = path.join(path.dirname(require.resolve('@smartcity/design/package.json')), 'src');
 
 module.exports = () => ({
   entry: path.join(SRC_DIR, 'index.tsx'),
@@ -19,7 +21,7 @@ module.exports = () => ({
     rules: [
       {
         test: /\.[jt]sx?$/,
-        include: SRC_DIR,
+        include: [SRC_DIR, DESIGN_DIR],
         exclude: /node_modules/,
         use: [{ loader: 'ts-loader', options: { transpileOnly: true } }],
       },

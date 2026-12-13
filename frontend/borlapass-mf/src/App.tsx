@@ -1,49 +1,29 @@
 import React from 'react';
-import { Route, Routes } from 'react-router-dom';
-import { PlaceholderPage } from './shared/components/PlaceholderPage';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Allowed, RemoteRoot } from '@smartcity/design';
+import './index.css';
+import { Business } from './pages/Business';
+import { MyBin } from './pages/MyBin';
+import { Pay } from './pages/Pay';
+import { Report } from './pages/Report';
 
 export default function App(): React.ReactElement {
   return (
-    <Routes>
-      <Route
-        index
-        element={
-          <PlaceholderPage
-            moduleName="BorlaPass (Citizen Waste)"
-            remoteName="borlaPassMf"
-            pageTitle="My Smart Bin & BorlaPass Plan"
-            routePath="/borlapass"
-            endpoints={['GET /api/v1/waste/bins', 'GET /api/v1/subscriptions', 'POST /api/v1/subscriptions']}
-            roles={['AMA_ADMIN', 'CITIZEN', 'BUSINESS_OWNER']}
-          />
-        }
-      />
-      <Route
-        path="business"
-        element={
-          <PlaceholderPage
-            moduleName="BorlaPass (Citizen Waste)"
-            remoteName="borlaPassMf"
-            pageTitle="Commercial Multi-Bin Compound"
-            routePath="/borlapass/business"
-            endpoints={['GET /api/v1/waste/bins', 'GET /api/v1/subscriptions']}
-            roles={['AMA_ADMIN', 'BUSINESS_OWNER']}
-          />
-        }
-      />
-      <Route
-        path="report"
-        element={
-          <PlaceholderPage
-            moduleName="BorlaPass (Citizen Waste)"
-            remoteName="borlaPassMf"
-            pageTitle="Report Overflowing Bin"
-            routePath="/borlapass/report"
-            endpoints={['POST /api/v1/telemetry/ingest']}
-            roles={['AMA_ADMIN', 'CITIZEN', 'BUSINESS_OWNER']}
-          />
-        }
-      />
-    </Routes>
+    <RemoteRoot>
+      <Routes>
+        <Route index element={<MyBin />} />
+        <Route
+          path="business"
+          element={
+            <Allowed roles={['AMA_ADMIN', 'BUSINESS_OWNER']}>
+              <Business />
+            </Allowed>
+          }
+        />
+        <Route path="report" element={<Report />} />
+        <Route path="pay" element={<Pay />} />
+        <Route path="*" element={<Navigate to="/borlapass" replace />} />
+      </Routes>
+    </RemoteRoot>
   );
 }
