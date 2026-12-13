@@ -80,7 +80,8 @@ const RESIDENT_TABS: IResidentTab[] = [
 const residentTabFor = (pathname: string): IResidentTab['id'] => {
   if (/\/report\/?$/.test(pathname)) return 'report';
   if (pathname.startsWith('/community')) return 'voice';
-  if (pathname.startsWith('/citizen/me')) return 'me';
+  // Me and the settings pages opened from it.
+  if (['/citizen/me', '/citizen/sms', '/citizen/no-smartphone'].some((p) => pathname.startsWith(p))) return 'me';
   if (
     pathname === '/citizen' ||
     pathname === '/citizen/' ||

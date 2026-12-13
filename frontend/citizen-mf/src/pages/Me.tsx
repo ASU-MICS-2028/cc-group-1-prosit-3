@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Row, Segmented } from '@smartcity/design';
+import { CitizenPage, Row, Segmented, zoneName } from '@smartcity/design';
 import { setCitizenTheme, useCitizenTheme, type CitizenTheme } from '../theme';
 
 const THEMES: ReadonlyArray<{ value: CitizenTheme; label: string }> = [
@@ -18,8 +18,19 @@ function Toggle({ label, on }: { label: string; on?: boolean }): React.ReactElem
   );
 }
 
+/** The area name of the text alerts this phone signed up for, if any (saved by the Text alerts page). */
+const smsAreaName = (): string | null => {
+  try {
+    const raw = window.localStorage.getItem('smartcity.smsAlerts');
+    return raw ? zoneName((JSON.parse(raw) as { area: string }).area) : null;
+  } catch {
+    return null;
+  }
+};
+
 export function Me(): React.ReactElement {
   const { theme } = useCitizenTheme();
+  const smsArea = smsAreaName();
   return (
     <CitizenPage title="Me" back={{ to: '/citizen', label: 'Back to home' }}>
       <section className="flex items-center gap-3.5">
@@ -38,7 +49,9 @@ export function Me(): React.ReactElement {
       <div className="divide-y divide-line rounded-[20px] border border-line px-4">
         <div className="flex items-center justify-between py-3 text-[15px] font-medium">Language <span className="text-sm font-normal text-muted">English</span></div>
         <div className="flex items-center justify-between gap-3 py-3 text-[15px] font-medium">Dark mode <Segmented label="Dark mode" options={THEMES} value={theme} onChange={setCitizenTheme} /></div>
-        <Toggle label="SMS alerts" on />
+        <Link to="/citizen/sms" className="flex items-center justify-between py-3 text-[15px] font-medium">
+          Text alerts <span className="text-sm font-normal text-muted">{smsArea ? `On · ${smsArea}` : 'Off'} <span aria-hidden="true">›</span></span>
+        </Link>
         <Toggle label="Larger text" />
       </div>
       <div className="divide-y divide-line rounded-[20px] border border-line px-4">

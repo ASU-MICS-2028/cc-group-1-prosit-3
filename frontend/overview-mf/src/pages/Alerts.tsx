@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Chip, Page, Segmented, combineSources, SAMPLE_BINS, SAMPLE_ENERGY, SAMPLE_TRAFFIC, useApi, zoneName, type EnergyFeeder, type SmartBin, type Tone, type TrafficCorridor } from '@smartcity/design';
+import { TextResidents } from '../components/TextResidents';
 
 interface Alert {
   id: string;
@@ -68,6 +69,7 @@ export function Alerts(): React.ReactElement {
         />
       }
     >
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <ul className="flex flex-col rounded-card border border-line px-5">
         {shown.map((a) => (
           <li key={a.id} className="border-b border-line last:border-b-0">
@@ -84,6 +86,8 @@ export function Alerts(): React.ReactElement {
           </li>
         ))}
       </ul>
+      <TextResidents />
+      </div>
     </Page>
   );
 }
