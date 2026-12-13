@@ -1,25 +1,41 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ButtonLink, Chip, CitizenPage, Segmented } from '@smartcity/design';
+import { ButtonLink, Chip, CitizenPage, SAMPLE_PROPOSALS, Segmented, useApi, type Proposal } from '@smartcity/design';
 
-const OPEN = [
-  { area: 'Traffic lights · Circle', closes: 'Closes Fri', q: 'Should buses get the first green at Circle?', note: '412 votes so far · results after it closes', to: '/community/proposal' },
-  { area: 'Bin routes · Madina', closes: 'Closes 20 Dec', q: 'May bin trucks work at night to avoid traffic?', note: '226 votes so far · trucks are loud after 22:00', to: '/community/discussion' },
-  { area: 'Water · All areas', closes: 'Closes 3 Jan', q: 'May the AI lower water pressure at night to cut leaks?', note: '98 votes so far · upstairs taps may run slower', to: '/community/discussion' },
-];
-const DECIDED = [
-  { area: 'Traffic lights · 8 junctions', q: 'Pedestrians always get at least 20 seconds to cross', note: '68% yes · live since 25 Nov', to: '/community/result' },
-  { area: 'Bin routes · All areas', q: 'Bins near schools emptied first', note: 'Live', to: '/community/result' },
-  { area: 'Power · All areas', q: 'No AI power cuts to clinics', note: 'Live', to: '/community/result' },
-  { area: 'Flood SMS · East Legon', q: 'Quiet flood SMS at night unless severe', note: '64% yes · live since 9 Dec', to: '/community/neighbourhood' },
-  { area: 'Building · Adabraka', q: 'Allow 6 storeys in Adabraka', note: '41% yes · not adopted', to: '/community/result' },
-];
+const closesLabel = (iso: string | null): string => {
+  if (!iso) {
+    return 'Open';
+  }
+  const at = new Date(iso);
+  const days = Math.ceil((at.getTime() - Date.now()) / 86_400_000);
+  if (days < 0) {
+    return 'Closed';
+  }
+  return days <= 6
+    ? `Closes ${at.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Africa/Accra' })}`
+    : `Closes ${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Accra' })}`;
+};
+
+const noteFor = (p: Proposal): string => {
+  if (p.status === 'open') {
+    const parts = [`${p.voteCount.toLocaleString('en-GB')} votes so far`, p.myVote ? 'you have voted' : 'results after it closes'];
+    if (p.caveat) {
+      parts.push(p.caveat.charAt(0).toLowerCase() + p.caveat.slice(1));
+    }
+    return parts.join(' · ');
+  }
+  const outcome = p.outcome.charAt(0).toLowerCase() + p.outcome.slice(1);
+  return p.yesPct !== null ? `${p.yesPct}% yes · ${outcome}` : p.outcome;
+};
 
 export function Proposals(): React.ReactElement {
   const [tab, setTab] = useState<'open' | 'decided'>('open');
-  const list = tab === 'open' ? OPEN : DECIDED;
+  const proposals = useApi<Proposal[]>('/api/v1/proposals', SAMPLE_PROPOSALS);
+  const open = proposals.data.filter((p) => p.status === 'open');
+  const decided = proposals.data.filter((p) => p.status === 'decided');
+  const list = tab === 'open' ? open : decided;
   return (
-    <CitizenPage title="Have your say" action={<ButtonLink to="/community/ask" variant="secondary" className="h-10 px-3.5 text-[13px]">Ask a question</ButtonLink>}>
+    <CitizenPage title="Have your say" source={proposals.source} action={<ButtonLink to="/community/ask" variant="secondary" className="h-10 px-3.5 text-[13px]">Ask a question</ButtonLink>}>
       <section className="relative overflow-hidden rounded-card bg-hero p-5 text-white">
         <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[rgba(0,102,255,0.3)]" />
         <p className="relative text-lg font-semibold">You set the rules the city&apos;s AI must follow</p>
@@ -29,17 +45,17 @@ export function Proposals(): React.ReactElement {
           <ButtonLink to="/community/how-ai-works" variant="ghostDark" className="h-9 px-3 text-[13px]">How the AI decides</ButtonLink>
         </div>
       </section>
-      <Segmented label="Show" full value={tab} onChange={setTab} options={[{ value: 'open', label: 'Open · 3' }, { value: 'decided', label: 'Decided · 5' }]} />
+      <Segmented label="Show" full value={tab} onChange={setTab} options={[{ value: 'open', label: `Open · ${open.length}` }, { value: 'decided', label: `Decided · ${decided.length}` }]} />
       <ul className="flex flex-col gap-3">
         {list.map((p) => (
-          <li key={p.q}>
-            <Link to={p.to} className="flex flex-col gap-1.5 rounded-[20px] border border-line p-4 hover:bg-raised">
+          <li key={p.proposalId}>
+            <Link to={p.link === '/community/proposal' ? `/community/proposal?id=${encodeURIComponent(p.proposalId)}` : p.link} className="flex flex-col gap-1.5 rounded-[20px] border border-line p-4 hover:bg-raised">
               <span className="flex items-center justify-between gap-2 text-xs text-muted">
                 {p.area}
-                {'closes' in p ? <Chip tone="ai">{(p as (typeof OPEN)[number]).closes}</Chip> : null}
+                {p.status === 'open' ? <Chip tone="ai">{closesLabel(p.closesAtUtc)}</Chip> : null}
               </span>
-              <span className="text-[15px] font-medium">{p.q}</span>
-              <span className="text-xs text-muted">{p.note}</span>
+              <span className="text-[15px] font-medium">{p.question}</span>
+              <span className="text-xs text-muted">{noteFor(p)}</span>
             </Link>
           </li>
         ))}

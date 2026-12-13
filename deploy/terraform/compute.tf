@@ -39,7 +39,7 @@ resource "aws_cloudwatch_log_group" "app" {
   retention_in_days = 14
 }
 
-# --- Server role: pull images, read the DB secret, read EMR results, write logs, SSM -----------
+# --- Server role: pull images, read the DB and Paystack secrets, read EMR results, write logs, SSM -----------
 
 resource "aws_iam_role" "app" {
   name = "${local.name}-app"
@@ -73,6 +73,12 @@ resource "aws_iam_role_policy" "app" {
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
         Resource = aws_db_instance.main.master_user_secret[0].secret_arn
+      },
+      {
+        # BorlaPass payments: each environment's Paystack keys, created by hand when payments are switched on.
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = [for env in ["production", "staging"] : "arn:aws:secretsmanager:${var.region}:${data.aws_caller_identity.current.account_id}:secret:${local.name}/${env}/paystack-*"]
       },
       {
         # The API serves EMR MapReduce results synced from the data lake.

@@ -36,9 +36,11 @@ export function WhatIf(): React.ReactElement {
   const without = Math.round(56 * k);
   const withIt = Math.round(38 * Math.sqrt(k));
   const [saved, setSaved] = useState<string | null>(null);
+  const [savedWhere, setSavedWhere] = useState<'api' | 'browser'>('api');
   const title = CHANGES.find((c) => c.id === change)?.title ?? 'Scenario';
-  const save = (): void => {
-    saveScenario({ name: title, year, result: change === 'bus' ? `Circle to Airport ${withIt} min at rush hour, not ${without}` : `Modelled to ${year} at ${growth}% growth a year` });
+  const save = async (): Promise<void> => {
+    const where = await saveScenario({ name: title, year, result: change === 'bus' ? `Circle to Airport ${withIt} min at rush hour, not ${without}` : `Modelled to ${year} at ${growth}% growth a year` });
+    setSavedWhere(where);
     setSaved(`${title}, ${year}`);
   };
 
@@ -48,14 +50,14 @@ export function WhatIf(): React.ReactElement {
       sub="Model a change and see Accra in the year you pick, with and without it."
       actions={
         <>
-          <Button variant="secondary" onClick={save}>{saved === `${title}, ${year}` ? 'Saved' : 'Save scenario'}</Button>
+          <Button variant="secondary" onClick={() => void save()}>{saved === `${title}, ${year}` ? 'Saved' : 'Save scenario'}</Button>
           <ButtonLink to="/community/proposal">Ask residents</ButtonLink>
         </>
       }
     >
       {saved ? (
         <p role="status" className="rounded-[18px] bg-good-bg p-3.5 text-sm text-good">
-          Saved &ldquo;{saved}&rdquo;. <Link to="/planning/saved" className="font-medium underline">See saved scenarios</Link>
+          Saved &ldquo;{saved}&rdquo;{savedWhere === 'browser' ? ' in this browser, as the city API could not be reached' : ''}. <Link to="/planning/saved" className="font-medium underline">See saved scenarios</Link>
         </p>
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">

@@ -1,30 +1,45 @@
 #nullable enable
 
 using Microsoft.EntityFrameworkCore;
+using SmartCityAccra.Api;
 using SmartCityAccra.Api.Data;
 using SmartCityAccra.Api.Models;
+using SmartCityAccra.Api.Payments;
 using SmartCityAccra.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddPaystackSecret(); // no-op unless PAYSTACK_SECRET_ID is set (deploy/server/compose.yml)
 
 builder.Services.AddOpenApi();
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-if (!string.IsNullOrWhiteSpace(connectionString) &&
-    connectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase))
+// Read when the first DbContext is made, not here, so test hosts' settings apply (each test gets its own database).
+builder.Services.AddDbContext<SmartCityDbContext>((sp, options) =>
 {
-    builder.Services.AddDbContext<SmartCityDbContext>(options => options.UseNpgsql(connectionString));
-}
-else
-{
-    var sqliteCs = string.IsNullOrWhiteSpace(connectionString)
-        ? "Data Source=smartcity_accra.db"
-        : connectionString;
-    builder.Services.AddDbContext<SmartCityDbContext>(options => options.UseSqlite(sqliteCs));
-}
+    var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection");
+    if (!string.IsNullOrWhiteSpace(connectionString) &&
+        connectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseNpgsql(connectionString);
+    }
+    else
+    {
+        options.UseSqlite(string.IsNullOrWhiteSpace(connectionString) ? "Data Source=smartcity_accra.db" : connectionString);
+    }
+});
 
 builder.Services.AddScoped<ISmartCityStore, EfSmartCityStore>();
 builder.Services.AddSingleton<IMapReduceArtifactService, MapReduceArtifactService>();
 builder.Services.AddSingleton<IShellRegistryService, ShellRegistryService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<ICivicStore, CivicStore>();
+builder.Services.AddHttpClient<OpenMeteoAirQualityFeed>(c => c.Timeout = TimeSpan.FromSeconds(6));
+builder.Services.AddScoped<IAirQualityFeed>(sp =>
+    string.Equals(sp.GetRequiredService<IConfiguration>()["AirQuality:Feed"], "off", StringComparison.OrdinalIgnoreCase)
+        ? new NoAirQualityFeed()
+        : sp.GetRequiredService<OpenMeteoAirQualityFeed>());
+builder.Services.AddSingleton(sp => PaystackSettings.From(sp.GetRequiredService<IConfiguration>()));
+builder.Services.AddHttpClient<IPaystack, PaystackClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<PaymentService>();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
@@ -36,6 +51,9 @@ using (var scope = app.Services.CreateScope())
 {
     var store = scope.ServiceProvider.GetRequiredService<ISmartCityStore>();
     await store.EnsureSeededAsync(CancellationToken.None);
+    // Tables added after the first deploy (air, planning, proposals, SDG, payments) on databases that already exist.
+    await SchemaUpgrade.CreateMissingTablesAsync(scope.ServiceProvider.GetRequiredService<SmartCityDbContext>(), CancellationToken.None);
+    await scope.ServiceProvider.GetRequiredService<ICivicStore>().EnsureSeededAsync(CancellationToken.None);
 }
 
 app.UseCors();
@@ -46,7 +64,7 @@ static ActorContext ResolveActor(HttpContext http)
     var role = http.Request.Headers["X-User-Role"].FirstOrDefault();
     var actorId = http.Request.Headers["X-User-Id"].FirstOrDefault();
     return new ActorContext(
-        string.IsNullOrWhiteSpace(actorId) ? "demo-user" : actorId.Trim(),
+        string.IsNullOrWhiteSpace(actorId) ? ActorDefaults.AnonymousId : actorId.Trim()[..Math.Min(64, actorId.Trim().Length)],
         string.IsNullOrWhiteSpace(role) ? "ama_official" : role.Trim().ToLowerInvariant());
 }
 
@@ -161,6 +179,8 @@ app.MapGet("/api/v1/analytics/estimation", async (IMapReduceArtifactService arti
 
 app.MapGet("/api/v1/analytics/ml-forecast", async (IMapReduceArtifactService artifacts, CancellationToken ct) =>
     Results.Ok(await artifacts.GetMlForecastMetricsAsync(ct)));
+
+app.MapCivicEndpoints(ResolveActor);
 
 app.Run();
 
