@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
+import { Dropdown } from '@smartcity/design/src/ui';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
   createRemoteAppComponent,
@@ -366,21 +367,23 @@ function ShellLayout(): React.ReactElement {
                 ) : null}
               </div>
 
-              <label className="flex items-center gap-2 text-[13px] text-muted">
+              <div className="flex items-center gap-2 text-[13px] text-muted">
                 <span className="hidden sm:inline">Viewing as</span>
-                <select
-                  aria-label="View the platform as"
+                <Dropdown<UserRole>
+                  label="View the platform as"
+                  size="sm"
+                  align="right"
                   value={role}
-                  onChange={(event) => handleRoleChange(event.target.value as UserRole)}
-                  className="h-10 w-[104px] rounded-btn border border-line bg-raised px-2 text-[13px] font-medium text-ink focus:border-brand focus:outline-none sm:w-auto sm:max-w-[220px] sm:px-3"
-                >
-                  {roleChoices.map((item) => (
-                    <option key={item.role} value={item.role}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={handleRoleChange}
+                  className="w-[118px] sm:w-[220px]"
+                  menuWidth="w-72 max-w-[calc(100vw-1.5rem)]"
+                  options={roleChoices.map((item) => ({
+                    value: item.role,
+                    label: item.label,
+                    hint: RESIDENT_ROLES.includes(item.role) ? 'Phone app for residents' : item.agency,
+                  }))}
+                />
+              </div>
             </>
           )}
           <Link

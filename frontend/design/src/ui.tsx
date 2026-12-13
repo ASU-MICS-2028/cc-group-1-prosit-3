@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw, WifiOff } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 import type { DataSource } from './api';
 
 /* Shared building blocks for every SmartCity Accra screen (see the design canvas). */
@@ -340,6 +340,149 @@ export function Segmented<T extends string>({ label, options, value, onChange, f
           </button>
         );
       })}
+    </div>
+  );
+}
+
+export type DropdownOption<T extends string> = { value: T; label: string; hint?: string };
+
+/* A designed dropdown in place of the browser's own select menu. Keyboard: arrows, Home, End, Enter, Escape. */
+export function Dropdown<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  align = 'left',
+  size = 'md',
+  className,
+  menuWidth,
+}: {
+  label: string;
+  value: T;
+  options: ReadonlyArray<DropdownOption<T>>;
+  onChange: (v: T) => void;
+  align?: 'left' | 'right';
+  size?: 'sm' | 'md';
+  className?: string;
+  menuWidth?: string;
+}): React.ReactElement {
+  const [open, setOpen] = React.useState(false);
+  const [focus, setFocus] = React.useState(0);
+  const root = React.useRef<HTMLDivElement>(null);
+  const button = React.useRef<HTMLButtonElement>(null);
+  const list = React.useRef<HTMLUListElement>(null);
+  const id = React.useId();
+  const selected = options.find((o) => o.value === value) ?? options[0];
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const close = (e: MouseEvent | TouchEvent): void => {
+      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('touchstart', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('touchstart', close);
+    };
+  }, [open]);
+
+  React.useEffect(() => {
+    if (open) list.current?.focus();
+  }, [open]);
+
+  const openMenu = (): void => {
+    setFocus(Math.max(0, options.findIndex((o) => o.value === value)));
+    setOpen(true);
+  };
+  const choose = (v: T): void => {
+    onChange(v);
+    setOpen(false);
+    button.current?.focus();
+  };
+  const onListKey = (e: React.KeyboardEvent): void => {
+    const last = options.length - 1;
+    if (e.key === 'ArrowDown') setFocus((f) => Math.min(last, f + 1));
+    else if (e.key === 'ArrowUp') setFocus((f) => Math.max(0, f - 1));
+    else if (e.key === 'Home') setFocus(0);
+    else if (e.key === 'End') setFocus(last);
+    else if (e.key === 'Enter' || e.key === ' ') choose(options[focus].value);
+    else if (e.key === 'Escape' || e.key === 'Tab') {
+      setOpen(false);
+      if (e.key === 'Escape') button.current?.focus();
+      return;
+    } else return;
+    e.preventDefault();
+  };
+
+  return (
+    <div ref={root} className={cx('relative', className)}>
+      <button
+        ref={button}
+        type="button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => (open ? setOpen(false) : openMenu())}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            openMenu();
+          }
+        }}
+        className={cx(
+          'flex w-full items-center justify-between gap-2 rounded-btn border bg-raised text-left text-ink transition-colors hover:bg-white focus:outline-none',
+          open ? 'border-brand bg-white' : 'border-line focus-visible:border-brand',
+          size === 'sm' ? 'h-10 px-3 text-[13px] font-medium' : 'h-12 px-3.5 text-sm font-normal',
+        )}
+      >
+        <span className="truncate">{selected?.label}</span>
+        <ChevronDown aria-hidden="true" className={cx('h-4 w-4 shrink-0 text-muted transition-transform duration-200', open && 'rotate-180 text-brand')} />
+      </button>
+      {open ? (
+        <ul
+          ref={list}
+          id={id}
+          role="listbox"
+          tabIndex={-1}
+          aria-label={label}
+          aria-activedescendant={`${id}-${focus}`}
+          onKeyDown={onListKey}
+          className={cx(
+            'absolute z-50 mt-2 flex max-h-[60vh] min-w-full flex-col gap-0.5 overflow-y-auto rounded-[20px] border border-line bg-white p-1.5 shadow-[0_12px_40px_rgba(30,30,45,0.12)] focus:outline-none',
+            align === 'right' ? 'right-0' : 'left-0',
+            menuWidth,
+          )}
+        >
+          {options.map((o, i) => {
+            const on = o.value === value;
+            return (
+              <li
+                key={o.value}
+                id={`${id}-${i}`}
+                role="option"
+                aria-selected={on}
+                onMouseEnter={() => setFocus(i)}
+                onClick={(e) => {
+                  e.preventDefault(); // inside a <label>, stop the click reopening the menu
+                  choose(o.value);
+                }}
+                className={cx(
+                  'flex cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2.5',
+                  on ? 'bg-brand-tint text-brand-dark' : focus === i ? 'bg-raised text-ink' : 'text-ink',
+                )}
+              >
+                <span className="min-w-0">
+                  <span className={cx('block truncate text-sm', on && 'font-medium')}>{o.label}</span>
+                  {o.hint ? <span className="mt-0.5 block truncate text-xs text-muted">{o.hint}</span> : null}
+                </span>
+                {on ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" /> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </div>
   );
 }

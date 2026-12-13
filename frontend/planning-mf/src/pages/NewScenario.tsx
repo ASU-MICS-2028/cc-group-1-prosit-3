@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Callout, Card, Field, H2, Item, Page, Segmented, inputClass } from '@smartcity/design';
+import { Button, Callout, Card, Dropdown, Field, H2, Item, Page, Segmented, inputClass } from '@smartcity/design';
 
 type Kind = 'transit' | 'land' | 'drains' | 'services';
 type Growth = 'mid' | 'high' | 'low';
@@ -40,9 +40,7 @@ export function NewScenario(): React.ReactElement {
             <input className={inputClass} defaultValue="Kwame Nkrumah Circle to Kasoa, via N1" />
           </Field>
           <Field label="Model to year">
-            <select className={inputClass} value={year} onChange={(e) => setYear(e.target.value)}>
-              {['2030', '2035', '2040'].map((y) => <option key={y}>{y}</option>)}
-            </select>
+            <Dropdown label="Model to year" value={year} onChange={setYear} options={['2030', '2035', '2040'].map((y) => ({ value: y, label: y }))} />
           </Field>
           <Segmented label="Population growth (Ghana Statistical Service)" value={growth} onChange={setGrowth} options={[{ value: 'mid', label: 'Middle forecast' }, { value: 'high', label: 'High' }, { value: 'low', label: 'Low' }]} />
           {running ? <Callout tone="ai">Model queued. A run takes about 4 minutes; you get an email when it is ready. Prototype: opens the sample result.</Callout> : null}
