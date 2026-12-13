@@ -31,7 +31,7 @@ export function Controls(): React.ReactElement {
         </li>
       </ul>
       <Note>A change you switch here is a vote, not an order. It takes effect when most voters in East Legon agree.</Note>
-      <Link to="/community/how-ai-works" className="text-center text-sm font-medium text-brand">How the AI uses these settings</Link>
+      <Link to="/community/how-ai-works" className="text-center text-sm font-medium text-brand-dark">How the AI uses these settings</Link>
     </CitizenPage>
   );
 }

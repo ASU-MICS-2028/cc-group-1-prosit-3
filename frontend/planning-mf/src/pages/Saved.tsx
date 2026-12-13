@@ -25,7 +25,7 @@ export function Saved(): React.ReactElement {
         <Table head={['Scenario', 'Made by', 'Year', 'Main result', 'State']} widths={[28, 16, 8, 32, 16]} minWidth={760} caption="Saved planning scenarios">
           {[...local, ...fromApi].map((r) => (
             <tr key={`${r.by}-${r.name}-${r.year}`}>
-              <td className="font-medium">{r.to ? <Link to={r.to} className="text-brand hover:underline">{r.name}</Link> : r.name}</td>
+              <td className="font-medium">{r.to ? <Link to={r.to} className="text-brand-dark hover:underline">{r.name}</Link> : r.name}</td>
               <td>{r.by}</td>
               <td>{r.year}</td>
               <td>{r.result}</td>

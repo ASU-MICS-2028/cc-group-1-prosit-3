@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, RefreshCw, WifiOff } from 'lucide-react';
-import type { DataSource } from './api';
+import { type LucideIcon, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Loader2, OctagonAlert, RefreshCw, TriangleAlert, WifiOff } from 'lucide-react';
+import { lastLiveAt, type DataSource } from './api';
+import { useResidentDark } from './theme';
 
 /* Shared building blocks for every SmartCity Accra screen (see the design canvas). */
 
@@ -24,9 +25,18 @@ export const toneText: Record<Tone, string> = {
   neutral: 'text-muted',
 };
 
+/** The brand kit asks for status shown by word and shape as well as colour: a tick, a triangle, an octagon. */
+const TONE_SHAPE: Partial<Record<Tone, LucideIcon>> = {
+  good: CircleCheck,
+  watch: TriangleAlert,
+  act: OctagonAlert,
+};
+
 export function Chip({ tone = 'neutral', children }: { tone?: Tone } & Children): React.ReactElement {
+  const Shape = TONE_SHAPE[tone];
   return (
-    <span className={cx('inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', TONE[tone])}>
+    <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', TONE[tone])}>
+      {Shape ? <Shape className="h-3.5 w-3.5 shrink-0" aria-hidden /> : null}
       {children}
     </span>
   );
@@ -57,7 +67,7 @@ export function Page({
       <header className="flex flex-wrap items-end gap-3">
         <div className="mr-auto flex min-w-0 flex-col gap-1">
           {back ? (
-            <Link to={back.to} className="inline-flex min-h-6 items-center gap-1 self-start text-[13px] text-brand hover:text-brand-dark">
+            <Link to={back.to} className="inline-flex min-h-6 items-center gap-1 self-start text-[13px] text-brand-dark hover:text-brand-dark">
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               {back.label}
             </Link>
@@ -127,7 +137,7 @@ export function CitizenPage({
         <header className="hidden flex-wrap items-end gap-3 lg:flex">
           <div className="mr-auto flex min-w-0 flex-col gap-1">
             {back ? (
-              <Link to={back.to} className="inline-flex min-h-6 items-center gap-1 self-start text-[13px] text-brand hover:text-brand-dark">
+              <Link to={back.to} className="inline-flex min-h-6 items-center gap-1 self-start text-[13px] text-brand-dark hover:text-brand-dark">
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 {back.label}
               </Link>
@@ -438,7 +448,7 @@ export function Dropdown<T extends string>({
         )}
       >
         <span className="truncate">{selected?.label}</span>
-        <ChevronDown aria-hidden="true" className={cx('h-4 w-4 shrink-0 text-muted transition-transform duration-200', open && 'rotate-180 text-brand')} />
+        <ChevronDown aria-hidden="true" className={cx('h-4 w-4 shrink-0 text-muted transition-transform duration-200', open && 'rotate-180 text-brand-dark')} />
       </button>
       {open ? (
         <ul
@@ -477,7 +487,7 @@ export function Dropdown<T extends string>({
                   <span className={cx('block truncate text-sm', on && 'font-medium')}>{o.label}</span>
                   {o.hint ? <span className="mt-0.5 block truncate text-xs text-muted">{o.hint}</span> : null}
                 </span>
-                {on ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" /> : null}
+                {on ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-dark" /> : null}
               </li>
             );
           })}
@@ -502,14 +512,34 @@ export const textareaClass = 'rounded-btn border border-line bg-raised px-3.5 py
 
 /* ---------- states ---------- */
 
+/** How long ago, in words a resident reads at a glance. */
+export function agoText(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.floor(min / 60);
+  return h === 1 ? '1 hour ago' : `${h} hours ago`;
+}
+
+/** The brand kit asks for a freshness label on every reading: when the city API last answered. */
+function LiveBadge(): React.ReactElement {
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const at = lastLiveAt();
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
+      <span className="h-2 w-2 rounded-full bg-good" aria-hidden="true" />
+      Live from the city API{at ? `, updated ${agoText(now - at)}` : ''}
+    </span>
+  );
+}
+
 export function SourceBadge({ source }: { source: DataSource }): React.ReactElement | null {
   if (source === 'live') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
-        <span className="h-2 w-2 rounded-full bg-good" aria-hidden="true" />
-        Live from the city API
-      </span>
-    );
+    return <LiveBadge />;
   }
   if (source === 'loading') {
     return (
@@ -594,5 +624,13 @@ export function Allowed({ roles, children }: { roles: readonly string[] } & Chil
 
 /** Every remote's App renders inside this, which scopes the remote's Tailwind build (see tailwind.config.js). */
 export function RemoteRoot({ children }: Children): React.ReactElement {
-  return <div className="sca-mf font-sans text-ink">{children}</div>;
+  // Residents can pick the brand kit's dark theme in Me; dark.css remaps the colour tokens under .sca-dark.
+  const dark = useResidentDark();
+  return (
+    <div className="sca-mf font-sans text-ink">
+      <div className={dark ? 'sca-dark' : undefined} data-theme={dark ? 'dark' : 'light'}>
+        {children}
+      </div>
+    </div>
+  );
 }

@@ -74,14 +74,16 @@ export function Alerts(): React.ReactElement {
         {shown.map((a) => (
           <li key={a.id} className="border-b border-line last:border-b-0">
             <Link to={a.to} className="flex flex-wrap items-center gap-3 py-3.5 text-ink hover:text-brand-dark">
-              <Chip tone={a.tone}>{a.tone === 'act' ? 'Act now' : a.tone === 'watch' ? 'Watch' : 'Resolved'}</Chip>
+              <span className="w-[92px] shrink-0">
+                <Chip tone={a.tone}>{a.tone === 'act' ? 'Act now' : a.tone === 'watch' ? 'Watch' : 'Resolved'}</Chip>
+              </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[15px] font-medium">{a.title}</span>
                 <span className="text-xs text-muted">
                   {a.domain} · {a.place} · {a.age}
                 </span>
               </span>
-              <span className="text-[13px] font-medium text-brand">Open</span>
+              <span className="text-[13px] font-medium text-brand-dark">Open</span>
             </Link>
           </li>
         ))}

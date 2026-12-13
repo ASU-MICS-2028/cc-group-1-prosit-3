@@ -38,7 +38,7 @@ export function Discussion(): React.ReactElement {
               <span className="flex flex-wrap items-center gap-2 text-[13px]"><b className="font-medium">{c.who}</b><span className="text-muted">{c.area} · {c.ago}</span>{c.ama ? <Chip tone="ai">Official</Chip> : null}</span>
               <span className="text-[14px]">{c.text}</span>
               <span className="flex gap-4 text-[13px] font-medium">
-                <button type="button" aria-pressed={!!agreed[c.id]} onClick={() => setAgreed({ ...agreed, [c.id]: !agreed[c.id] })} className={`min-h-6 ${agreed[c.id] ? 'text-brand' : 'text-muted hover:text-ink'}`}>
+                <button type="button" aria-pressed={!!agreed[c.id]} onClick={() => setAgreed({ ...agreed, [c.id]: !agreed[c.id] })} className={`min-h-6 ${agreed[c.id] ? 'text-brand-dark' : 'text-muted hover:text-ink'}`}>
                   Agree · {c.agree + (agreed[c.id] ? 1 : 0)}
                 </button>
                 <button type="button" className="min-h-6 text-muted hover:text-ink" onClick={() => { setDraft(`@${c.who} `); box.current?.focus(); }}>Reply</button>

@@ -7,3 +7,4 @@ export * from './waste';
 export * from './report';
 export * from './reports';
 export * from './brand';
+export * from './theme';

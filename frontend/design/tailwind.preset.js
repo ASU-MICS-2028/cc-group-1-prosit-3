@@ -1,5 +1,5 @@
 /**
- * SmartCity Accra design tokens (BankPick kit, adapted). Shared by the shell and every
+ * SmartCity Accra design tokens, from the team's brand kit (BRAND-AND-INTEGRATION.md). Shared by the shell and every
  * micro-frontend through `presets: [require('@smartcity/design/tailwind.preset')]`.
  * @type {import('tailwindcss').Config}
  */
@@ -7,7 +7,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ink: '#161622',
+        ink: '#1E1E2D',
         muted: '#686D76',
         raised: '#F4F4F4',
         line: '#E8E8EC',

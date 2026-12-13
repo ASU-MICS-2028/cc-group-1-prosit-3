@@ -84,7 +84,7 @@ export function Home(): React.ReactElement {
       <section className="flex flex-col gap-1 lg:rounded-card lg:border lg:border-line lg:px-5 lg:py-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium">Near you today</h2>
-          <Link to="/citizen/notifications" className="text-sm font-medium text-brand">
+          <Link to="/citizen/notifications" className="text-sm font-medium text-brand-dark">
             See all
           </Link>
         </div>
