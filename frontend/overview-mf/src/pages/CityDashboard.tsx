@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { OctagonAlert, TriangleAlert } from 'lucide-react';
 import {
   Chip,
   Hero,
@@ -99,7 +100,7 @@ export function CityDashboard(): React.ReactElement {
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />
-          <Link to="/overview/alerts" className="text-sm font-medium text-brand hover:text-brand-dark">
+          <Link to="/overview/alerts" className="text-sm font-medium text-brand-dark hover:text-brand-dark">
             All alerts
           </Link>
         </div>
@@ -145,7 +146,12 @@ export function CityDashboard(): React.ReactElement {
 function AttentionRow({ tone, title, meta, to, action = 'Open' }: { tone: Tone; title: string; meta: string; to: string; action?: string }): React.ReactElement {
   return (
     <div className="flex items-center gap-3 border-b border-line py-3.5 last:border-b-0">
-      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${tone === 'act' ? 'bg-act' : 'bg-watch-dot'}`} aria-hidden="true" />
+      {/* Word and shape as well as colour (brand kit): an octagon to act now, a triangle to watch. */}
+      {tone === 'act' ? (
+        <OctagonAlert className="h-[18px] w-[18px] shrink-0 text-act" aria-label="Act now" />
+      ) : (
+        <TriangleAlert className="h-[18px] w-[18px] shrink-0 text-watch-dot" aria-label="Watch" />
+      )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[15px] font-medium">{title}</span>
         <span className="text-xs text-muted">{meta}</span>

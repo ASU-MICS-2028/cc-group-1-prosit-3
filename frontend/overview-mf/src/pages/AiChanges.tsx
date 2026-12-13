@@ -93,7 +93,7 @@ export function AiChanges(): React.ReactElement {
                   <td className={cell}>{c.what}</td>
                   <td className={cell}>{state === 'undone' ? 'Undone by you' : state === 'kept' ? `${c.result}, kept` : c.result}</td>
                   <td className={cell}>
-                    <button type="button" onClick={() => setSelected(c.id)} aria-pressed={on} className="min-h-6 font-medium text-brand hover:text-brand-dark">
+                    <button type="button" onClick={() => setSelected(c.id)} aria-pressed={on} className="min-h-6 font-medium text-brand-dark hover:text-brand-dark">
                       Why?
                     </button>
                   </td>

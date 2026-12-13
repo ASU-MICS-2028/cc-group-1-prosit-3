@@ -60,7 +60,7 @@ export function Proposals(): React.ReactElement {
           </li>
         ))}
       </ul>
-      <Link to="/community/challenge" className="text-center text-sm font-medium text-brand">Think an AI decision was wrong? Question it</Link>
+      <Link to="/community/challenge" className="text-center text-sm font-medium text-brand-dark">Think an AI decision was wrong? Question it</Link>
     </CitizenPage>
   );
 }

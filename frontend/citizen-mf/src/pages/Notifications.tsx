@@ -44,7 +44,7 @@ export function Notifications(): React.ReactElement {
         })}
       </ul>
       <Note>Warnings also come by SMS, even without data.</Note>
-      <Link to="/citizen/me" className="text-center text-sm font-medium text-brand">Change what you get</Link>
+      <Link to="/citizen/me" className="text-center text-sm font-medium text-brand-dark">Change what you get</Link>
     </CitizenPage>
   );
 }

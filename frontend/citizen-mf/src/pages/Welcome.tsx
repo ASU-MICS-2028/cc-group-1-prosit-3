@@ -27,7 +27,7 @@ export function Welcome(): React.ReactElement {
       <ButtonLink to="/citizen/sign-in" className="h-14 text-base">
         Get started
       </ButtonLink>
-      <Link to="/citizen" className="text-center text-sm font-medium text-brand">
+      <Link to="/citizen" className="text-center text-sm font-medium text-brand-dark">
         I already have an account
       </Link>
     </div>

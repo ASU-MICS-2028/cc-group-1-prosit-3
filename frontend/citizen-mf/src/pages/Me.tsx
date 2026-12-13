@@ -1,9 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Row, Segmented, zoneName } from '@smartcity/design';
-import { setCitizenTheme, useCitizenTheme, type CitizenTheme } from '../theme';
+import { CitizenPage, Row, Segmented, setResidentTheme, useResidentTheme, zoneName, type ResidentTheme } from '@smartcity/design';
 
-const THEMES: ReadonlyArray<{ value: CitizenTheme; label: string }> = [
+const THEMES: ReadonlyArray<{ value: ResidentTheme; label: string }> = [
   { value: 'system', label: 'Phone' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
@@ -29,7 +28,7 @@ const smsAreaName = (): string | null => {
 };
 
 export function Me(): React.ReactElement {
-  const { theme } = useCitizenTheme();
+  const { theme } = useResidentTheme();
   const smsArea = smsAreaName();
   return (
     <CitizenPage title="Me" back={{ to: '/citizen', label: 'Back to home' }}>
@@ -39,7 +38,7 @@ export function Me(): React.ReactElement {
           <span className="text-lg font-semibold">Ama Boateng</span>
           <span className="text-[13px] text-muted">East Legon · +233 24 ••• 5512</span>
         </span>
-        <Link to="/citizen/sign-in" className="text-sm font-medium text-brand">Edit</Link>
+        <Link to="/citizen/sign-in" className="text-sm font-medium text-brand-dark">Edit</Link>
       </section>
       <div className="flex flex-col gap-4">
         <Row title="My reports" sub="7 sent" to="/citizen/reports" />
@@ -48,7 +47,7 @@ export function Me(): React.ReactElement {
       </div>
       <div className="divide-y divide-line rounded-[20px] border border-line px-4">
         <div className="flex items-center justify-between py-3 text-[15px] font-medium">Language <span className="text-sm font-normal text-muted">English</span></div>
-        <div className="flex items-center justify-between gap-3 py-3 text-[15px] font-medium">Dark mode <Segmented label="Dark mode" options={THEMES} value={theme} onChange={setCitizenTheme} /></div>
+        <div className="flex items-center justify-between gap-3 py-3 text-[15px] font-medium">Dark mode <Segmented label="Dark mode" options={THEMES} value={theme} onChange={setResidentTheme} /></div>
         <Link to="/citizen/sms" className="flex items-center justify-between py-3 text-[15px] font-medium">
           Text alerts <span className="text-sm font-normal text-muted">{smsArea ? `On · ${smsArea}` : 'Off'} <span aria-hidden="true">›</span></span>
         </Link>

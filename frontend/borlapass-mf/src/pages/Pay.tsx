@@ -68,7 +68,7 @@ export function Pay(): React.ReactElement {
     return (
       <CitizenPage title={paid ? 'Paid' : failed ? 'Not paid' : 'Checking your payment'} back={{ to: '/borlapass', label: 'Back to BorlaPass' }}>
         <div className={`flex flex-col items-center gap-3 rounded-card p-6 text-center ${paid ? 'bg-good-bg text-good' : failed ? 'bg-act-bg text-act' : 'bg-raised'}`}>
-          {paid ? <CheckCircle2 className="h-10 w-10" aria-hidden="true" /> : failed ? <XCircle className="h-10 w-10" aria-hidden="true" /> : <Smartphone className="h-10 w-10 text-brand" aria-hidden="true" />}
+          {paid ? <CheckCircle2 className="h-10 w-10" aria-hidden="true" /> : failed ? <XCircle className="h-10 w-10" aria-hidden="true" /> : <Smartphone className="h-10 w-10 text-brand-dark" aria-hidden="true" />}
           <p className="text-lg font-semibold">
             {paid ? `GH₵ ${((s?.amountPesewas ?? 0) / 100).toFixed(2)} paid` : failed ? 'The payment did not go through' : 'Waiting for Paystack to confirm'}
           </p>
@@ -90,7 +90,7 @@ export function Pay(): React.ReactElement {
     return (
       <CitizenPage title="Approve on your phone" back={{ to: '/borlapass', label: 'Back to BorlaPass' }}>
         <div className="flex flex-col items-center gap-3 rounded-card bg-raised p-6 text-center">
-          <Smartphone className="h-10 w-10 text-brand" aria-hidden="true" />
+          <Smartphone className="h-10 w-10 text-brand-dark" aria-hidden="true" />
           <p className="text-lg font-semibold">Check your phone</p>
           <p className="text-sm text-muted">A MoMo prompt for GH₵ {amount} has gone to 024 ••• 5512. Enter your PIN there to approve. We never see your PIN.</p>
         </div>

@@ -1,3 +1,6 @@
+/* The brand kit's dark theme for residents, shared by every remote. */
+@import '@smartcity/design/src/dark.css';
+
 /* Loaded with ./App so the page is styled inside the shell. The shell supplies the base layer. */
 @tailwind components;
 @tailwind utilities;

@@ -35,7 +35,7 @@ export function Ask(): React.ReactElement {
       </Field>
       {kind === 'rule' ? (
         <div className="rounded-[18px] bg-raised p-3.5 text-[13px]">
-          <span className="font-medium">Today&apos;s rule: </span>{TODAY[system]} <Link to="/community/neighbourhood" className="font-medium text-brand">See all rules</Link>
+          <span className="font-medium">Today&apos;s rule: </span>{TODAY[system]} <Link to="/community/neighbourhood" className="font-medium text-brand-dark">See all rules</Link>
         </div>
       ) : null}
       <Field label="Neighbourhood">

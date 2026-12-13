@@ -103,7 +103,7 @@ export function Status(): React.ReactElement {
           );
         })}
       </ul>
-      <Link to="/myfeeder/alerts" className="text-center text-sm font-medium text-brand">See all power advisories</Link>
+      <Link to="/myfeeder/alerts" className="text-center text-sm font-medium text-brand-dark">See all power advisories</Link>
       <Note>Voltage is estimated from meters across the grid every 15 minutes.</Note>
     </CitizenPage>
   );

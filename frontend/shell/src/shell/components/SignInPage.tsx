@@ -54,7 +54,7 @@ export function SignInPage({
               </li>
             ))}
           </ul>
-          <Link to="/" className="text-center text-sm text-brand hover:text-brand-dark">
+          <Link to="/" className="text-center text-sm text-brand-dark hover:text-brand-dark">
             Back
           </Link>
         </div>

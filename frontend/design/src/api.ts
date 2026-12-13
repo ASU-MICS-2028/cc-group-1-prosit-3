@@ -360,13 +360,19 @@ const roleHeaders = (): Record<string, string> => {
   return headers;
 };
 
+let lastLive = 0;
+/** When the city API last answered a read on this page (ms since epoch), or 0 if it has not yet. */
+export const lastLiveAt = (): number => lastLive;
+
 export const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
   const headers: Record<string, string> = { Accept: 'application/json', ...roleHeaders() };
   const res = await fetch(`${resolveApiBaseUrl()}${path}`, { headers, signal });
   if (!res.ok) {
     throw new Error(`${path} returned HTTP ${res.status}`);
   }
-  return (await res.json()) as T;
+  const body = (await res.json()) as T;
+  lastLive = Date.now();
+  return body;
 };
 
 /** Thrown for a non-2xx answer; `message` is the API's own error text when it sent one. */

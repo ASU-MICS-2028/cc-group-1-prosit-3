@@ -113,7 +113,7 @@ export function ReportFlow({
           <div className="flex items-center gap-3 rounded-[20px] bg-raised p-3">
             <img src={photo} alt="Your photo" className="h-14 w-14 rounded-xl object-cover" />
             <span className="flex-1 text-sm font-medium">Photo added</span>
-            <button type="button" className="text-sm font-medium text-brand" onClick={() => setStep('photo')}>
+            <button type="button" className="text-sm font-medium text-brand-dark" onClick={() => setStep('photo')}>
               Retake
             </button>
           </div>
@@ -141,7 +141,7 @@ export function ReportFlow({
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-medium">Where?</span>
           <div className="flex items-center gap-3 rounded-[20px] border border-line p-3.5">
-            <MapPin className="h-5 w-5 text-brand" aria-hidden="true" />
+            <MapPin className="h-5 w-5 text-brand-dark" aria-hidden="true" />
             <span className="flex flex-1 flex-col">
               {movingPin ? (
                 <input
@@ -157,7 +157,7 @@ export function ReportFlow({
               )}
               <span className="text-xs text-muted">{where === place ? 'From your phone\u2019s location' : 'Set by you'}</span>
             </span>
-            <button type="button" className="text-sm font-medium text-brand" onClick={() => setMovingPin((m) => !m)}>
+            <button type="button" className="text-sm font-medium text-brand-dark" onClick={() => setMovingPin((m) => !m)}>
               {movingPin ? 'Done' : 'Move pin'}
             </button>
           </div>
@@ -193,7 +193,7 @@ export function ReportFlow({
       </div>
       {queued ? <Callout tone="watch">No connection right now. Your report is saved on this phone and will send by itself.</Callout> : <Callout tone="good">3 neighbours reported the same problem this week, so it moves up the list.</Callout>}
       {trackTo ? <ButtonLink to={trackTo} className="h-14 text-base">Follow my report</ButtonLink> : null}
-      <Link to={homeTo} className="text-center text-sm font-medium text-brand hover:text-brand-dark">
+      <Link to={homeTo} className="text-center text-sm font-medium text-brand-dark hover:text-brand-dark">
         Back to home
       </Link>
     </CitizenPage>
