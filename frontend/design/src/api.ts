@@ -170,6 +170,85 @@ export interface TelemetryReading {
   timestampUtc?: string;
 }
 
+export interface AirStation {
+  stationId: string;
+  zoneId: string;
+  name: string;
+  aqi: number;
+  level: string;
+  advice: string;
+  pm25: number;
+  sensorCount: number;
+  /** open-meteo (CAMS model readings), sensor (AMA AQ sensors) or seed (stored figure). */
+  source: string;
+  lastUpdatedUtc: string;
+}
+
+export interface AirForecast {
+  station: AirStation;
+  hours: Array<{ timeUtc: string; label: string; aqi: number }>;
+  bestTimeToGoOut: string;
+  conditions: { temperatureC: number; rainOutlook: string; floodRisk: string; noise: string };
+}
+
+export interface PlanningScenario {
+  scenarioId: string;
+  name: string;
+  madeBy: string;
+  mine: boolean;
+  year: string;
+  result: string;
+  state: string;
+  link: string | null;
+  createdAtUtc: string;
+}
+
+export interface Proposal {
+  proposalId: string;
+  area: string;
+  question: string;
+  status: 'open' | 'decided';
+  closesAtUtc: string | null;
+  voteCount: number;
+  caveat: string;
+  outcome: string;
+  yesPct: number | null;
+  myVote: string | null;
+  link: string;
+}
+
+export interface SdgIndicator {
+  indicatorId: string;
+  target: string;
+  title: string;
+  value: string;
+  detail: string;
+  status: 'on_track' | 'behind' | 'off_track';
+  progressPct: number;
+  /** published (official figure stored in the API) or live (worked out from this platform's data). */
+  source: string;
+}
+
+export interface Sdg11Report {
+  generatedAtUtc: string;
+  indicators: SdgIndicator[];
+}
+
+export interface PaymentConfig {
+  enabled: boolean;
+  testMode: boolean;
+  currency: string;
+}
+
+export interface PaymentStatus {
+  reference: string;
+  subscriptionId: string;
+  amountPesewas: number;
+  currency: string;
+  status: 'pending' | 'paid' | 'failed' | 'abandoned';
+  channel: string | null;
+}
+
 /*
  * The shell's roles (AMA_ADMIN, WASTE_DRIVER...) are newer than the role names the API's own
  * permission checks use (ama_official, driver). Data calls send the name the API checks for;
@@ -185,9 +264,32 @@ const API_ROLE: Record<string, string> = {
   BUSINESS_OWNER: 'subscriber',
 };
 
+/**
+ * A random id for this browser, sent as X-User-Id so the API can keep one vote per device and
+ * show a planner their own scenarios. It names no one; clearing site data makes a new one.
+ */
+export const deviceId = (): string => {
+  const KEY = 'smartcity.deviceId';
+  try {
+    const existing = window.localStorage.getItem(KEY);
+    if (existing) {
+      return existing;
+    }
+    const made = `dev-${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+    window.localStorage.setItem(KEY, made);
+    return made;
+  } catch {
+    return 'dev-no-storage';
+  }
+};
+
 const roleHeaders = (): Record<string, string> => {
   const shellRole = window.localStorage.getItem('smartcity.activeRole');
-  return shellRole ? { 'X-User-Role': API_ROLE[shellRole] ?? shellRole } : {};
+  const headers: Record<string, string> = { 'X-User-Id': deviceId() };
+  if (shellRole) {
+    headers['X-User-Role'] = API_ROLE[shellRole] ?? shellRole;
+  }
+  return headers;
 };
 
 export const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
@@ -199,11 +301,27 @@ export const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T>
   return (await res.json()) as T;
 };
 
+/** Thrown for a non-2xx answer; `message` is the API's own error text when it sent one. */
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 export const postJson = async <T>(path: string, body: unknown): Promise<T> => {
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json', ...roleHeaders() };
   const res = await fetch(`${resolveApiBaseUrl()}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
   if (!res.ok) {
-    throw new Error(`${path} returned HTTP ${res.status}`);
+    let message = `${path} returned HTTP ${res.status}`;
+    try {
+      const parsed = (await res.json()) as { error?: string };
+      if (parsed.error) {
+        message = parsed.error;
+      }
+    } catch {
+      // not JSON
+    }
+    throw new ApiError(res.status, message);
   }
   return (await res.json()) as T;
 };

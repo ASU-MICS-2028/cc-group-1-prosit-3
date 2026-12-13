@@ -39,6 +39,25 @@ terraform apply tfplan
 ```
 Gateway certificates are written to `deploy/terraform/.certs/` (git-ignored, mode 600).
 
+## Payments (Paystack, BorlaPass bills)
+Off until each environment has a secret `smartcity-accra/<env>/paystack` in Secrets Manager, holding
+`{"secretKey":"sk_test_...","publicKey":"pk_test_..."}` (the same shape as HealthConnect's `healthconnect/<env>/paystack`).
+The API reads it at start-up with the server's role (`compute.tf` allows `smartcity-accra/*/paystack-*`), so no key
+is ever in the repo, an image or GitHub. Apply `compute.tf` once, then create the secrets; the next deploy switches payments on.
+```bash
+# Copy the HealthConnect test keys across without printing them
+for env in staging production; do
+  aws secretsmanager create-secret --region af-south-1 --name "smartcity-accra/$env/paystack" \
+    --secret-string "$(aws secretsmanager get-secret-value --region af-south-1 --secret-id "healthconnect/$env/paystack" --query SecretString --output text)"
+done
+```
+Optional: set the Paystack webhook to `https://<cloudfront>/api/v1/payments/webhook`. Without it the payment page still
+confirms each payment with Paystack when the phone comes back.
+
+## Air quality
+`/api/v1/air/*` takes readings from Open-Meteo's free air-quality and weather APIs (no key) through the NAT, cached for
+30 minutes. AQ sensors can post to `POST /api/v1/air/readings` (role `sensor_gateway`). Set `AirQuality__Feed=off` to stop the outbound calls.
+
 ## Cost (rough, at the simulator's rate)
 About $64 a month always-on (Kinesis shard $17.50, app server $19, database $18.75, NAT $8.40), plus usage. EMR is about $0.20 a run. Full breakdown: `docs/finops/COST_MODEL.md`.
 

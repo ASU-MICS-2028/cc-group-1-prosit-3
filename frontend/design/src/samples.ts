@@ -1,4 +1,4 @@
-import type { Ablations, AuditEntry, CitySummary, DispatchPlan, EnergyFeeder, MapReduceOutputs, MlForecast, SmartBin, StateEstimation, Subscription, TrafficCorridor } from './api';
+import type { Ablations, AirForecast, AuditEntry, CitySummary, DispatchPlan, EnergyFeeder, MapReduceOutputs, MlForecast, PlanningScenario, Proposal, Sdg11Report, SmartBin, StateEstimation, Subscription, TrafficCorridor } from './api';
 
 /*
  * Sample data used when the city API cannot be reached. Generated from the API's own seed
@@ -696,4 +696,58 @@ export const SAMPLE_MAPREDUCE: MapReduceOutputs = {
       "recommended_window": true
     }
   ]
+};
+
+/* Fallbacks for the civic screens, the same figures the API seeds, shown only when the API can't be reached. */
+
+export const SAMPLE_AIR_FORECAST: AirForecast = {
+  station: { stationId: 'AQ_EAST_LEGON', zoneId: 'EAST_LEGON', name: 'East Legon', aqi: 86, level: 'Dusty, take care', advice: 'Harmattan dust is up. If you have asthma, keep windows shut until the evening.', pm25: 31, sensorCount: 3, source: 'seed', lastUpdatedUtc: '2026-12-12T12:00:00Z' },
+  hours: [
+    { timeUtc: '2026-12-12T12:00:00Z', label: '12 pm', aqi: 86 },
+    { timeUtc: '2026-12-12T15:00:00Z', label: '3 pm', aqi: 92 },
+    { timeUtc: '2026-12-12T18:00:00Z', label: '6 pm', aqi: 78 },
+    { timeUtc: '2026-12-12T21:00:00Z', label: '9 pm', aqi: 58 },
+    { timeUtc: '2026-12-13T00:00:00Z', label: '12 am', aqi: 44 },
+  ],
+  bestTimeToGoOut: 'After 9 pm',
+  conditions: { temperatureC: 33, rainOutlook: 'Friday', floodRisk: 'Watch', noise: 'Normal' },
+};
+
+const scenario = (scenarioId: string, name: string, madeBy: string, year: string, result: string, state: string, link: string | null): PlanningScenario =>
+  ({ scenarioId, name, madeBy, mine: false, year, result, state, link, createdAtUtc: '2026-12-01T09:00:00Z' });
+
+export const SAMPLE_SCENARIOS: PlanningScenario[] = [
+  scenario('SCN_BRT_KASOA', 'BRT line, Circle to Kasoa', 'Akosua Mensah', '2035', 'Commute from Kasoa −24 min', 'With residents', '/planning/compare'),
+  scenario('SCN_BASELINE_2040', 'Population if trends continue', 'AI baseline', '2040', 'Accra +1.4 million people', 'Baseline', '/planning/growth'),
+  scenario('SCN_ODAW_DRAINS', 'Drain upgrade, Odaw basin', 'Kwame Boateng', '2030', 'Homes flooded each year −62%', 'Approved, 3 Nov', null),
+  scenario('SCN_KANESHIE_LORRY', 'Move Kaneshie lorry park', 'Ama Owusu', '2032', 'Market congestion −30%, 400 traders moved', 'Draft', null),
+  scenario('SCN_SCHOOL_SOLAR', 'Solar on all AMA schools', 'Akosua Mensah', '2030', 'Grid demand −11 MW at noon', 'Draft', null),
+  scenario('SCN_ADABRAKA_6', 'Allow 6 storeys in Adabraka', 'Planning office', '2040', 'Homes for 38,000 more people', 'Turned down', null),
+];
+
+const proposal = (p: Partial<Proposal> & Pick<Proposal, 'proposalId' | 'area' | 'question' | 'status' | 'voteCount' | 'link'>): Proposal =>
+  ({ closesAtUtc: null, caveat: '', outcome: '', yesPct: null, myVote: null, ...p });
+
+export const SAMPLE_PROPOSALS: Proposal[] = [
+  proposal({ proposalId: 'circle-bus-priority', area: 'Traffic lights · Circle', question: 'Should buses get the first green at Circle?', status: 'open', closesAtUtc: '2026-12-18T23:59:00Z', voteCount: 412, link: '/community/proposal' }),
+  proposal({ proposalId: 'madina-night-bins', area: 'Bin routes · Madina', question: 'May bin trucks work at night to avoid traffic?', status: 'open', closesAtUtc: '2026-12-20T23:59:00Z', voteCount: 226, caveat: 'Trucks are loud after 22:00', link: '/community/discussion' }),
+  proposal({ proposalId: 'night-water-pressure', area: 'Water · All areas', question: 'May the AI lower water pressure at night to cut leaks?', status: 'open', closesAtUtc: '2027-01-03T23:59:00Z', voteCount: 98, caveat: 'Upstairs taps may run slower', link: '/community/discussion' }),
+  proposal({ proposalId: 'pedestrian-20s', area: 'Traffic lights · 8 junctions', question: 'Pedestrians always get at least 20 seconds to cross', status: 'decided', voteCount: 1340, yesPct: 68, outcome: 'Live since 25 Nov', link: '/community/result' }),
+  proposal({ proposalId: 'school-bins-first', area: 'Bin routes · All areas', question: 'Bins near schools emptied first', status: 'decided', voteCount: 980, outcome: 'Live', link: '/community/result' }),
+  proposal({ proposalId: 'no-clinic-cuts', area: 'Power · All areas', question: 'No AI power cuts to clinics', status: 'decided', voteCount: 2210, outcome: 'Live', link: '/community/result' }),
+  proposal({ proposalId: 'quiet-flood-sms', area: 'Flood SMS · East Legon', question: 'Quiet flood SMS at night unless severe', status: 'decided', voteCount: 760, yesPct: 64, outcome: 'Live since 9 Dec', link: '/community/neighbourhood' }),
+  proposal({ proposalId: 'adabraka-6-storeys', area: 'Building · Adabraka', question: 'Allow 6 storeys in Adabraka', status: 'decided', voteCount: 1905, yesPct: 41, outcome: 'Not adopted', link: '/community/result' }),
+];
+
+export const SAMPLE_SDG11: Sdg11Report = {
+  generatedAtUtc: '2026-12-12T12:00:00Z',
+  indicators: [
+    { indicatorId: '11.1-water', target: '11.1', title: 'Homes with safe water and sanitation', value: '72%', detail: 'Goal 90% by 2030; 68% in 2023', status: 'behind', progressPct: 80, source: 'published' },
+    { indicatorId: '11.2-transit', target: '11.2', title: 'People within 500 m of public transport', value: '61%', detail: 'Goal 80%; BRT plan would add 9 points', status: 'behind', progressPct: 76.3, source: 'published' },
+    { indicatorId: '11.3-participation', target: '11.3', title: 'Residents taking part in city decisions', value: '8,920', detail: 'Votes this month; 31 of 39 neighbourhoods', status: 'on_track', progressPct: 79.5, source: 'published' },
+    { indicatorId: '11.5-floods', target: '11.5', title: 'People affected by floods each year', value: '4,100', detail: 'Down from 9,800 in 2022', status: 'on_track', progressPct: 80, source: 'published' },
+    { indicatorId: '11.6-waste', target: '11.6', title: 'Waste collected and managed', value: '84%', detail: 'Goal 95%; sensors began July 2026', status: 'on_track', progressPct: 88.4, source: 'published' },
+    { indicatorId: '11.6-air', target: '11.6', title: 'Days with unhealthy air (PM2.5)', value: '96 a year', detail: 'Harmattan months are worst; goal under 60', status: 'off_track', progressPct: 62.5, source: 'published' },
+    { indicatorId: '11.7-green', target: '11.7', title: 'People within 400 m of green space', value: '38%', detail: 'Goal 60%; few new parks planned', status: 'off_track', progressPct: 63.3, source: 'published' },
+  ],
 };
