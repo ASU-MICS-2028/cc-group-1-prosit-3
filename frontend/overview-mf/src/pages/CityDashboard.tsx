@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { OctagonAlert, TriangleAlert } from 'lucide-react';
 import {
   Chip,
+  CityLiveAlerts,
   Hero,
   HeroText,
   Page,
@@ -96,6 +97,8 @@ export function CityDashboard(): React.ReactElement {
           </span>
         </div>
       </Hero>
+
+      <CityLiveAlerts staff limit={4} />
 
       {/* Laptops and wide monitors: the list on the left, every system at a glance on the right. */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
