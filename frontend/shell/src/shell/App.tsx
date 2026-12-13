@@ -405,8 +405,9 @@ function ShellLayout(): React.ReactElement {
           {isResident ? (
             <ResidentSideNav pathname={location.pathname} />
           ) : (
+            // Staff see the open app's menu only; the app switcher in the header moves between apps.
             <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto">
-              {loadedModules.map(({ config, manifest, status }) => {
+              {(activeModule ? [activeModule] : loadedModules).map(({ config, manifest, status }) => {
                 const filtered = manifest ? filterManifestForRole(manifest, role) : null;
                 const title = filtered ? filtered.title : config.fallbackTitle;
                 const menus = filtered ? filtered.menus : [];
