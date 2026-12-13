@@ -312,7 +312,8 @@ function ShellLayout(): React.ReactElement {
           )}
           {/*
             The team's logo, by the brand kit's rules: from 640 px the full logo with "Powered by Team Godabeg"
-            at 12 px under the wordmark; on phones residents get the logo alone and staff the bar mark alone.
+            at 12 px under the wordmark; on phones everyone gets the bar mark alone, because the mark and the name
+            together crowd a phone header.
             Reverse colours on the dark theme.
           */}
           <Link to={defaultPath} aria-label="SmartCity Accra, home" className="flex shrink-0 items-center py-1">
@@ -320,11 +321,7 @@ function ShellLayout(): React.ReactElement {
               <BrandLogo tone={dark ? 'reverse' : 'color'} tagline={false} className="h-8 w-auto" />
               <span className={`pl-[44px] text-[12px] leading-4 ${dark ? 'text-[#A2A2A7]' : 'text-muted'}`}>Powered by Team Godabeg</span>
             </span>
-            {isResident || isDriver ? (
-              <BrandLogo tone={dark ? 'reverse' : 'color'} tagline={false} className="h-7 w-auto sm:hidden" />
-            ) : (
-              <BrandMark label={false} className="h-9 w-9 sm:hidden" />
-            )}
+            <BrandMark tone={dark ? 'reverse' : 'color'} label={false} className="h-9 w-9 sm:hidden" />
           </Link>
         </div>
 
