@@ -21,6 +21,7 @@ public sealed class SmartCityApiFactory : WebApplicationFactory<Program>, IDispo
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = $"Data Source={_dbPath}",
+                ["AirQuality:Feed"] = "off",
             });
         });
     }

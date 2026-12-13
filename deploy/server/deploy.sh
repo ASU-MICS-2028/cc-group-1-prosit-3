@@ -14,7 +14,7 @@ aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS 
 SECRET=$(aws secretsmanager get-secret-value --region "$AWS_REGION" --secret-id "$DB_SECRET_ARN" --query SecretString --output text)
 DB_USER=$(jq -r .username <<<"$SECRET"); DB_PASS=$(jq -r .password <<<"$SECRET")
 export DB_CONNECTION="Host=$DB_HOST;Port=5432;Database=$DB_NAME;Username=$DB_USER;Password=\"$DB_PASS\";SSL Mode=Require;Trust Server Certificate=true"
-export REGISTRY HOST_PORT DATA_DIR="$BASE/$ENV/data"
+export REGISTRY HOST_PORT AWS_REGION APP_ENV="$ENV" DATA_DIR="$BASE/$ENV/data"
 
 mkdir -p "$DATA_DIR"
 aws s3 sync "s3://$DATALAKE/output/api/" "$DATA_DIR/" --region "$AWS_REGION" --delete --only-show-errors || true

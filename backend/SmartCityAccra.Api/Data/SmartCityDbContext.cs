@@ -80,4 +80,17 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
     public DbSet<EnergyFeederEntity> EnergyFeeders => Set<EnergyFeederEntity>();
     public DbSet<SubscriptionEntity> Subscriptions => Set<SubscriptionEntity>();
     public DbSet<AuditLogEntity> AuditLogs => Set<AuditLogEntity>();
+    public DbSet<AirStationEntity> AirStations => Set<AirStationEntity>();
+    public DbSet<PlanningScenarioEntity> PlanningScenarios => Set<PlanningScenarioEntity>();
+    public DbSet<ProposalEntity> Proposals => Set<ProposalEntity>();
+    public DbSet<ProposalVoteEntity> ProposalVotes => Set<ProposalVoteEntity>();
+    public DbSet<SdgIndicatorEntity> SdgIndicators => Set<SdgIndicatorEntity>();
+    public DbSet<PaymentEntity> Payments => Set<PaymentEntity>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // One vote per voter per proposal; a second vote changes the first.
+        modelBuilder.Entity<ProposalVoteEntity>().HasIndex(v => new { v.ProposalId, v.VoterId }).IsUnique();
+        modelBuilder.Entity<PaymentEntity>().HasIndex(p => p.SubscriptionId);
+    }
 }
