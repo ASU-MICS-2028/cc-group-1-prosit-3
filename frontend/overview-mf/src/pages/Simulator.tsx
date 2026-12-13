@@ -286,7 +286,7 @@ export function Simulator(): React.ReactElement {
               { label: 'Slowest road', value: `${Math.round(slowest.speedKmh)} km/h`, sub: slowest.name, tone: slowest.speedKmh < 12 ? 'act' : slowest.speedKmh < 22 ? 'watch' : 'good' },
               { label: 'Fullest drain', value: `${Math.round(worstDrain.levelPct)}%`, sub: worstDrain.name, tone: worstDrain.state },
               { label: 'Worst air', value: `Index ${worstAir.aqi}`, sub: worstAir.name, tone: worstAir.aqi > 150 ? 'act' : worstAir.aqi > 100 ? 'watch' : 'good' },
-              { label: 'Truck', value: `${s.truck.binsToday} bins emptied`, sub: s.truck.headingTo ? `Heading to ${s.zones.find((z) => z.id === s.truck.headingTo)?.name}` : 'Waiting for a full bin', tone: 'neutral' },
+              { label: 'Truck', value: `${s.truck.binsToday} ${s.truck.binsToday === 1 ? 'bin' : 'bins'} emptied`, sub: s.truck.headingTo ? `Heading to ${s.zones.find((z) => z.id === s.truck.headingTo)?.name}` : 'Waiting for a full bin', tone: 'neutral' },
             ].map((f) => (
               <div key={f.label} className="flex flex-col gap-1 rounded-card border border-line p-4">
                 <span className="text-[13px] text-muted">{f.label}</span>
