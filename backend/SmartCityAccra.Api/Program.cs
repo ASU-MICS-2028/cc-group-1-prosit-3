@@ -43,13 +43,25 @@ builder.Services.AddScoped<IAirQualityFeed>(sp =>
 builder.Services.AddSingleton(sp => PaystackSettings.From(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddHttpClient<IPaystack, PaystackClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddHttpClient<MesoraBlocksSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHttpClient<HttpSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<LogOnlySmsSender>();
 // Read per request, not here, so test hosts' settings apply.
 builder.Services.AddScoped<ISmsSender>(sp =>
-    string.Equals(sp.GetRequiredService<IConfiguration>()["Sms:Provider"], HttpSmsSender.Provider, StringComparison.OrdinalIgnoreCase)
-        ? sp.GetRequiredService<HttpSmsSender>()
-        : sp.GetRequiredService<LogOnlySmsSender>());
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var provider = config["Sms:Provider"];
+    if (string.Equals(provider, MesoraBlocksSmsSender.Provider, StringComparison.OrdinalIgnoreCase) ||
+        (string.IsNullOrWhiteSpace(provider) && MesoraBlocksSmsSender.IsConfigured(config)))
+    {
+        return sp.GetRequiredService<MesoraBlocksSmsSender>();
+    }
+    if (string.Equals(provider, HttpSmsSender.Provider, StringComparison.OrdinalIgnoreCase))
+    {
+        return sp.GetRequiredService<HttpSmsSender>();
+    }
+    return sp.GetRequiredService<LogOnlySmsSender>();
+});
 builder.Services.AddScoped<SmsService>();
 // The city simulator: one city per API instance, ticked by a background worker only while staff run it.
 builder.Services.AddSingleton<CitySimulator>();

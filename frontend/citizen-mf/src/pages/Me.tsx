@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Row, Segmented, setResidentTheme, useResidentTheme, zoneName, type ResidentTheme } from '@smartcity/design';
+import { CitizenPage, Row, Segmented, setResidentTheme, useReports, useResidentTheme, zoneName, type ResidentTheme } from '@smartcity/design';
 
 const THEMES: ReadonlyArray<{ value: ResidentTheme; label: string }> = [
   { value: 'system', label: 'Phone' },
@@ -30,6 +30,8 @@ const smsAreaName = (): string | null => {
 export function Me(): React.ReactElement {
   const { theme } = useResidentTheme();
   const smsArea = smsAreaName();
+  const reports = useReports();
+  const totalReports = 7 + reports.length;
   return (
     <CitizenPage title="Me" back={{ to: '/citizen', label: 'Back to home' }}>
       <section className="flex items-center gap-3.5">
@@ -41,7 +43,7 @@ export function Me(): React.ReactElement {
         <Link to="/citizen/sign-in" className="text-sm font-medium text-brand-dark">Edit</Link>
       </section>
       <div className="flex flex-col gap-4">
-        <Row title="My reports" sub="7 sent" to="/citizen/reports" />
+        <Row title="My reports" sub={`${totalReports} sent`} to="/citizen/reports" />
         <Row title="My votes and comments" sub="4" to="/community" />
         <Row title="Bills and payments" sub="1 due" to="/borlapass/pay" />
       </div>

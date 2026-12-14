@@ -304,6 +304,30 @@ public sealed class PaymentRouteTests : IDisposable
         var status = await _client.GetFromJsonAsync<PaymentStatusDto>($"/api/v1/payments/{checkout.Reference}");
         Assert.Equal("failed", status!.Status); // GHS 1.00 paid against an GHS 85.00 bill does not count
     }
+
+    [Fact]
+    public async Task CitizenReports_Create_List_And_UpdateStatus()
+    {
+        var createdResp = await _client.PostAsJsonAsync(
+            "/api/v1/reports",
+            new CreateCitizenReportRequest("R-9001", "Bin overflowing", "waste", "AMA Waste", "OSU", "Oxford Street, Osu", "Overflowing near junction", false));
+        Assert.Equal(HttpStatusCode.Created, createdResp.StatusCode);
+        var created = await createdResp.Content.ReadFromJsonAsync<CitizenReportDto>();
+        Assert.NotNull(created);
+        Assert.Equal("R-9001", created.Id);
+        Assert.Equal("OSU", created.ZoneId);
+        Assert.Equal("new", created.Status);
+
+        var list = await _client.GetFromJsonAsync<List<CitizenReportDto>>("/api/v1/reports?domain=waste");
+        Assert.NotNull(list);
+        Assert.Contains(list, r => r.Id == "R-9001");
+
+        var patchResp = await _client.PatchAsJsonAsync("/api/v1/reports/R-9001/status", new UpdateReportStatusRequest("assigned"));
+        Assert.Equal(HttpStatusCode.OK, patchResp.StatusCode);
+        var updated = await patchResp.Content.ReadFromJsonAsync<CitizenReportDto>();
+        Assert.NotNull(updated);
+        Assert.Equal("assigned", updated.Status);
+    }
 }
 
 public sealed class ParsingTests

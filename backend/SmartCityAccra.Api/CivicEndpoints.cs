@@ -1,5 +1,7 @@
 #nullable enable
 
+using Microsoft.EntityFrameworkCore;
+using SmartCityAccra.Api.Data;
 using SmartCityAccra.Api.Models;
 using SmartCityAccra.Api.Payments;
 using SmartCityAccra.Api.Services;
@@ -96,7 +98,96 @@ public static class CivicEndpoints
             await request.Body.CopyToAsync(buffer, ct);
             return await payments.WebhookAsync(buffer.ToArray(), request.Headers["x-paystack-signature"].FirstOrDefault(), ct);
         });
+
+        // Citizen issue reports (persisted in PostgreSQL / SQLite for residents and AMA officials)
+        app.MapGet("/api/v1/reports", async (string? domain, SmartCityDbContext db, CancellationToken ct) =>
+        {
+            var query = db.CitizenReports.AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(domain))
+            {
+                var d = domain.Trim().ToLowerInvariant();
+                query = query.Where(r => r.Domain == d);
+            }
+            var rows = (await query.ToListAsync(ct))
+                .OrderByDescending(r => r.SentAtUtc)
+                .Take(100)
+                .ToList();
+            return Results.Ok(rows.Select(ToReportDto).ToList());
+        });
+
+        app.MapPost("/api/v1/reports", async (CreateCitizenReportRequest request, HttpContext http, SmartCityDbContext db, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Label) || string.IsNullOrWhiteSpace(request.Domain))
+            {
+                return Results.BadRequest(new { error = "Label and Domain are required." });
+            }
+            var reportId = string.IsNullOrWhiteSpace(request.Id)
+                ? $"R-{Random.Shared.Next(2400, 9999)}"
+                : request.Id.Trim();
+            var existing = await db.CitizenReports.FirstOrDefaultAsync(r => r.ReportId == reportId, ct);
+            if (existing is not null)
+            {
+                return Results.Ok(ToReportDto(existing));
+            }
+            var now = DateTimeOffset.UtcNow;
+            var entity = new CitizenReportEntity
+            {
+                ReportId = reportId,
+                Label = request.Label.Trim(),
+                Domain = request.Domain.Trim().ToLowerInvariant(),
+                GoesTo = string.IsNullOrWhiteSpace(request.GoesTo) ? "the AMA" : request.GoesTo.Trim(),
+                ZoneId = string.IsNullOrWhiteSpace(request.ZoneId) ? "EAST_LEGON" : request.ZoneId.Trim().ToUpperInvariant(),
+                Place = request.Place?.Trim() ?? string.Empty,
+                Notes = request.Notes?.Trim() ?? string.Empty,
+                HasPhoto = request.HasPhoto,
+                Status = "new",
+                SentAtUtc = now,
+            };
+            var actor = resolveActor(http);
+            db.CitizenReports.Add(entity);
+            db.AuditLogs.Add(new AuditLogEntity
+            {
+                TimestampUtc = now,
+                ActorId = actor.ActorId,
+                ActorRole = actor.ActorRole,
+                Action = "CITIZEN_REPORT_CREATED",
+                TargetId = reportId,
+                Details = $"{entity.Label} ({entity.Domain}) in {entity.ZoneId}",
+            });
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/v1/reports/{entity.ReportId}", ToReportDto(entity));
+        });
+
+        app.MapPatch("/api/v1/reports/{reportId}/status", async (string reportId, UpdateReportStatusRequest request, HttpContext http, SmartCityDbContext db, CancellationToken ct) =>
+        {
+            var status = request.Status?.Trim().ToLowerInvariant() ?? string.Empty;
+            if (status is not ("new" or "assigned" or "resolved"))
+            {
+                return Results.BadRequest(new { error = "Status must be 'new', 'assigned', or 'resolved'." });
+            }
+            var entity = await db.CitizenReports.FirstOrDefaultAsync(r => r.ReportId == reportId, ct);
+            if (entity is null)
+            {
+                return Results.NotFound(new { error = $"Report '{reportId}' not found." });
+            }
+            var actor = resolveActor(http);
+            entity.Status = status;
+            db.AuditLogs.Add(new AuditLogEntity
+            {
+                TimestampUtc = DateTimeOffset.UtcNow,
+                ActorId = actor.ActorId,
+                ActorRole = actor.ActorRole,
+                Action = "CITIZEN_REPORT_STATUS_UPDATED",
+                TargetId = entity.ReportId,
+                Details = $"Status set to {status}",
+            });
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(ToReportDto(entity));
+        });
     }
+
+    private static CitizenReportDto ToReportDto(CitizenReportEntity e) =>
+        new(e.ReportId, e.Label, e.Domain, e.GoesTo, e.ZoneId, e.Place, e.Notes, e.HasPhoto, e.SentAtUtc, e.Status);
 }
 
 public static class ActorDefaults

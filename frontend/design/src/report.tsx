@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, Check, ImageUp, MapPin } from 'lucide-react';
-import { submitReading, type TelemetryReading } from './api';
+import { postJson, submitReading, type TelemetryReading } from './api';
 import { addReport } from './reports';
 import { Button, ButtonLink, Callout, CitizenPage, Note, Steps, textareaClass, type BackTo } from './ui';
 
@@ -160,11 +160,36 @@ export function ReportFlow({
     }
   };
 
+  const inferZoneFromPlace = (text: string, fallbackZone: string): string => {
+    const lower = text.toLowerCase();
+    if (lower.includes('osu') || lower.includes('oxford')) return 'OSU';
+    if (lower.includes('makola')) return 'MAKOLA';
+    if (lower.includes('madina')) return 'MADINA';
+    if (lower.includes('circle') || lower.includes('odawna')) return 'CIRCLE';
+    if (lower.includes('airport')) return 'AIRPORT';
+    if (lower.includes('spintex')) return 'SPINTEX';
+    if (lower.includes('tema')) return 'TEMA';
+    if (lower.includes('east legon') || lower.includes('lagos')) return 'EAST_LEGON';
+    return fallbackZone;
+  };
+
   const send = async (): Promise<void> => {
     setSending(true);
-    addReport({ id: reference, label: cat.label, domain: cat.domain, goesTo: cat.goesTo, zoneId, notes: [where !== place ? `At ${where}.` : '', notes.trim()].filter(Boolean).join(' '), hasPhoto: !!photo });
+    const resolvedZone = inferZoneFromPlace(where, zoneId);
+    const mergedNotes = [where !== place ? `At ${where}.` : '', notes.trim()].filter(Boolean).join(' ');
+    addReport({ id: reference, label: cat.label, domain: cat.domain, goesTo: cat.goesTo, zoneId: resolvedZone, notes: mergedNotes, hasPhoto: !!photo });
     try {
-      await submitReading({ domain: cat.domain, deviceId: `citizen-report-${reference}`, zoneId, primaryValue: 100, timestampUtc: new Date().toISOString() });
+      await postJson('/api/v1/reports', {
+        id: reference,
+        label: cat.label,
+        domain: cat.domain,
+        goesTo: cat.goesTo,
+        zoneId: resolvedZone,
+        place: where,
+        notes: mergedNotes,
+        hasPhoto: !!photo,
+      });
+      await submitReading({ domain: cat.domain, deviceId: `citizen-report-${reference}`, zoneId: resolvedZone, primaryValue: 100, timestampUtc: new Date().toISOString() }).catch(() => undefined);
       setQueued(false);
     } catch {
       setQueued(true);
@@ -317,7 +342,7 @@ export function ReportFlow({
         <span className="text-xs text-muted">Reference {reference} · today</span>
       </div>
       {queued ? <Callout tone="watch">No connection right now. Your report is saved on this phone and will send by itself.</Callout> : <Callout tone="good">3 neighbours reported the same problem this week, so it moves up the list.</Callout>}
-      {trackTo ? <ButtonLink to={trackTo} className="h-14 text-base">Follow my report</ButtonLink> : null}
+      {trackTo ? <ButtonLink to={`/citizen/reports/${reference}`} className="h-14 text-base">Follow my report</ButtonLink> : null}
       <Link to={homeTo} className="text-center text-sm font-medium text-brand-dark hover:text-brand-dark">
         Back to home
       </Link>

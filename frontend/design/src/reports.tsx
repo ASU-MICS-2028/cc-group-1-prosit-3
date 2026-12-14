@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, Chip, H2, Note, Table, type Tone } from './ui';
-import type { TelemetryReading } from './api';
+import { resolveApiBaseUrl, type TelemetryReading } from './api';
 
 /**
  * Citizen reports shared between the citizen app and the officials' dashboards. The API has no
@@ -45,16 +45,37 @@ export function addReport(r: Omit<CitizenReport, 'status' | 'sentAt'>): void {
 
 export function setReportStatus(id: string, status: ReportStatus): void {
   writeReports(readReports().map((r) => (r.id === id ? { ...r, status } : r)));
+  void fetch(`${resolveApiBaseUrl()}/api/v1/reports/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-User-Role': 'ama_official' },
+    body: JSON.stringify({ status }),
+  }).catch(() => undefined);
 }
 
-/** The stored reports, kept current when another screen (or tab) changes them. */
+/** The stored reports, kept current from the backend API and synced across tabs. */
 export function useReports(): CitizenReport[] {
   const [list, setList] = useState<CitizenReport[]>(readReports);
   useEffect(() => {
     const refresh = (): void => setList(readReports());
     window.addEventListener(EVENT, refresh);
     window.addEventListener('storage', refresh);
+
+    let active = true;
+    void fetch(`${resolveApiBaseUrl()}/api/v1/reports`)
+      .then((res) => (res.ok ? (res.json() as Promise<CitizenReport[]>) : null))
+      .then((serverRows) => {
+        if (!active || !Array.isArray(serverRows)) return;
+        const localRows = readReports();
+        const byId = new Map<string, CitizenReport>();
+        for (const row of localRows) byId.set(row.id, row);
+        for (const row of serverRows) byId.set(row.id, row);
+        const merged = Array.from(byId.values()).sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+        writeReports(merged);
+      })
+      .catch(() => undefined);
+
     return () => {
+      active = false;
       window.removeEventListener(EVENT, refresh);
       window.removeEventListener('storage', refresh);
     };

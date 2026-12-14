@@ -93,3 +93,29 @@ public sealed record PaymentStatusDto(
     string? Channel,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? PaidAtUtc);
+
+// --- Citizen Reports -------------------------------------------------------------------------
+
+public sealed record CitizenReportDto(
+    string Id,
+    string Label,
+    string Domain,
+    string GoesTo,
+    string ZoneId,
+    string Place,
+    string Notes,
+    bool HasPhoto,
+    DateTimeOffset SentAt,
+    string Status);
+
+public sealed record CreateCitizenReportRequest(
+    string? Id,
+    string Label,
+    string Domain,
+    string? GoesTo,
+    string? ZoneId,
+    string? Place,
+    string? Notes,
+    bool HasPhoto);
+
+public sealed record UpdateReportStatusRequest(string Status);
