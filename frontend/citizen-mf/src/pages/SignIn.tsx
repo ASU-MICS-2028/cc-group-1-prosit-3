@@ -17,10 +17,35 @@ interface AuthSessionResponse {
   maskedPhone: string;
 }
 
+const cleanGhanaLocal = (raw: string): string => {
+  let digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('233') && digits.length > 9) digits = digits.slice(3);
+  if (digits.startsWith('0')) digits = digits.slice(1);
+  return digits.slice(0, 9);
+};
+
+const formatGhanaLocal = (digits: string): string => {
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 5) return `${digits.slice(0, 2)} ${digits.slice(2)}`;
+  return `${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5)}`;
+};
+
+const getPhoneHint = (digits: string): { valid: boolean; text: string | null; isError: boolean } => {
+  if (digits.length === 0) return { valid: false, text: null, isError: false };
+  if (digits[0] !== '2' && digits[0] !== '5') {
+    return { valid: false, text: 'Ghana mobile numbers start with 2 or 5 after +233 (e.g. 24, 55, 20, 50).', isError: true };
+  }
+  if (digits.length < 9) {
+    const left = 9 - digits.length;
+    return { valid: false, text: `Enter ${left} more ${left === 1 ? 'digit' : 'digits'} (${digits.length}/9).`, isError: false };
+  }
+  return { valid: true, text: `Valid Ghana mobile: +233 ${formatGhanaLocal(digits)}`, isError: false };
+};
+
 /** Real passwordless SMS OTP sign-in for residents (backed by /api/v1/auth/otp/* & MesoraBlocks). */
 export function SignIn(): React.ReactElement {
   const navigate = useNavigate();
-  const [phone, setPhone] = useState('');
+  const [phoneDigits, setPhoneDigits] = useState('');
   const [challenge, setChallenge] = useState<OtpChallengeResponse | null>(null);
   const [code, setCode] = useState('');
   const [area, setArea] = useState(getArea);
@@ -28,16 +53,16 @@ export function SignIn(): React.ReactElement {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const normalizedPhone = phone.replace(/[\s-]/g, '');
-  const phoneOk = /^0?[25]\d{8}$/.test(normalizedPhone);
+  const phoneCheck = getPhoneHint(phoneDigits);
+  const phoneOk = phoneCheck.valid;
 
   const requestCode = async (): Promise<void> => {
+    if (!phoneOk) return;
     setBusy(true);
     setError(null);
     try {
-      const fullPhone = normalizedPhone.startsWith('0') ? normalizedPhone : `0${normalizedPhone}`;
       const res = await postJson<OtpChallengeResponse>('/api/v1/auth/otp/request', {
-        phone: fullPhone,
+        phone: `+233${phoneDigits}`,
         role: 'CITIZEN',
       });
       setChallenge(res);
@@ -72,17 +97,21 @@ export function SignIn(): React.ReactElement {
   return (
     <CitizenPage title="Sign in" layout="narrow" back={{ to: '/citizen/welcome', label: 'Back' }} aside={<SignInAside />}>
       <p className="text-center text-sm text-muted">Just your phone number. No password to remember.</p>
-      <Field label="Phone number">
+      <Field label="Phone number" hint={phoneCheck.text ?? undefined}>
         <div className="flex gap-2">
-          <span className={`${inputClass} flex items-center`}>+233</span>
+          <span className={`${inputClass} flex items-center font-mono font-semibold`}>+233</span>
           <input
-            className={`${inputClass} flex-1`}
-            inputMode="tel"
+            className={`${inputClass} flex-1 font-mono`}
+            inputMode="numeric"
             autoComplete="tel-national"
+            maxLength={11}
             placeholder="55 667 9339"
-            value={phone}
+            value={formatGhanaLocal(phoneDigits)}
             disabled={busy}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhoneDigits(cleanGhanaLocal(e.target.value));
+              setError(null);
+            }}
           />
         </div>
       </Field>

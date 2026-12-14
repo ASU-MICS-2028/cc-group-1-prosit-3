@@ -20,6 +20,42 @@ interface AuthSession {
   maskedPhone: string;
 }
 
+/** Strips +233 / leading 0 and non-digits, keeping at most 9 local Ghana digits. */
+const cleanGhanaLocal = (raw: string): string => {
+  let digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('233') && digits.length > 9) {
+    digits = digits.slice(3);
+  }
+  if (digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  return digits.slice(0, 9);
+};
+
+const formatGhanaLocal = (digits: string): string => {
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 5) return `${digits.slice(0, 2)} ${digits.slice(2)}`;
+  return `${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5)}`;
+};
+
+const getPhoneValidation = (digits: string): { valid: boolean; message: string | null; isError: boolean } => {
+  if (digits.length === 0) return { valid: false, message: null, isError: false };
+  if (digits[0] !== '2' && digits[0] !== '5') {
+    return { valid: false, message: 'Ghana mobile numbers start with 2 or 5 after +233 (e.g. 24, 55, 20, 50, 27).', isError: true };
+  }
+  if (digits.length < 9) {
+    const remaining = 9 - digits.length;
+    return { valid: false, message: `Enter ${remaining} more ${remaining === 1 ? 'digit' : 'digits'} (${digits.length}/9).`, isError: false };
+  }
+  return { valid: true, message: `Valid Ghana mobile: +233 ${formatGhanaLocal(digits)}`, isError: false };
+};
+
+const getPhoneHintClass = (check: { valid: boolean; isError: boolean }): string => {
+  if (check.isError) return 'text-xs font-medium text-act';
+  if (check.valid) return 'text-xs font-medium text-good';
+  return 'text-xs text-muted';
+};
+
 const resolveApiBase = (): string => {
   const win = window as unknown as { __SMARTCITY_API_URL__?: string };
   if (win.__SMARTCITY_API_URL__) {
@@ -45,22 +81,24 @@ export function SignInPage({
   onChoose: (role: UserRole) => void;
 }): React.ReactElement {
   const [selectedRole, setSelectedRole] = useState<UserRole>(current);
-  const [phone, setPhone] = useState('');
+  const [phoneDigits, setPhoneDigits] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const phoneOk = /^(\+?233|0)?[25]\d{8}$/.test(phone.replace(/[\s-]/g, ''));
+  const phoneCheck = getPhoneValidation(phoneDigits);
+  const phoneOk = phoneCheck.valid;
 
   const handleRequestOtp = async (): Promise<void> => {
+    if (!phoneOk) return;
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`${resolveApiBase()}/api/v1/auth/otp/request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ phone: phone.trim(), role: selectedRole }),
+        body: JSON.stringify({ phone: `+233${phoneDigits}`, role: selectedRole }),
       });
       const data = (await res.json()) as OtpChallenge & { error?: string };
       if (!res.ok) {
@@ -122,19 +160,34 @@ export function SignInPage({
             <label htmlFor="signin-phone" className="text-sm font-medium text-ink">
               Ghanaian mobile number
             </label>
-            <div className="flex items-center gap-2 rounded-[14px] border border-line bg-white px-3 py-2.5 focus-within:border-brand">
-              <Smartphone className="h-4 w-4 text-muted" aria-hidden="true" />
+            <div
+              className={`flex items-center overflow-hidden rounded-[14px] border bg-white focus-within:border-brand ${
+                phoneCheck.isError ? 'border-act' : 'border-line'
+              }`}
+            >
+              <span className="flex items-center gap-1.5 border-r border-line bg-raised px-3 py-2.5 font-mono text-sm font-semibold text-ink">
+                <Smartphone className="h-4 w-4 text-muted" aria-hidden="true" />
+                +233
+              </span>
               <input
                 id="signin-phone"
                 type="tel"
-                inputMode="tel"
-                placeholder="+233 55 667 9339 or 024 123 4567"
-                value={phone}
+                inputMode="numeric"
+                autoComplete="tel-national"
+                maxLength={11}
+                placeholder="55 667 9339"
+                value={formatGhanaLocal(phoneDigits)}
                 disabled={busy}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-transparent text-sm text-ink focus:outline-none"
+                onChange={(e) => {
+                  setPhoneDigits(cleanGhanaLocal(e.target.value));
+                  setError(null);
+                }}
+                className="w-full bg-transparent px-3 py-2.5 font-mono text-sm text-ink focus:outline-none"
               />
             </div>
+            {phoneCheck.message ? (
+              <p className={getPhoneHintClass(phoneCheck)}>{phoneCheck.message}</p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
