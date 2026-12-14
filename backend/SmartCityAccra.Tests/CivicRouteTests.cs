@@ -88,10 +88,10 @@ public sealed class CivicRouteTests : IDisposable
 
     public void Dispose() => _factory.Dispose();
 
-    private static HttpRequestMessage As(HttpMethod method, string path, string role, string? user = null, object? body = null)
+    private HttpRequestMessage As(HttpMethod method, string path, string role, string? user = null, object? body = null)
     {
         var req = new HttpRequestMessage(method, path);
-        req.Headers.Add("X-User-Role", role);
+        TestAuth.Apply(req.Headers, _factory.Services, role);
         if (user is not null)
         {
             req.Headers.Add("X-User-Id", user);
@@ -322,7 +322,13 @@ public sealed class PaymentRouteTests : IDisposable
         Assert.NotNull(list);
         Assert.Contains(list, r => r.Id == "R-9001");
 
-        var patchResp = await _client.PatchAsJsonAsync("/api/v1/reports/R-9001/status", new UpdateReportStatusRequest("assigned"));
+        // Only staff change a report's state; a request without a session is a resident.
+        var residentPatch = await _client.PatchAsJsonAsync("/api/v1/reports/R-9001/status", new UpdateReportStatusRequest("assigned"));
+        Assert.Equal(HttpStatusCode.Forbidden, residentPatch.StatusCode);
+
+        using var staff = _factory.CreateClient();
+        TestAuth.Apply(staff.DefaultRequestHeaders, _factory.Services, "ama_official");
+        var patchResp = await staff.PatchAsJsonAsync("/api/v1/reports/R-9001/status", new UpdateReportStatusRequest("assigned"));
         Assert.Equal(HttpStatusCode.OK, patchResp.StatusCode);
         var updated = await patchResp.Content.ReadFromJsonAsync<CitizenReportDto>();
         Assert.NotNull(updated);

@@ -20,10 +20,10 @@ public sealed class ReportTests : IDisposable
 
     public void Dispose() => _factory.Dispose();
 
-    private static HttpRequestMessage As(HttpMethod method, string path, string role, string user, object? body = null)
+    private HttpRequestMessage As(HttpMethod method, string path, string role, string user, object? body = null)
     {
         var req = new HttpRequestMessage(method, path);
-        req.Headers.Add("X-User-Role", role);
+        TestAuth.Apply(req.Headers, _factory.Services, role);
         req.Headers.Add("X-User-Id", user);
         if (body is not null)
         {

@@ -56,7 +56,7 @@ public static class SmsSecret
 
         string? Get(string name) => values.TryGetValue(name, out var value) ? value : null;
         var provider = (Get("provider") ?? "log").Trim().ToLowerInvariant();
-        return provider switch
+        Dictionary<string, string?> settings = provider switch
         {
             MesoraBlocksSmsSender.Provider => new()
             {
@@ -75,6 +75,17 @@ public static class SmsSecret
             "log" => new() { ["Sms:Provider"] = "log" },
             _ => throw new InvalidOperationException("The SMS secret's \"provider\" must be mesora, httpsms, or log."),
         };
+        // Sign-in settings kept in the same secret, so they need no new secret or server permission:
+        // the first City Executives' numbers, and the key that signs sessions (so they outlive a restart).
+        if (!string.IsNullOrWhiteSpace(Get("bootstrapExecutives")))
+        {
+            settings["Auth:BootstrapExecutives"] = Get("bootstrapExecutives");
+        }
+        if (!string.IsNullOrWhiteSpace(Get("signingKey")))
+        {
+            settings["Auth:SigningKey"] = Get("signingKey");
+        }
+        return settings;
     }
 
     private static string? ReadFromAws(string secretId)

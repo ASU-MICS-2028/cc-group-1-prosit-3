@@ -676,7 +676,7 @@ export { cx };
 
 /* ---------- role guard ---------- */
 
-export const activeRole = (): string => window.localStorage.getItem('smartcity.activeRole') ?? 'AMA_ADMIN';
+export const activeRole = (): string => window.localStorage.getItem('smartcity.activeRole') ?? 'CITIZEN';
 
 /** Menu permissions hide a link; this also stops someone opening the address directly. */
 export function Allowed({ roles, children }: { roles: readonly string[] } & Children): React.ReactElement {
