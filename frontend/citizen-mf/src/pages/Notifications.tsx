@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, CityLiveAlerts, Note, Row, Segmented, useArea } from '@smartcity/design';
+import { CitizenPage, Note, Row, Segmented, residentIncidents, simAge, useArea, useCityLive } from '@smartcity/design';
 import { Bell, Languages, MessageSquare } from 'lucide-react';
 
 type Kind = 'all' | 'warn' | 'reports' | 'votes';
-const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; when: string; urgent?: boolean; to?: string }> = [
+type Item = { kind: Exclude<Kind, 'all'>; title: string; body: string; when: string; urgent?: boolean; to?: string };
+
+/** Samples. While the simulator runs, its warnings take the place of the two sample warnings. */
+const ITEMS: Item[] = [
   { kind: 'warn', title: 'Flood warning, Boundary Road', body: 'Heavy rain from 2 pm. Move cars off low roads. Odawna drain is 80% full.', when: '12 min ago', urgent: true },
   { kind: 'reports', title: 'Crew booked for your report', body: 'Blocked drain on Boundary Road, tomorrow 8 to 11 am.', when: '1 h ago', to: '/citizen/reports' },
   { kind: 'warn', title: 'Dusty air today', body: 'Air index 86. Keep windows shut if you have asthma.', when: '7:02 am', to: '/citizen/air' },
@@ -15,7 +18,21 @@ const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; wh
 export function Notifications(): React.ReactElement {
   const [kind, setKind] = useState<Kind>('all');
   const area = useArea();
-  const shown = ITEMS.filter((i) => kind === 'all' || i.kind === kind);
+  const live = useCityLive();
+  const items: Item[] = live
+    ? [
+        ...residentIncidents(live, area).map<Item>((i) => ({
+          kind: 'warn',
+          title: i.title,
+          body: i.residentDetail || i.detail,
+          when: `${simAge(live, i)} · simulated`,
+          urgent: i.severity === 'act',
+          to: i.kind === 'air' ? '/citizen/air' : undefined,
+        })),
+        ...ITEMS.filter((i) => i.kind !== 'warn'),
+      ]
+    : ITEMS;
+  const shown = items.filter((i) => kind === 'all' || i.kind === kind);
   return (
     <CitizenPage
       title="Notifications"
@@ -30,7 +47,6 @@ export function Notifications(): React.ReactElement {
         </section>
       }
     >
-      <CityLiveAlerts zoneIds={[area]} limit={2} />
       <Segmented
         label="Show"
         full
@@ -55,7 +71,7 @@ export function Notifications(): React.ReactElement {
             </>
           );
           const cls = `flex flex-col gap-1 rounded-[18px] p-4 ${n.urgent ? 'border border-act bg-act-bg' : 'bg-raised'}`;
-          return <li key={n.title}>{n.to ? <Link to={n.to} className={`${cls} hover:bg-line`}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
+          return <li key={`${n.kind}-${n.title}`}>{n.to ? <Link to={n.to} className={`${cls} hover:bg-line`}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
         })}
       </ul>
       <Note>Warnings also come by SMS, even without data.</Note>

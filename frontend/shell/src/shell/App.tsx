@@ -29,6 +29,7 @@ import { Dropdown } from '@smartcity/design/src/ui';
 import { useLang } from '@smartcity/design/src/i18n';
 import { BrandLogo, BrandMark } from '@smartcity/design/src/brand';
 import { useResidentDark } from '@smartcity/design/src/theme';
+import { useCityAlerts } from '@smartcity/design/src/alerts';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
   createRemoteAppComponent,
@@ -58,6 +59,17 @@ const initials = (label: string): string =>
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('');
+
+/** The staff Alerts menu item counts the same open alerts its page lists, so the number moves with the simulator. */
+const ALERTS_MENU_ID = 'overview-alerts';
+
+function AlertsCount(): React.ReactElement | null {
+  const { alerts } = useCityAlerts();
+  if (alerts.length === 0) {
+    return null;
+  }
+  return <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">{alerts.length}</span>;
+}
 
 /** Residents use the city from their phones: five tabs instead of every app's menu. */
 const RESIDENT_ROLES: UserRole[] = ['CITIZEN', 'BUSINESS_OWNER'];
@@ -262,6 +274,12 @@ function ShellLayout(): React.ReactElement {
   }, [role, reloadNonce, loadRegistry]);
 
   const handleRoleChange = (nextRole: UserRole): void => {
+    if (nextRole !== role) {
+      // Drop the old role's apps first. Otherwise the catch-all route below sees the new home page
+      // (say /overview) missing from the old role's apps and sends the user to the old home (/citizen).
+      setRegistry(null);
+      setLoadedModules([]);
+    }
     setRole(nextRole);
     navigate(getDefaultPathForRole(nextRole));
   };
@@ -483,7 +501,9 @@ function ShellLayout(): React.ReactElement {
                               {Icon ? <Icon className="h-[18px] w-[18px]" /> : null}
                               {item.title}
                             </span>
-                            {item.badge !== undefined ? (
+                            {item.id === ALERTS_MENU_ID ? (
+                              <AlertsCount />
+                            ) : item.badge !== undefined ? (
                               <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">
                                 {item.badge}
                               </span>

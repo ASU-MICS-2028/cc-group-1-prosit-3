@@ -1,7 +1,25 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Car, CreditCard, ListChecks, Wind } from 'lucide-react';
-import { Chip, CityLiveAlerts, SAMPLE_BINS, SAMPLE_ENERGY, SourceBadge, combineSources, useApi, useArea, useLang, zoneName, type EnergyFeeder, type SmartBin, type Tone } from '@smartcity/design';
+import {
+  Chip,
+  CityLiveAlerts,
+  SAMPLE_BINS,
+  SAMPLE_ENERGY,
+  SourceBadge,
+  aqiWord,
+  combineSources,
+  residentIncidents,
+  useApi,
+  useArea,
+  useCityLive,
+  useLang,
+  zoneName,
+  type CityLive,
+  type EnergyFeeder,
+  type SmartBin,
+  type Tone,
+} from '@smartcity/design';
 
 const SHORTCUTS = [
   { label: 'Pay', to: '/borlapass/pay', icon: CreditCard },
@@ -10,8 +28,23 @@ const SHORTCUTS = [
   { label: 'My reports', to: '/citizen/reports', icon: ListChecks },
 ];
 
-const near = (t: (s: string) => string): Array<{ title: string; sub: string; right: React.ReactNode; to: string }> => [
-  { title: t('Heavy rain from 15:00'), sub: t('Avoid Odawna and Circle by car'), right: <Chip tone="watch">{t('Watch')}</Chip>, to: '/accramove/planner' },
+type NearRow = { title: string; sub: string; right: React.ReactNode; to: string };
+
+/**
+ * The first row: the sample rain warning. While the simulator runs, warnings show in "Happening now" above,
+ * so this row only says when there are none.
+ */
+const warning = (t: (s: string) => string, live: CityLive | null, area: string): NearRow | null => {
+  if (!live) {
+    return { title: t('Heavy rain from 15:00'), sub: t('Avoid Odawna and Circle by car'), right: <Chip tone="watch">{t('Watch')}</Chip>, to: '/accramove/planner' };
+  }
+  return residentIncidents(live, area).length > 0
+    ? null
+    : { title: t('No warnings right now'), sub: t('Roads, drains and air are fine'), right: <Chip tone="good">{t('Good')}</Chip>, to: '/citizen/notifications' };
+};
+
+const near = (t: (s: string) => string, live: CityLive | null, area: string): NearRow[] => [
+  ...[warning(t, live, area)].filter((r): r is NearRow => r !== null),
   { title: t('Your bin was emptied'), sub: 'Truck GR 4821-23', right: <span className="text-[13px] text-muted">08:40</span>, to: '/borlapass' },
   { title: t('Blocked drain fixed'), sub: t('Your report from Monday'), right: <Chip tone="good">{t('Done')}</Chip>, to: '/citizen/reports' },
   { title: t('Buses first at Circle?'), sub: t('Vote closes Friday'), right: <span className="rounded-[14px] bg-brand px-3 py-1.5 text-[13px] font-medium text-white">{t('Vote')}</span>, to: '/community/proposal' },
@@ -25,6 +58,10 @@ export function Home(): React.ReactElement {
   const myBin = bins.data[0];
   const feeder = energy.data.find((f) => f.zoneId === area);
   const power: [string, Tone] = feeder ? (feeder.estimatedVoltageV < 212 ? [t('Low voltage'), 'watch'] : [t('On'), 'good']) : [t('On'), 'good'];
+  // While staff run the city simulator, air and the warnings follow it; otherwise the samples stay.
+  const live = useCityLive();
+  const myAir = live?.zones?.find((z) => z.id === area);
+  const unread = live ? residentIncidents(live, area).length : 2;
 
   return (
     <div className="mx-auto flex w-full max-w-[440px] flex-col gap-5 text-ink lg:mx-0 lg:grid lg:max-w-[1180px] lg:grid-cols-2 lg:items-start lg:gap-x-8 lg:gap-y-6">
@@ -36,9 +73,9 @@ export function Home(): React.ReactElement {
           <span className="text-[13px] text-muted">{t('Welcome back,')}</span>
           <span className="text-lg font-medium">Ama Boateng</span>
         </span>
-        <Link to="/citizen/notifications" aria-label={t('Notifications, {n} new', { n: 2 })} className="relative flex h-11 w-11 items-center justify-center rounded-full bg-raised hover:bg-line">
+        <Link to="/citizen/notifications" aria-label={t('Notifications, {n} new', { n: unread })} className="relative flex h-11 w-11 items-center justify-center rounded-full bg-raised hover:bg-line">
           <Bell className="h-5 w-5" />
-          <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-act" aria-hidden="true" />
+          {unread > 0 ? <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-act" aria-hidden="true" /> : null}
         </Link>
       </header>
 
@@ -53,7 +90,8 @@ export function Home(): React.ReactElement {
           <p className="relative mt-1 text-2xl font-semibold">{zoneName(area)}</p>
           <div className="relative mt-4 grid grid-cols-2 gap-3 text-sm">
             <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
-              <span className="text-xs text-hero-muted">{t('Air')}</span>{t('Good')} · AQI 54
+              <span className="text-xs text-hero-muted">{t('Air')}</span>
+              {myAir ? `${t(aqiWord(myAir.aqi))} · AQI ${myAir.aqi}` : `${t('Good')} · AQI 54`}
             </span>
             <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
               <span className="text-xs text-hero-muted">{t('My bin')}</span>
@@ -91,7 +129,7 @@ export function Home(): React.ReactElement {
             {t('See all')}
           </Link>
         </div>
-        {near(t).map((n) => (
+        {near(t, live, area).map((n) => (
           <Link key={n.title} to={n.to} className="flex items-center gap-3 border-b border-line py-3 text-ink last:border-b-0">
             <span className="flex flex-1 flex-col">
               <span className="text-[15px] font-medium">{n.title}</span>
