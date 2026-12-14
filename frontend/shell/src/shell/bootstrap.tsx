@@ -11,3 +11,11 @@ if (rootEl) {
     </React.StrictMode>,
   );
 }
+
+// Lets phones install the app (Add to Home screen). Production builds only, so the dev server's
+// hot reload is never served from a cache. The worker itself never caches /api data.
+if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+  });
+}
