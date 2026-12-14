@@ -88,6 +88,20 @@ public sealed class CitizenReportEntity
     public DateTimeOffset SentAtUtc { get; set; }
 }
 
+public sealed class SmsOtpChallengeEntity
+{
+    [Key]
+    public string ChallengeId { get; set; } = string.Empty;
+    public string PhoneE164 { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public string Salt { get; set; } = string.Empty;
+    public string CodeHash { get; set; } = string.Empty;
+    public int Attempts { get; set; }
+    public bool Used { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset ExpiresAtUtc { get; set; }
+}
+
 public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> options) : DbContext(options)
 {
     public DbSet<SmartBinEntity> SmartBins => Set<SmartBinEntity>();
@@ -104,6 +118,7 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
     public DbSet<SmsSubscriberEntity> SmsSubscribers => Set<SmsSubscriberEntity>();
     public DbSet<SmsAlertEntity> SmsAlerts => Set<SmsAlertEntity>();
     public DbSet<CitizenReportEntity> CitizenReports => Set<CitizenReportEntity>();
+    public DbSet<SmsOtpChallengeEntity> SmsOtpChallenges => Set<SmsOtpChallengeEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -113,5 +128,6 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
         modelBuilder.Entity<SmsSubscriberEntity>().HasIndex(s => s.Area);
         modelBuilder.Entity<SmsAlertEntity>().HasIndex(a => a.CreatedAtUtc);
         modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.SentAtUtc);
+        modelBuilder.Entity<SmsOtpChallengeEntity>().HasIndex(c => c.PhoneE164);
     }
 }
