@@ -175,11 +175,13 @@ export function SignInPage({
                 inputMode="numeric"
                 autoComplete="tel-national"
                 maxLength={11}
-                placeholder="55 667 9339"
+                placeholder="** *** ****"
                 value={formatGhanaLocal(phoneDigits)}
                 disabled={busy}
                 onChange={(e) => {
                   setPhoneDigits(cleanGhanaLocal(e.target.value));
+                  setChallenge(null);
+                  setCode('');
                   setError(null);
                 }}
                 className="w-full bg-transparent px-3 py-2.5 font-mono text-sm text-ink focus:outline-none"
