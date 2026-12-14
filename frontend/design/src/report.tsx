@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Check, MapPin } from 'lucide-react';
+import { Camera, Check, ImageUp, MapPin } from 'lucide-react';
 import { submitReading, type TelemetryReading } from './api';
 import { addReport } from './reports';
 import { Button, ButtonLink, Callout, CitizenPage, Note, Steps, textareaClass, type BackTo } from './ui';
@@ -27,6 +27,73 @@ export const CATEGORIES: Record<string, ReportCategory> = {
 };
 
 type Step = 'photo' | 'details' | 'sent';
+
+type CameraState = 'off' | 'starting' | 'on' | 'blocked' | 'none';
+
+/** The browser can open the camera inside the page (laptops and phones on https or localhost). */
+const canUseCamera = (): boolean => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
+
+/**
+ * Live camera in the page. `capture="environment"` on a file input only opens the camera on phones;
+ * laptops show a file picker instead, so the photo step uses the camera API and keeps the file
+ * input as the fallback when that API is not available.
+ */
+function useCamera(): {
+  state: CameraState;
+  videoRef: React.RefObject<HTMLVideoElement>;
+  start: () => Promise<void>;
+  stop: () => void;
+  snap: () => Promise<string | null>;
+} {
+  const [state, setState] = useState<CameraState>('off');
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stop = useCallback((): void => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setState((s) => (s === 'on' || s === 'starting' ? 'off' : s));
+  }, []);
+
+  const start = useCallback(async (): Promise<void> => {
+    if (!canUseCamera()) {
+      setState('none');
+      return;
+    }
+    setState('starting');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => undefined);
+      }
+      setState('on');
+    } catch (err) {
+      const name = (err as DOMException)?.name;
+      setState(name === 'NotFoundError' || name === 'OverconstrainedError' ? 'none' : 'blocked');
+    }
+  }, []);
+
+  const snap = useCallback(async (): Promise<string | null> => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d')?.drawImage(video, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    return blob ? URL.createObjectURL(blob) : null;
+  }, []);
+
+  // Never leave the camera light on after leaving the step or the page.
+  useEffect(() => stop, [stop]);
+
+  return { state, videoRef, start, stop, snap };
+}
 
 /**
  * Report a problem in two steps, as in the design: a photo (blurred on the phone), then what and
@@ -61,11 +128,33 @@ export function ReportFlow({
   const [sending, setSending] = useState(false);
   const [reference] = useState(() => String(2400 + Math.floor(Math.random() * 600)));
   const fileRef = useRef<HTMLInputElement>(null);
+  const pickRef = useRef<HTMLInputElement>(null);
+  const camera = useCamera();
   const cat = CATEGORIES[category] ?? CATEGORIES.other;
+
+  const takePhoto = async (): Promise<void> => {
+    if (camera.state === 'on') {
+      const url = await camera.snap();
+      if (url) {
+        camera.stop();
+        setPhoto(url);
+        setStep('details');
+      }
+      return;
+    }
+    if (canUseCamera()) {
+      await camera.start();
+    } else {
+      // No camera API here (e.g. plain http on a phone): the phone's own camera opens from the file input.
+      fileRef.current?.click();
+    }
+  };
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (file) {
+      camera.stop();
       setPhoto(URL.createObjectURL(file));
       setStep('details');
     }
@@ -105,18 +194,38 @@ export function ReportFlow({
       <CitizenPage title={title} back={back} layout="narrow" aside={aside}>
         <p className="-mt-2 text-center text-xs text-muted">1 of 2</p>
         <div className="relative flex aspect-[3/4] max-h-[460px] w-full items-center justify-center overflow-hidden rounded-card bg-[#14141F]">
+          <video
+            ref={camera.videoRef}
+            playsInline
+            muted
+            aria-label="Camera preview"
+            className={`absolute inset-0 h-full w-full object-cover ${camera.state === 'on' ? '' : 'hidden'}`}
+          />
           <span aria-hidden="true" className="absolute inset-10 rounded-[18px] border-2 border-dashed border-white/40" />
-          <p className="relative max-w-[240px] text-center text-sm text-white/80">Fit the problem inside the corners</p>
+          <p className={`relative max-w-[240px] text-center text-sm text-white/80 ${camera.state === 'on' ? 'self-end pb-4' : ''}`} role="status">
+            {camera.state === 'starting'
+              ? 'Opening the camera…'
+              : camera.state === 'blocked'
+                ? 'The camera is blocked. Allow it in your browser settings, or choose a photo instead.'
+                : camera.state === 'none'
+                  ? 'No camera found on this device. Choose a photo instead.'
+                  : 'Fit the problem inside the corners'}
+          </p>
         </div>
         <Note className="text-center">Faces and number plates are blurred on your phone before the photo is sent.</Note>
-        <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={onFile} aria-label="Take or choose a photo" />
-        <Button className="h-14 text-base" onClick={() => fileRef.current?.click()}>
+        <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onFile} aria-hidden="true" />
+        <input ref={pickRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={onFile} aria-hidden="true" />
+        <Button className="h-14 text-base" onClick={() => void takePhoto()} disabled={camera.state === 'starting'}>
           <Camera className="h-5 w-5" aria-hidden="true" />
-          Take a photo
+          {camera.state === 'on' ? 'Take the photo' : 'Take a photo'}
         </Button>
-        <Button variant="secondary" onClick={() => setStep('details')}>
+        <Button variant="secondary" onClick={() => pickRef.current?.click()}>
+          <ImageUp className="h-5 w-5" aria-hidden="true" />
+          Choose a photo instead
+        </Button>
+        <button type="button" className="text-sm font-medium text-brand-dark hover:underline" onClick={() => { camera.stop(); setStep('details'); }}>
           Skip photo
-        </Button>
+        </button>
       </CitizenPage>
     );
   }
