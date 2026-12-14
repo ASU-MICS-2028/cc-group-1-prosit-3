@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bar, ButtonLink, Card, Chip, Fig, Figs, H2, Page, SAMPLE_BINS, SAMPLE_DISPATCH, SAMPLE_SUBSCRIPTIONS, Table, binPlace, combineSources, fillColor, fullIn, tierLabel, useApi, ReportsQueue, type DispatchPlan, type SmartBin, type Subscription } from '@smartcity/design';
+import { Bar, BatchNote, ButtonLink, Card, Chip, Fig, Figs, H2, Page, SAMPLE_BINS, SAMPLE_DISPATCH, SAMPLE_SUBSCRIPTIONS, Table, binPlace, combineSources, fillColor, fullIn, tierLabel, useApi, useBatch, zoneName, ReportsQueue, type DispatchPlan, type SmartBin, type Subscription } from '@smartcity/design';
 
 const TRUCKS = [
   { plate: 'GR 4821-23', who: 'Kofi Asante · on route', where: 'Stop 3 of 5: Kwame Nkrumah Circle', tone: 'good' as const, state: 'On route' },
@@ -14,6 +14,7 @@ export function Ops(): React.ReactElement {
   const over80 = bins.data.filter((b) => b.fillPct >= 80);
   const onRoute = over80.filter((b) => plan.data.stops.some((s) => s.binId === b.binId)).length;
   const monthly = subs.data.reduce((s, x) => s + x.monthlyFeeGhs, 0);
+  const batch = useBatch();
 
   return (
     <Page
@@ -67,6 +68,22 @@ export function Ops(): React.ReactElement {
               </tr>
             ))}
         </Table>
+      </section>
+      <section className="flex flex-col gap-3">
+        <H2>Areas that need a truck, from the nightly job</H2>
+        <Table head={['Area', 'Bins', 'At 80% or more', 'Share at 80% or more', 'Average fill', 'Send a truck']} widths={[24, 12, 14, 18, 16, 16]} minWidth={680}>
+          {batch.data.job3_waste_zone_readiness.map((z) => (
+            <tr key={z.zone_id}>
+              <td className="font-medium">{zoneName(z.zone_id)}</td>
+              <td>{z.total_bins}</td>
+              <td>{z.critical_bins_count}</td>
+              <td>{Math.round(z.pct_over_threshold)}%</td>
+              <td>{Math.round(z.avg_latest_fill_pct)}%</td>
+              <td>{z.priority_dispatch ? <Chip tone="act">First</Chip> : <Chip tone="good">Can wait</Chip>}</td>
+            </tr>
+          ))}
+        </Table>
+        <BatchNote data={batch.data} source={batch.source} />
       </section>
       <ReportsQueue domain="waste" title="Waste reports to sort" />
     </Page>

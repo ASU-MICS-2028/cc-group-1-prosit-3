@@ -136,6 +136,12 @@ export interface MapReduceOutputs {
   job2_top_anomalies: Array<{ neighbourhood_id: string; hour: number; mean_kwh: number; variance_kwh: number; mean_voltage_v: number; anomaly_flag: boolean; readings: number }>;
   job3_waste_zone_readiness: Array<{ zone_id: string; total_bins: number; critical_bins_count: number; pct_over_threshold: number; avg_latest_fill_pct: number; priority_dispatch: boolean }>;
   job4_best_dispatch_window_per_zone: Array<{ zone_id: string; hour: number; avg_fill_pct: number; avg_speed_kmh: number; avg_vehicles?: number; dispatch_efficiency_score: number; recommended_window: boolean }>;
+  /** Where the run happened: "emr" for the cluster, "local" for the sample run on a laptop. Older files leave it out. */
+  run_source?: 'emr' | 'local';
+  /** When the run finished, ISO time. */
+  run_at?: string;
+  /** What it read, in words, such as "Sensor readings from S3, 12 to 13 Dec". */
+  run_input?: string;
 }
 
 /** GET /api/v1/analytics/ablations. The live API sends the headline ratios only; record counts, loads and the scale run come from the offline report. */

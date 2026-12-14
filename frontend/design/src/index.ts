@@ -9,3 +9,4 @@ export * from './reports';
 export * from './brand';
 export * from './theme';
 export * from './sim';
+export * from './batch';
