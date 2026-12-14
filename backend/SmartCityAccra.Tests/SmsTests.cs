@@ -85,7 +85,7 @@ public sealed class SmsRouteTests : IDisposable
     private HttpClient As(string role)
     {
         var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-User-Role", role);
+        TestAuth.Apply(client.DefaultRequestHeaders, _factory.Services, role);
         return client;
     }
 

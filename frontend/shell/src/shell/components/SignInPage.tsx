@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, Lock, Smartphone } from 'lucide-react';
+import { Check, ChevronRight, Eye, Lock, Smartphone } from 'lucide-react';
 import { BrandLogo } from '@smartcity/design/src/brand';
+import { ALL_ROLES } from '@modules/access';
+import { resolveApiBaseUrl, type IAuthSession } from '@modules/session';
 import type { IRoleMeta, UserRole } from '@/types';
 
 interface OtpChallenge {
@@ -12,13 +14,10 @@ interface OtpChallenge {
   devCode: string | null;
 }
 
-interface AuthSession {
-  authenticated: boolean;
-  sessionToken: string;
-  role: UserRole;
-  defaultPath: string;
-  maskedPhone: string;
-}
+/** Residents and businesses sign themselves up. Staff numbers have to be added by a City Executive first. */
+const PUBLIC_ROLES: UserRole[] = ['CITIZEN', 'BUSINESS_OWNER'];
+const publicRoles = ALL_ROLES.filter((r) => PUBLIC_ROLES.includes(r.role));
+const staffRoles = ALL_ROLES.filter((r) => !PUBLIC_ROLES.includes(r.role));
 
 /** Strips +233 / leading 0 and non-digits, keeping at most 9 local Ghana digits. */
 const cleanGhanaLocal = (raw: string): string => {
@@ -56,35 +55,21 @@ const getPhoneHintClass = (check: { valid: boolean; isError: boolean }): string 
   return 'text-xs text-muted';
 };
 
-const resolveApiBase = (): string => {
-  const win = window as unknown as { __SMARTCITY_API_URL__?: string };
-  if (win.__SMARTCITY_API_URL__) {
-    return win.__SMARTCITY_API_URL__.replace(/\/$/, '');
-  }
-  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    return 'http://localhost:8000';
-  }
-  return '';
-};
+const resolveApiBase = resolveApiBaseUrl;
 
 /**
- * Passwordless SMS OTP sign-in for all 7 SmartCity Accra roles (powered by MesoraBlocks SMS).
+ * Passwordless SMS OTP sign-in. Residents and businesses sign up with any Ghanaian number; city staff roles
+ * only work for numbers a City Executive has added, and the server checks that before it sends a code.
  * Every OTP request and verification is logged to the backend AuditLogs.
  */
 export function SignInPage({
-  roles,
-  current,
   canReturnToApp = false,
   onAuthenticated,
-  onDemoPreview,
 }: {
-  roles: readonly IRoleMeta[];
-  current: UserRole;
   canReturnToApp?: boolean;
-  onAuthenticated: (role: UserRole) => void;
-  onDemoPreview: (role: UserRole) => void;
+  onAuthenticated: (session: IAuthSession) => void;
 }): React.ReactElement {
-  const [selectedRole, setSelectedRole] = useState<UserRole>(current);
+  const [selectedRole, setSelectedRole] = useState<UserRole>('CITIZEN');
   const [phoneDigits, setPhoneDigits] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const [code, setCode] = useState('');
@@ -128,13 +113,11 @@ export function SignInPage({
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ challengeId: challenge.challengeId, code: code.trim() }),
       });
-      const data = (await res.json()) as AuthSession & { error?: string };
+      const data = (await res.json()) as IAuthSession & { error?: string };
       if (!res.ok) {
         setError(data.error ?? `Verification failed (HTTP ${res.status}).`);
       } else {
-        window.localStorage.setItem('smartcity.sessionToken', data.sessionToken);
-        window.localStorage.setItem('smartcity.sessionPhone', data.maskedPhone);
-        onAuthenticated(data.role);
+        onAuthenticated(data);
       }
     } catch {
       setError('Could not verify code with the server.');
@@ -142,6 +125,60 @@ export function SignInPage({
       setBusy(false);
     }
   };
+
+  // A read-only look at the selected role's screens, issued by the server. It can't change anything.
+  const handleDemoPreview = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${resolveApiBase()}/api/v1/auth/preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ role: selectedRole }),
+      });
+      const data = (await res.json()) as IAuthSession & { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? `The demo preview is not available (HTTP ${res.status}).`);
+      } else {
+        onAuthenticated(data);
+      }
+    } catch {
+      setError('Could not reach the authentication server.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pickRole = (role: UserRole): void => {
+    setSelectedRole(role);
+    setChallenge(null);
+    setError(null);
+  };
+
+  const roleButton = (r: IRoleMeta): React.ReactElement => (
+    <li key={r.role}>
+      <button
+        type="button"
+        onClick={() => pickRole(r.role)}
+        aria-current={r.role === selectedRole ? 'true' : undefined}
+        className={`flex w-full items-center gap-3 rounded-[14px] border px-3.5 py-2.5 text-left transition-colors ${
+          r.role === selectedRole ? 'border-brand bg-brand-tint' : 'border-line hover:bg-raised'
+        }`}
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-medium">{r.label}</span>
+          <span className="text-xs text-muted">{r.agency}</span>
+        </span>
+        {r.role === selectedRole ? (
+          <Check className="h-4 w-4 text-brand-dark" aria-hidden="true" />
+        ) : (
+          <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
+        )}
+      </button>
+    </li>
+  );
+
+  const staffPicked = !PUBLIC_ROLES.includes(selectedRole);
 
   return (
     <div className="flex min-h-screen flex-wrap bg-white font-sans text-ink">
@@ -197,35 +234,21 @@ export function SignInPage({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-ink">Role</span>
-            <ul className="grid max-h-[240px] grid-cols-1 gap-1.5 overflow-y-auto pr-1">
-              {roles.map((r) => (
-                <li key={r.role}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedRole(r.role);
-                      setChallenge(null);
-                      setError(null);
-                    }}
-                    aria-current={r.role === selectedRole ? 'true' : undefined}
-                    className={`flex w-full items-center gap-3 rounded-[14px] border px-3.5 py-2.5 text-left transition-colors ${
-                      r.role === selectedRole ? 'border-brand bg-brand-tint' : 'border-line hover:bg-raised'
-                    }`}
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-sm font-medium">{r.label}</span>
-                      <span className="text-xs text-muted">{r.agency}</span>
-                    </span>
-                    {r.role === selectedRole ? (
-                      <Check className="h-4 w-4 text-brand-dark" aria-hidden="true" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
-                    )}
-                  </button>
-                </li>
-              ))}
+            <span className="text-sm font-medium text-ink">I am signing in as</span>
+            <ul className="grid grid-cols-1 gap-1.5" aria-label="Residents and businesses">
+              {publicRoles.map(roleButton)}
             </ul>
+            <details className="group mt-1" open={staffPicked}>
+              <summary className="cursor-pointer list-none rounded-[14px] px-1 py-1.5 text-[13px] font-medium text-brand-dark hover:underline">
+                City staff sign-in
+              </summary>
+              <p className="px-1 pb-2 text-xs text-muted">
+                Only numbers your City Executive has added can sign in as staff.
+              </p>
+              <ul className="grid max-h-[240px] grid-cols-1 gap-1.5 overflow-y-auto pr-1" aria-label="City staff">
+                {staffRoles.map(roleButton)}
+              </ul>
+            </details>
           </div>
 
           {challenge ? (
@@ -296,10 +319,13 @@ export function SignInPage({
             )}
             <button
               type="button"
-              onClick={() => onDemoPreview(selectedRole)}
-              className="text-muted underline hover:text-ink"
+              disabled={busy}
+              onClick={() => void handleDemoPreview()}
+              title="Opens the selected role's screens read-only. Nothing can be changed."
+              className="inline-flex items-center gap-1 text-muted underline hover:text-ink disabled:opacity-50"
             >
-              Demo preview without SMS
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              Read-only demo preview
             </button>
           </div>
         </div>

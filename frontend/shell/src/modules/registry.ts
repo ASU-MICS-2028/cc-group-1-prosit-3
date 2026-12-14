@@ -20,12 +20,16 @@ export const fetchShellRegistry = async (
   signal?: AbortSignal,
 ): Promise<IShellRegistryResponse> => {
   const baseUrl = resolveApiBaseUrl();
+  // The signed session decides the role; the X-User-Role header only counts for residents and
+  // businesses who have not signed in (the API ignores it for staff roles).
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-User-Role': role };
+  const token = window.localStorage.getItem('smartcity.sessionToken');
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   const response = await fetch(`${baseUrl}/api/v1/shell/registry`, {
     method: 'GET',
-    headers: {
-      Accept: 'application/json',
-      'X-User-Role': role,
-    },
+    headers,
     signal,
   });
 

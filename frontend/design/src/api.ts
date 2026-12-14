@@ -325,17 +325,22 @@ export const SAMPLE_SMS_STATUS: SmsStatus = {
 
 /*
  * The shell's roles (AMA_ADMIN, WASTE_DRIVER...) are newer than the role names the API's own
- * permission checks use (ama_official, driver). Data calls send the name the API checks for;
- * the shell registry call keeps the shell role.
+ * permission checks use (ama_official, driver). Only resident and business names are still sent
+ * as a header, for visitors who have not signed in; staff powers come from the signed session
+ * token alone, which the API checks on every call.
  */
-const API_ROLE: Record<string, string> = {
-  AMA_ADMIN: 'ama_official',
-  WASTE_OFFICIAL: 'ama_official',
-  POWER_OFFICIAL: 'ama_official',
-  TRAFFIC_OFFICIAL: 'ama_official',
-  WASTE_DRIVER: 'driver',
+const PUBLIC_API_ROLE: Record<string, string> = {
   CITIZEN: 'resident',
   BUSINESS_OWNER: 'subscriber',
+};
+
+/** The signed session token from SMS sign-in (or the read-only demo preview), if any. */
+export const sessionToken = (): string | null => {
+  try {
+    return window.localStorage.getItem('smartcity.sessionToken');
+  } catch {
+    return null;
+  }
 };
 
 /**
@@ -358,10 +363,16 @@ export const deviceId = (): string => {
 };
 
 const roleHeaders = (): Record<string, string> => {
-  const shellRole = window.localStorage.getItem('smartcity.activeRole');
   const headers: Record<string, string> = { 'X-User-Id': deviceId() };
-  if (shellRole) {
-    headers['X-User-Role'] = API_ROLE[shellRole] ?? shellRole;
+  const token = sessionToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+    return headers;
+  }
+  const shellRole = window.localStorage.getItem('smartcity.activeRole');
+  const publicRole = shellRole ? PUBLIC_API_ROLE[shellRole] : undefined;
+  if (publicRole) {
+    headers['X-User-Role'] = publicRole;
   }
   return headers;
 };

@@ -40,4 +40,16 @@ test('shell registry fetches dynamically from /api/v1/shell/registry instead of 
   );
   assert.match(registrySource, /\/api\/v1\/shell\/registry/);
   assert.match(registrySource, /X-User-Role/);
+  // Staff roles come from the signed session token, which the registry call sends.
+  assert.match(registrySource, /Authorization/);
+});
+
+test('the shell has no role switcher: the signed session decides the role', () => {
+  const appSource = fs.readFileSync(path.join(frontendRoot, 'shell', 'src', 'shell', 'App.tsx'), 'utf-8');
+  assert.doesNotMatch(appSource, /View the platform as/);
+  assert.doesNotMatch(appSource, /handleRoleChange/);
+  assert.match(appSource, /checkSession/);
+  const apiSource = fs.readFileSync(path.join(frontendRoot, 'design', 'src', 'api.ts'), 'utf-8');
+  assert.match(apiSource, /Bearer/);
+  assert.doesNotMatch(apiSource, /AMA_ADMIN: 'ama_official'/);
 });

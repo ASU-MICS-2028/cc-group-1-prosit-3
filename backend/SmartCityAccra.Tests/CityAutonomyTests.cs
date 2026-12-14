@@ -90,7 +90,7 @@ public sealed class CityCloudRouteTests(SimulatorApiFactory factory) : IClassFix
     public async Task Cloud_route_hands_readings_to_the_gateways_and_counts_them_coming_back()
     {
         var staff = factory.CreateClient();
-        staff.DefaultRequestHeaders.Add("X-User-Role", "ama_official");
+        TestAuth.Apply(staff.DefaultRequestHeaders, factory.Services, "ama_official");
 
         var bad = await staff.PostAsJsonAsync("/api/v1/simulator/start", new { scenario = "auto", route = "pigeon" });
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, bad.StatusCode);
