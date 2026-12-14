@@ -9,7 +9,11 @@ services:
       # BorlaPass payments switch on once this secret exists in Secrets Manager (backend Payments/PaystackSecret.cs).
       # The API reads it with the server's own role; the key never sits in this file or the container settings.
       AWS_REGION: ${AWS_REGION}
+      # The city simulator tags cloud readings with this, so they come back to this environment only.
+      APP_ENV: ${APP_ENV}
       PAYSTACK_SECRET_ID: smartcity-accra/${APP_ENV}/paystack
+      # Real texts once this secret exists (backend Sms/SmsSecret.cs); until then they are only logged
+      SMS_SECRET_ID: smartcity-accra/${APP_ENV}/sms
     volumes:
       - ${DATA_DIR}:/app/data:ro # EMR MapReduce results synced from S3 output/api/
     restart: unless-stopped

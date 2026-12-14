@@ -33,7 +33,7 @@ parts:
     name: "D · C# .NET 10 Backend API & Route Tests"
     rubric: "System Integration"
   - label: part-frontend
-    name: "E · React PWA (Driver, Subscriber, AMA)"
+    name: "E · Web App (Staff, Residents, Drivers)"
     rubric: "User Experience"
   - label: part-cloud
     name: "F · AWS Cloud, EMR Execution & CI/CD"
@@ -196,46 +196,43 @@ cards:
   - issue: 10
     owner: Xenongt1
     part: part-frontend
-    status: urgent
-    title: "React 19 PWA: Waste Driver Map ('Uber for Waste') & Subscriber Portal"
-    what: "Interactive Accra Leaflet/OpenStreetMap view showing live smart bins (Green/Amber/Red), traffic-aware pickup queue, 'Collect Bin' action, and Resident 24/7 Subscription portal."
-    why: "Core citizen & driver user experience demonstrating the subscription revenue model and live dispatch."
-    already_done: "Backend API contract & OpenAPI endpoints are ready on `/api/v1/waste/*` and `/api/v1/subscriptions`."
-    where: "`frontend/src/pages/DriverMap.tsx`, `frontend/src/pages/SubscriberPortal.tsx`"
-    how_to_run: "cd frontend && npm ci && npm run dev"
-    done_when: "Driver can view bins on Accra map, accept optimized route, mark bin collected; Subscriber can pick a 24/7 plan; Vitest coverage >=70%."
+    status: merged
+    title: "Waste Driver Route ('Uber for Waste') & BorlaPass Resident Bins and Bills"
+    what: "Driver view with the route to bins at 85% or more and a 'Collect' action; BorlaPass for residents (my bin, plans, bills paid through Paystack test mode, business compounds, overflow reports)."
+    why: "Core citizen and driver experience: the subscription revenue model and live dispatch."
+    already_done: "Built as micro-frontends: driver in `frontend/waste-mf/src/pages/Driver.tsx`, BorlaPass in `frontend/borlapass-mf/`. Payments switch on once the `smartcity-accra/<env>/paystack` secret exists (Paystack keys workflow)."
+    where: "`frontend/waste-mf/`, `frontend/borlapass-mf/`, `backend/SmartCityAccra.Api/Payments/`"
+    how_to_run: "cd frontend && npm ci && npm run dev  (with the API on :8000)"
+    done_when: "Driver sees the route and marks a bin collected; a resident sees their bin and pays a bill on staging; Liza signs off (#18)."
     steps:
-      - "Scaffold Vite + React 19 + TS + Tailwind 4 + `leaflet` / `react-leaflet` in `frontend/`."
-      - "Connect to `GET /api/v1/waste/bins`, `GET /api/v1/waste/dispatch`, and `POST /api/v1/waste/bins/{id}/collect`."
-      - "Add Subscriber 24/7 MoMo mock checkout connected to `POST /api/v1/subscriptions`."
-      - "Add Vitest component tests covering Driver & Subscriber flows."
-
+      - "On staging, sign in as Waste driver and collect a bin on the route."
+      - "Sign in as a resident, open BorlaPass and pay a test bill once the Paystack secret is set."
+      - "Hand to Liza for sign-off, then close this issue."
   - issue: 11
     owner: Xenongt1
     part: part-frontend
-    status: urgent
-    title: "React 19 PWA: AMA SmartCity Operations & MapReduce Dashboard"
-    what: "Unified AMA dashboard displaying Traffic Hotspots (Top-10 intersections + adaptive signal status), Energy Grid WLS voltage/loss alerts, Waste Zone readiness, and MapReduce ablation metrics."
-    why: "Gives city officials real-time + batch visibility across all 3 urban systems in one view."
-    already_done: "Backend serves `/api/v1/traffic/state`, `/api/v1/energy/state`, and `/api/v1/analytics/summary`."
-    where: "`frontend/src/pages/AmaDashboard.tsx`"
-    how_to_run: "cd frontend && npm run test:ci && npm run build"
-    done_when: "Dashboard renders all 3 domains cleanly on desktop and mobile with offline fallback banner."
+    status: merged
+    title: "AMA City Command Dashboard, City Simulator & MapReduce Results"
+    what: "Staff dashboard across traffic, waste, power, water and air, with live alerts, the city simulator (scenarios and events on a map), MapReduce ablations, audit log and SDG 11 impact."
+    why: "Gives city officials live and batch visibility across every system in one view."
+    already_done: "Built in `frontend/overview-mf/` (CityDashboard, Simulator, Water, Alerts, Ablations, Audit, Impact) on the API's `/api/v1/*` endpoints."
+    where: "`frontend/overview-mf/`, `backend/SmartCityAccra.Api/Simulation/`"
+    how_to_run: "cd frontend && npm run lint && npm run test:ci && npm run build"
+    done_when: "Dashboard and simulator work on staging on a laptop; Liza signs off (#18)."
     steps:
-      - "Build Traffic Hotspot chart, Energy Feeder Loss cards, and Waste Zone readiness table."
-      - "Display SDG 11 impact KPIs (commute delay reduction, energy loss flagged, overflow prevented)."
-      - "Verify `npm run lint`, `npm run test:ci`, and `npm run build` pass."
-
+      - "On staging, sign in as AMA admin, start the rainstorm scenario on City simulator and watch the overview react."
+      - "Check the Ablations and Audit pages show the EMR results and the simulator's actions."
+      - "Hand to Liza for sign-off, then close this issue."
   - issue: 12
     owner: Xenongt1
     part: part-cloud
-    status: todo
+    status: merged
     title: "AWS S3 + AWS EMR MapReduce Cluster Run & Production Deploy"
     what: "Upload the 3.5M+ row synthetic Accra dataset to S3, run all 4 Hadoop Streaming MapReduce jobs on AWS EMR, capture execution logs/timings, and deploy the app stack on AWS."
     why: "Proves real cloud MapReduce execution on AWS EMR and provides live URL + cluster timings for the ablation study."
-    already_done: "Ready-to-run EMR step scripts in `deploy/emr/submit_emr_jobs.ps1` and `deploy/emr/submit_emr_jobs.sh`."
-    where: "`deploy/emr/`, `deploy/docker-compose.yml`, `.github/workflows/deploy.yml`"
-    how_to_run: "./deploy/emr/submit_emr_jobs.sh <s3-bucket> <cluster-id>"
+    already_done: "EMR ran all 4 jobs and the ablation on 3.5M readings on 9 Dec (`docs/evidence/emr/`). Production and staging run on AWS behind CloudFront, built by Terraform in `deploy/terraform/`."
+    where: "`deploy/emr/`, `deploy/terraform/`, `.github/workflows/deploy.yml`"
+    how_to_run: "./deploy/emr/run_pipeline.sh"
     done_when: "All 4 EMR steps complete with SUCCEEDED status, S3 outputs & screenshots are saved in `docs/evidence/emr/`, and staging URL is live."
     steps:
       - "Create S3 bucket and upload `analytics/data/raw/` + `analytics/mapreduce/`."
@@ -247,7 +244,7 @@ cards:
   - issue: 13
     owner: germainemil1
     part: part-docs
-    status: todo
+    status: merged
     title: "Ubuntu Smart City Governance, Privacy & Algorithmic Accountability Doc"
     what: "Community governance framework covering AMA & East Legon / Makola stakeholder oversight, IoT device auth & encryption, citizen data rights, and explainable state-estimation alerts."
     why: "Directly addresses the Community Engagement & Democratic AI Governance rubric (20–25%)."
@@ -263,7 +260,7 @@ cards:
   - issue: 14
     owner: germainemil1
     part: part-docs
-    status: todo
+    status: merged
     title: "FinOps Cost Model, Sustainability Analysis & Final Technical Report"
     what: "Consolidated SmartCity Accra technical report combining Lambda Architecture, MapReduce ablation numbers, State Estimation results, AWS EMR/EC2 monthly budget model, and carbon footprint."
     why: "Primary written deliverable tying technical engineering to real Accra operational feasibility."
@@ -329,15 +326,15 @@ cards:
     owner: lnaikins
     part: part-qa
     status: todo
-    title: "QA: Frontend PWA End-to-End Workflow Testing (Driver, Subscriber, AMA)"
+    title: "QA: Frontend End-to-End Workflow Testing (Driver, Resident, AMA)"
     what: "Component, integration, and live dev-environment E2E testing of the React 19 PWA connected to the .NET 10 API (#10–#11)."
     why: "Confirms drivers can collect bins, subscribers can activate 24/7 MoMo plans, and AMA officials see live state without UI regressions."
-    already_done: "Starter Vitest suite exists in `frontend/src/App.test.tsx` (76.38% line coverage)."
-    where: "`frontend/src/App.test.tsx`, dev environment (`http://localhost:5173` + `:8000`)"
+    already_done: "Contract tests in `frontend/shell/tests/` (federation, registry, routes, buttons) run in CI."
+    where: "`frontend/shell/tests/`, staging, or dev (`http://localhost:3000` + `:8000`)"
     how_to_run: "cd frontend && npm run lint && npm run test:ci && npm run build"
     done_when: "All 3 user journeys (Driver, Subscriber, AMA Dashboard) + offline fallback banner pass E2E testing in dev and are signed off on #10–#11."
     steps:
-      - "Run backend (`:8000`) and frontend (`:5173`) together in dev and walk through Driver collect, Subscriber signup, and AMA Dashboard views."
+      - "On staging (or dev on `:3000` with the API on `:8000`) walk through Driver collect, resident BorlaPass and report, and the AMA dashboard with the simulator running."
       - "Stop the backend temporarily to verify the offline fallback banner behaves cleanly and recovers on refresh."
       - "Expand Vitest tests for any untested UI states, log results on #10–#11, and retest fixes."
 

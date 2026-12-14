@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Note, Segmented } from '@smartcity/design';
+import { CitizenPage, CityLiveAlerts, Note, Row, Segmented, useArea } from '@smartcity/design';
+import { Bell, Languages, MessageSquare } from 'lucide-react';
 
 type Kind = 'all' | 'warn' | 'reports' | 'votes';
 const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; when: string; urgent?: boolean; to?: string }> = [
   { kind: 'warn', title: 'Flood warning, Boundary Road', body: 'Heavy rain from 2 pm. Move cars off low roads. Odawna drain is 80% full.', when: '12 min ago', urgent: true },
-  { kind: 'reports', title: 'Crew booked for your report', body: 'Blocked drain on Boundary Road, tomorrow 8 to 11 am.', when: '1 h ago', to: '/citizen/reports/2481' },
+  { kind: 'reports', title: 'Crew booked for your report', body: 'Blocked drain on Boundary Road, tomorrow 8 to 11 am.', when: '1 h ago', to: '/citizen/reports' },
   { kind: 'warn', title: 'Dusty air today', body: 'Air index 86. Keep windows shut if you have asthma.', when: '7:02 am', to: '/citizen/air' },
   { kind: 'votes', title: 'East Legon vote closes Friday', body: 'Power rotation: choose morning, afternoon or night.', when: 'Yesterday', to: '/community/proposal' },
   { kind: 'reports', title: 'Bins collected', body: 'Lagos Avenue bins were emptied at 6:40 am.', when: 'Yesterday', to: '/borlapass' },
@@ -13,9 +14,23 @@ const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; wh
 
 export function Notifications(): React.ReactElement {
   const [kind, setKind] = useState<Kind>('all');
+  const area = useArea();
   const shown = ITEMS.filter((i) => kind === 'all' || i.kind === kind);
   return (
-    <CitizenPage title="Notifications" back={{ to: '/citizen', label: 'Back to home' }}>
+    <CitizenPage
+      title="Notifications"
+      layout="narrow"
+      back={{ to: '/citizen', label: 'Back to home' }}
+      aside={
+        <section className="flex flex-col gap-4 rounded-card border border-line p-6">
+          <h2 className="text-base font-medium">How alerts reach you</h2>
+          <Row icon={Bell} title="In the app" sub="Everything here, newest first" />
+          <Row icon={MessageSquare} title="By text message" sub="Flood, water, power and bin alerts, even without data" to="/citizen/sms" />
+          <Row icon={Languages} title="In your language" sub="Pick it in Me" to="/citizen/me" />
+        </section>
+      }
+    >
+      <CityLiveAlerts zoneIds={[area]} limit={2} />
       <Segmented
         label="Show"
         full
@@ -44,7 +59,7 @@ export function Notifications(): React.ReactElement {
         })}
       </ul>
       <Note>Warnings also come by SMS, even without data.</Note>
-      <Link to="/citizen/me" className="text-center text-sm font-medium text-brand">Change what you get</Link>
+      <Link to="/citizen/me" className="text-center text-sm font-medium text-brand-dark">Change what you get</Link>
     </CitizenPage>
   );
 }

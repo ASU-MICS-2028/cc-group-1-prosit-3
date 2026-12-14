@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 import time
@@ -88,6 +89,9 @@ def run_all_mapreduce_jobs(data_dir: Path, out_file: Path) -> dict[str, object]:
         "job2_top_anomalies": flagged_energy[:10],
         "job3_waste_zone_readiness": waste_results,
         "job4_best_dispatch_window_per_zone": list(best_windows_by_zone.values()),
+        "run_source": "local",
+        "run_at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "run_input": f"Generated sample data in {data_dir.name}",
     }
 
     out_file.parent.mkdir(parents=True, exist_ok=True)

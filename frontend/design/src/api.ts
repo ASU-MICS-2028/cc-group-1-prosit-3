@@ -136,6 +136,12 @@ export interface MapReduceOutputs {
   job2_top_anomalies: Array<{ neighbourhood_id: string; hour: number; mean_kwh: number; variance_kwh: number; mean_voltage_v: number; anomaly_flag: boolean; readings: number }>;
   job3_waste_zone_readiness: Array<{ zone_id: string; total_bins: number; critical_bins_count: number; pct_over_threshold: number; avg_latest_fill_pct: number; priority_dispatch: boolean }>;
   job4_best_dispatch_window_per_zone: Array<{ zone_id: string; hour: number; avg_fill_pct: number; avg_speed_kmh: number; avg_vehicles?: number; dispatch_efficiency_score: number; recommended_window: boolean }>;
+  /** Where the run happened: "emr" for the cluster, "local" for the sample run on a laptop. Older files leave it out. */
+  run_source?: 'emr' | 'local';
+  /** When the run finished, ISO time. */
+  run_at?: string;
+  /** What it read, in words, such as "Sensor readings from S3, 12 to 13 Dec". */
+  run_input?: string;
 }
 
 /** GET /api/v1/analytics/ablations. The live API sends the headline ratios only; record counts, loads and the scale run come from the offline report. */
@@ -249,6 +255,74 @@ export interface PaymentStatus {
   channel: string | null;
 }
 
+/** /api/v1/sms/status: whether alert texts really go out (a phone gateway is set up) and what is on offer. */
+export interface SmsLanguage {
+  code: string;
+  name: string;
+  englishName: string;
+  ready: boolean;
+  /** No native speaker has checked the wording yet. */
+  draft: boolean;
+}
+
+export interface SmsStatus {
+  live: boolean;
+  languages: SmsLanguage[];
+  areas: Array<{ id: string; name: string }>;
+  kinds: string[];
+  subscribers: number;
+}
+
+export interface SmsSubscription {
+  phone: string;
+  area: string;
+  areaName: string;
+  language: string;
+  active: boolean;
+  live: boolean;
+  welcomeSent: boolean;
+}
+
+export interface SmsAlert {
+  alertId: string;
+  kind: string;
+  area: string;
+  areaName: string;
+  time: string;
+  sentBy: string;
+  recipients: number;
+  delivered: number;
+  failed: number;
+  live: boolean;
+  createdAtUtc: string;
+  previewEnglish: string;
+}
+
+/** Shown until the API answers (and offline): the same languages and areas the API offers. */
+export const SAMPLE_SMS_STATUS: SmsStatus = {
+  live: false,
+  languages: [
+    { code: 'en', name: 'English', englishName: 'English', ready: true, draft: false },
+    { code: 'tw', name: 'Twi', englishName: 'Twi (Akan)', ready: true, draft: true },
+    { code: 'gaa', name: 'Gã', englishName: 'Ga', ready: true, draft: true },
+    { code: 'ee', name: 'Eʋegbe', englishName: 'Ewe', ready: true, draft: true },
+    { code: 'ha', name: 'Hausa', englishName: 'Hausa', ready: true, draft: true },
+    { code: 'dag', name: 'Dagbanli', englishName: 'Dagbani', ready: false, draft: true },
+  ],
+  areas: [
+    { id: 'CIRCLE', name: 'Circle' },
+    { id: 'MAKOLA', name: 'Makola' },
+    { id: 'EAST_LEGON', name: 'East Legon' },
+    { id: 'OSU', name: 'Osu' },
+    { id: 'MADINA', name: 'Madina' },
+    { id: 'SPINTEX', name: 'Spintex' },
+    { id: 'AIRPORT', name: 'Airport' },
+    { id: 'TEMA', name: 'Tema' },
+  ],
+  kinds: ['flood', 'water', 'power', 'bin', 'air'],
+  subscribers: 0,
+};
+
 /*
  * The shell's roles (AMA_ADMIN, WASTE_DRIVER...) are newer than the role names the API's own
  * permission checks use (ama_official, driver). Data calls send the name the API checks for;
@@ -292,13 +366,19 @@ const roleHeaders = (): Record<string, string> => {
   return headers;
 };
 
+let lastLive = 0;
+/** When the city API last answered a read on this page (ms since epoch), or 0 if it has not yet. */
+export const lastLiveAt = (): number => lastLive;
+
 export const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
   const headers: Record<string, string> = { Accept: 'application/json', ...roleHeaders() };
   const res = await fetch(`${resolveApiBaseUrl()}${path}`, { headers, signal });
   if (!res.ok) {
     throw new Error(`${path} returned HTTP ${res.status}`);
   }
-  return (await res.json()) as T;
+  const body = (await res.json()) as T;
+  lastLive = Date.now();
+  return body;
 };
 
 /** Thrown for a non-2xx answer; `message` is the API's own error text when it sent one. */
@@ -308,9 +388,12 @@ export class ApiError extends Error {
   }
 }
 
-export const postJson = async <T>(path: string, body: unknown): Promise<T> => {
+export const postJson = async <T>(path: string, body: unknown): Promise<T> => sendJson<T>('POST', path, body);
+
+/** POST, PATCH or PUT with a JSON body; throws ApiError with the API's own message on a non-2xx answer. */
+export const sendJson = async <T>(method: 'POST' | 'PATCH' | 'PUT', path: string, body: unknown): Promise<T> => {
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json', ...roleHeaders() };
-  const res = await fetch(`${resolveApiBaseUrl()}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  const res = await fetch(`${resolveApiBaseUrl()}${path}`, { method, headers, body: JSON.stringify(body) });
   if (!res.ok) {
     let message = `${path} returned HTTP ${res.status}`;
     try {
@@ -324,6 +407,18 @@ export const postJson = async <T>(path: string, body: unknown): Promise<T> => {
     throw new ApiError(res.status, message);
   }
   return (await res.json()) as T;
+};
+
+/**
+ * Fetches an API file that needs the role headers (a report photo) and returns a blob URL for an
+ * img tag; the caller revokes it when done.
+ */
+export const getBlobUrl = async (path: string, signal?: AbortSignal): Promise<string> => {
+  const res = await fetch(`${resolveApiBaseUrl()}${path}`, { headers: roleHeaders(), signal });
+  if (!res.ok) {
+    throw new ApiError(res.status, `${path} returned HTTP ${res.status}`);
+  }
+  return URL.createObjectURL(await res.blob());
 };
 
 /** Sends citizen reports to the shared telemetry endpoint (as Bernard's placeholders list). */

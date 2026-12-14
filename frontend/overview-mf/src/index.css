@@ -1,3 +1,52 @@
+/* The brand kit's dark theme for residents, shared by every remote. */
+@import '@smartcity/design/src/dark.css';
+
 /* Loaded with ./App so the page is styled inside the shell. The shell supplies the base layer. */
 @tailwind components;
 @tailwind utilities;
+
+/* Labels over the 3D city (components/City3D.tsx). Plain CSS: they move every frame. */
+.city3d-label,
+.city3d-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  border-radius: 10px;
+  font: 500 12px/1.25 system-ui, sans-serif;
+  will-change: transform;
+}
+.city3d-label {
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 9px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1e1e2d;
+  border: 2px solid #13703a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.city3d-label strong { font-size: 13px; font-weight: 600; }
+.city3d-label span { color: #50555f; font-size: 11px; }
+.city3d-label[data-state='watch'] { border-color: #e08a00; }
+.city3d-label[data-state='act'] { border-color: #d0142e; background: #fff1f2; }
+.city3d-label[data-state='selected'] { border-color: #1f6fff; }
+.city3d-tag {
+  padding: 2px 7px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #e6eefc;
+}
+.city3d-tag[data-state='watch'] { background: rgba(176, 101, 0, 0.88); }
+.city3d-tag[data-state='act'] { background: rgba(176, 18, 42, 0.9); }
+.city3d-api { background: rgba(30, 58, 138, 0.9); font-weight: 600; }
+.city3d-cloud { text-align: center; background: rgba(255, 255, 255, 0.9); color: #1e3a8a; font-weight: 600; }
+.city3d-cloud span { font-weight: 400; font-size: 11px; color: #475569; }
+.city3d-truck { background: rgba(47, 125, 50, 0.9); }
+
+.city3d-compact .city3d-label { padding: 2px 6px; }
+.city3d-compact .city3d-label strong { font-size: 11px; }
+.city3d-compact .city3d-label span,
+.city3d-compact .city3d-tag:not(.city3d-api) { display: none; }

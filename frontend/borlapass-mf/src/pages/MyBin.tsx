@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Battery, CalendarClock, CreditCard, MessageSquareWarning } from 'lucide-react';
-import { Bar, Button, ButtonLink, CitizenPage, LoadingBlock, Note, Row, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, combineSources, fillColor, fullIn, tierLabel, useApi, type SmartBin, type Subscription } from '@smartcity/design';
+import { Bar, Button, ButtonLink, CitizenPage, LoadingBlock, Note, Row, SAMPLE_BINS, SAMPLE_SUBSCRIPTIONS, combineSources, fillColor, fullIn, tierLabel, useApi, useArea, zoneName, type SmartBin, type Subscription } from '@smartcity/design';
 
-const ZONE = 'EAST_LEGON';
 const STEPS = ['Monitoring', '75% reached', 'Truck on the way', 'Collected'] as const;
 
 /** Where this bin is in the pickup cycle: a truck is sent once it passes 75% (or on request). */
@@ -28,6 +27,7 @@ function PickupTracker({ fillPct, requested }: { fillPct: number; requested: str
 }
 
 export function MyBin(): React.ReactElement {
+  const ZONE = useArea();
   const [requested, setRequested] = useState<string | null>(null);
   const subs = useApi<Subscription[]>('/api/v1/subscriptions', SAMPLE_SUBSCRIPTIONS);
   const bins = useApi<SmartBin[]>(`/api/v1/waste/bins?zoneId=${ZONE}`, SAMPLE_BINS.filter((b) => b.zoneId === ZONE));
@@ -42,7 +42,7 @@ export function MyBin(): React.ReactElement {
       ) : (
         <section className="relative overflow-hidden rounded-card bg-hero p-5 text-white">
           <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[rgba(0,102,255,0.3)]" />
-          <p className="relative text-[13px] text-hero-muted">My bin · 14 Lagos Avenue, East Legon</p>
+          <p className="relative text-[13px] text-hero-muted">My bin · {zoneName(ZONE)}</p>
           <p className="relative mt-2 flex items-baseline gap-2">
             <span className="text-[44px] font-semibold leading-none">{Math.round(bin.fillPct)}%</span>
             <span className="text-[15px] text-hero-text">full</span>
@@ -58,7 +58,7 @@ export function MyBin(): React.ReactElement {
       {bin ? <PickupTracker fillPct={bin.fillPct} requested={requested} /> : null}
       {requested ? (
         <p role="status" className="rounded-[18px] bg-good-bg p-3.5 text-[13px] text-good">
-          Early pickup requested at {requested}. The next truck in East Legon adds your bin to its route; we&apos;ll SMS you when it&apos;s on the way.
+          Early pickup requested at {requested}. The next truck in {zoneName(ZONE)} adds your bin to its route; we&apos;ll SMS you when it&apos;s on the way.
         </p>
       ) : (
         <Button variant="secondary" className="h-12" onClick={() => setRequested(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}>

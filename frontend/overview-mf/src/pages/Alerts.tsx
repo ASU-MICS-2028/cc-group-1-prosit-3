@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Chip, Page, Segmented, combineSources, SAMPLE_BINS, SAMPLE_ENERGY, SAMPLE_TRAFFIC, useApi, zoneName, type EnergyFeeder, type SmartBin, type Tone, type TrafficCorridor } from '@smartcity/design';
+import { Chip, Page, Segmented, combineSources, SAMPLE_BINS, SAMPLE_ENERGY, SAMPLE_TRAFFIC, useApi, useReports, zoneName, type EnergyFeeder, type SmartBin, type Tone, type TrafficCorridor } from '@smartcity/design';
+import { TextResidents } from '../components/TextResidents';
 
 interface Alert {
   id: string;
@@ -20,8 +21,30 @@ export function Alerts(): React.ReactElement {
   const energy = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const traffic = useApi<TrafficCorridor[]>('/api/v1/traffic/state', SAMPLE_TRAFFIC);
   const bins = useApi<SmartBin[]>('/api/v1/waste/bins', SAMPLE_BINS);
+  const reports = useReports().list;
+
+  const reportDomainLabel = (domain: string): { label: string; to: string } => {
+    if (domain === 'energy') return { label: 'Energy', to: '/power/alarms' };
+    if (domain === 'traffic') return { label: 'Traffic', to: '/traffic/signals' };
+    return { label: 'Waste', to: '/waste/ops' };
+  };
 
   const alerts: Alert[] = [
+    ...reports
+      .filter((r) => r.status !== 'resolved')
+      .map<Alert>((r) => {
+        const meta = reportDomainLabel(r.domain);
+        return {
+          id: `report-${r.id}`,
+          tone: 'watch',
+          title: `Resident report #${r.id}: ${r.label}`,
+          domain: meta.label,
+          place: zoneName(r.zoneId),
+          age: 'Just now',
+          to: meta.to,
+          mine: true,
+        };
+      }),
     ...energy.data
       .filter((f) => f.lossOrFaultDetected)
       .map<Alert>((f, i) => ({
@@ -68,22 +91,27 @@ export function Alerts(): React.ReactElement {
         />
       }
     >
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <ul className="flex flex-col rounded-card border border-line px-5">
         {shown.map((a) => (
           <li key={a.id} className="border-b border-line last:border-b-0">
             <Link to={a.to} className="flex flex-wrap items-center gap-3 py-3.5 text-ink hover:text-brand-dark">
-              <Chip tone={a.tone}>{a.tone === 'act' ? 'Act now' : a.tone === 'watch' ? 'Watch' : 'Resolved'}</Chip>
+              <span className="w-[92px] shrink-0">
+                <Chip tone={a.tone}>{a.tone === 'act' ? 'Act now' : a.tone === 'watch' ? 'Watch' : 'Resolved'}</Chip>
+              </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[15px] font-medium">{a.title}</span>
                 <span className="text-xs text-muted">
                   {a.domain} · {a.place} · {a.age}
                 </span>
               </span>
-              <span className="text-[13px] font-medium text-brand">Open</span>
+              <span className="text-[13px] font-medium text-brand-dark">Open</span>
             </Link>
           </li>
         ))}
       </ul>
+      <TextResidents />
+      </div>
     </Page>
   );
 }

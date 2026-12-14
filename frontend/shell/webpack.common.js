@@ -10,6 +10,8 @@ const { ModuleFederationPlugin } = webpack.container;
 const SRC_DIR = path.resolve(__dirname, 'src');
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const PUBLIC_DIR = path.resolve(__dirname, 'public');
+// The shell takes only the design kit's UI components (the dropdown), compiled from the workspace package.
+const DESIGN_DIR = path.join(path.dirname(require.resolve('@smartcity/design/package.json')), 'src');
 
 const SHARED_SINGLETONS = {
   react: { singleton: true, eager: false, requiredVersion: '18.3.1' },
@@ -41,7 +43,7 @@ module.exports = () => ({
     rules: [
       {
         test: /\.[jt]sx?$/,
-        include: SRC_DIR,
+        include: [SRC_DIR, DESIGN_DIR],
         exclude: /node_modules/,
         use: [{ loader: 'ts-loader', options: { transpileOnly: true } }],
       },

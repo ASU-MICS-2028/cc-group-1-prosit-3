@@ -43,7 +43,7 @@ export function Privacy(): React.ReactElement {
           <Button variant="secondary" disabled={asked} onClick={() => setAsked(true)}>{asked ? 'Request sent' : 'Ask for your own data'}</Button>
         </div>
         {asked ? <p role="status" className="mt-3 text-sm text-good">Request received. We send a link to download everything we hold about you to your phone; it stays private and is never published.</p> : null}
-        <p className="mt-3 text-xs text-muted">Residents can also download their own data from <Link to="/citizen/me" className="text-brand">Me</Link> in AccraLife.</p>
+        <p className="mt-3 text-xs text-muted">Residents can also download their own data from <Link to="/citizen/me" className="text-brand-dark">Me</Link> in AccraLife.</p>
       </Card>
     </Page>
   );

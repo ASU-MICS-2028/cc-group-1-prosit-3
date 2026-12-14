@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bar, ButtonLink, Chip, CitizenPage, LineChart, LoadingBlock, Note, SAMPLE_ENERGY, useApi, zoneName, type EnergyFeeder, type Tone } from '@smartcity/design';
+import { Bar, ButtonLink, Chip, CitizenPage, LineChart, LoadingBlock, Note, SAMPLE_ENERGY, useApi, useArea, zoneName, type EnergyFeeder, type Tone } from '@smartcity/design';
 
-const ZONE = 'EAST_LEGON';
 const NOMINAL = 230;
 
 export function feederState(f: EnergyFeeder): { label: string; tone: Tone; say: string } {
@@ -52,6 +51,7 @@ function DayTimeline({ nowV }: { nowV: number }): React.ReactElement {
 }
 
 export function Status(): React.ReactElement {
+  const ZONE = useArea();
   const energy = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const mine = energy.data.find((f) => f.zoneId === ZONE) ?? energy.data[0];
   const others = energy.data.filter((f) => f !== mine);
@@ -103,7 +103,7 @@ export function Status(): React.ReactElement {
           );
         })}
       </ul>
-      <Link to="/myfeeder/alerts" className="text-center text-sm font-medium text-brand">See all power advisories</Link>
+      <Link to="/myfeeder/alerts" className="text-center text-sm font-medium text-brand-dark">See all power advisories</Link>
       <Note>Voltage is estimated from meters across the grid every 15 minutes.</Note>
     </CitizenPage>
   );

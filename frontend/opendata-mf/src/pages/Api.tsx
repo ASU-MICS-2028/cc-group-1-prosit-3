@@ -14,8 +14,18 @@ export function Api(): React.ReactElement {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState<string | null>(null);
+  const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   const newKey = (): void => setKey(`demo_${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`);
   const url = `${resolveApiBaseUrl() || window.location.origin}${EPS[ep].path}`;
+
+  const copyCurl = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(`curl "${url}"`);
+      setCopied('yes');
+    } catch {
+      setCopied('no');
+    }
+  };
 
   const run = async (): Promise<void> => {
     setBusy(true);
@@ -40,12 +50,13 @@ export function Api(): React.ReactElement {
       ) : null}
       <Card className="flex flex-col gap-3">
         <H2>Try it</H2>
-        <Segmented label="Endpoint" value={ep} onChange={(v) => { setEp(v); setOut(''); setNote(''); }} options={[{ value: 'traffic', label: 'Traffic' }, { value: 'bins', label: 'Bins' }, { value: 'energy', label: 'Power' }]} />
+        <Segmented label="Endpoint" value={ep} onChange={(v) => { setEp(v); setOut(''); setNote(''); setCopied(null); }} options={[{ value: 'traffic', label: 'Traffic' }, { value: 'bins', label: 'Bins' }, { value: 'energy', label: 'Power' }]} />
         <code className="break-all rounded-[12px] bg-raised px-3 py-2 font-mono text-xs">GET {url}</code>
         <div className="flex gap-2">
           <Button onClick={() => void run()} disabled={busy}>{busy ? 'Running…' : 'Run'}</Button>
-          <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(`curl "${url}"`)}>Copy as curl</Button>
+          <Button variant="secondary" onClick={() => void copyCurl()}>{copied === 'yes' ? 'Copied' : 'Copy as curl'}</Button>
         </div>
+        {copied === 'no' ? <Note>This browser would not copy. Select the address above and copy it by hand.</Note> : null}
         {out ? (
           <>
             <pre className="max-h-80 overflow-auto rounded-[16px] bg-hero p-4 font-mono text-xs leading-5 text-hero-text">{out}</pre>

@@ -46,7 +46,7 @@ export function Roads(): React.ReactElement {
           })}
         </ul>
       )}
-      <Link to="/accramove/report" className="text-center text-sm font-medium text-brand">Stuck in a jam or a broken light? Report it</Link>
+      <Link to="/accramove/report" className="text-center text-sm font-medium text-brand-dark">Stuck in a jam or a broken light? Report it</Link>
       <Note>Speeds come from road cameras and sensors, cleaned up by the city&apos;s traffic model.</Note>
     </CitizenPage>
   );

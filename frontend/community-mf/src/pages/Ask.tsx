@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Callout, CitizenPage, Field, Note, Segmented, inputClass, textareaClass } from '@smartcity/design';
+import { Button, Callout, CitizenPage, Dropdown, Field, Note, Segmented, textareaClass } from '@smartcity/design';
 
 type Kind = 'question' | 'rule' | 'idea';
 const SYSTEMS = ['Flood warnings', 'Traffic lights', 'Bin routes', 'Power rotation'];
@@ -16,6 +16,7 @@ export function Ask(): React.ReactElement {
   const [system, setSystem] = useState('Flood warnings');
   const [text, setText] = useState('Only send flood SMS between 10 pm and 6 am when the warning is severe. Many of us get woken for small warnings.');
   const [sent, setSent] = useState(false);
+  const [area, setArea] = useState('East Legon');
   return (
     <CitizenPage title="Ask or propose" back={{ to: '/community', label: 'Back to have your say' }}>
       <Segmented label="Type" full value={kind} onChange={setKind} options={[{ value: 'question', label: 'Question' }, { value: 'rule', label: 'Change an AI rule' }, { value: 'idea', label: 'Idea' }]} />
@@ -34,13 +35,16 @@ export function Ask(): React.ReactElement {
       </Field>
       {kind === 'rule' ? (
         <div className="rounded-[18px] bg-raised p-3.5 text-[13px]">
-          <span className="font-medium">Today&apos;s rule: </span>{TODAY[system]} <Link to="/community/neighbourhood" className="font-medium text-brand">See all rules</Link>
+          <span className="font-medium">Today&apos;s rule: </span>{TODAY[system]} <Link to="/community/neighbourhood" className="font-medium text-brand-dark">See all rules</Link>
         </div>
       ) : null}
       <Field label="Neighbourhood">
-        <select className={inputClass} defaultValue="East Legon">
-          {['East Legon', 'Madina', 'Osu', 'Nima', 'Jamestown', 'All of Accra'].map((n) => <option key={n}>{n}</option>)}
-        </select>
+        <Dropdown
+          label="Neighbourhood"
+          value={area}
+          onChange={setArea}
+          options={['East Legon', 'Madina', 'Osu', 'Nima', 'Jamestown', 'All of Accra'].map((n) => ({ value: n, label: n }))}
+        />
       </Field>
       <label className="flex items-center gap-3 text-sm">
         <input type="checkbox" defaultChecked className="h-6 w-6 shrink-0 accent-brand" />

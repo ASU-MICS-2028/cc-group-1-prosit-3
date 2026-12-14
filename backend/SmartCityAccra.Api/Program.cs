@@ -2,13 +2,18 @@
 
 using Microsoft.EntityFrameworkCore;
 using SmartCityAccra.Api;
+using SmartCityAccra.Api.Auth;
 using SmartCityAccra.Api.Data;
 using SmartCityAccra.Api.Models;
 using SmartCityAccra.Api.Payments;
+using SmartCityAccra.Api.Reports;
 using SmartCityAccra.Api.Services;
+using SmartCityAccra.Api.Simulation;
+using SmartCityAccra.Api.Sms;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddPaystackSecret(); // no-op unless PAYSTACK_SECRET_ID is set (deploy/server/compose.yml)
+builder.Configuration.AddSmsSecret(); // no-op unless SMS_SECRET_ID is set; without it texts are only logged
 
 builder.Services.AddOpenApi();
 // Read when the first DbContext is made, not here, so test hosts' settings apply (each test gets its own database).
@@ -40,6 +45,30 @@ builder.Services.AddScoped<IAirQualityFeed>(sp =>
 builder.Services.AddSingleton(sp => PaystackSettings.From(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddHttpClient<IPaystack, PaystackClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddHttpClient<MesoraBlocksSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHttpClient<HttpSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<LogOnlySmsSender>();
+// Read per request, not here, so test hosts' settings apply.
+builder.Services.AddScoped<ISmsSender>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var provider = config["Sms:Provider"];
+    if (string.Equals(provider, MesoraBlocksSmsSender.Provider, StringComparison.OrdinalIgnoreCase) ||
+        (string.IsNullOrWhiteSpace(provider) && MesoraBlocksSmsSender.IsConfigured(config)))
+    {
+        return sp.GetRequiredService<MesoraBlocksSmsSender>();
+    }
+    if (string.Equals(provider, HttpSmsSender.Provider, StringComparison.OrdinalIgnoreCase))
+    {
+        return sp.GetRequiredService<HttpSmsSender>();
+    }
+    return sp.GetRequiredService<LogOnlySmsSender>();
+});
+builder.Services.AddScoped<SmsService>();
+builder.Services.AddScoped<SmsAuthService>();
+// The city simulator: one city per API instance, ticked by a background worker only while staff run it.
+builder.Services.AddSingleton<CitySimulator>();
+builder.Services.AddHostedService<SimulatorWorker>();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
@@ -146,7 +175,13 @@ app.MapPost("/api/v1/telemetry/ingest", async (
         return Results.BadRequest(new { error = "At least one telemetry reading is required." });
     }
     var actor = ResolveActor(http);
-    return Results.Ok(await store.IngestTelemetryAsync(readings, actor, ct));
+    var result = await store.IngestTelemetryAsync(readings, actor, ct);
+    if (actor.ActorId == "iot-ingest")
+    {
+        // Readings that came the whole way through IoT Core, Kinesis and the ingest Lambda.
+        http.RequestServices.GetRequiredService<CitySimulator>().NoteArrivals(readings);
+    }
+    return Results.Ok(result);
 });
 
 // Governance & Security Audit Log Route (RBAC-Protected)
@@ -181,6 +216,10 @@ app.MapGet("/api/v1/analytics/ml-forecast", async (IMapReduceArtifactService art
     Results.Ok(await artifacts.GetMlForecastMetricsAsync(ct)));
 
 app.MapCivicEndpoints(ResolveActor);
+app.MapSmsEndpoints(ResolveActor);
+app.MapAuthEndpoints();
+app.MapSimulatorEndpoints(ResolveActor);
+app.MapReportEndpoints(ResolveActor);
 
 app.Run();
 

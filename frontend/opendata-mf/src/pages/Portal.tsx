@@ -35,7 +35,7 @@ export function Portal(): React.ReactElement {
       <Card className="flex flex-col gap-4">
         <form role="search" className="flex gap-2" onSubmit={(e) => e.preventDefault()}>
           <label className="sr-only" htmlFor="ds-search">Search datasets</label>
-          <input id="ds-search" className={`${inputClass} flex-1`} placeholder="Search datasets" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="ds-search" className={`${inputClass} min-w-0 flex-1`} placeholder="Search datasets" value={q} onChange={(e) => setQ(e.target.value)} />
           <Button type="submit">Search</Button>
         </form>
         <div className="flex flex-wrap gap-2">
@@ -46,7 +46,7 @@ export function Portal(): React.ReactElement {
         <Table head={['Dataset', 'Updated', 'Formats', 'Detail']} widths={[34, 18, 16, 32]} caption="Open datasets">
           {rows.map((d) => (
             <tr key={d.name}>
-              <td className="font-medium">{d.to ? <Link to={d.to} className="text-brand hover:underline">{d.name}</Link> : d.name}</td>
+              <td className="font-medium">{d.to ? <Link to={d.to} className="text-brand-dark hover:underline">{d.name}</Link> : d.name}</td>
               <td>{d.updated}</td>
               <td>{d.formats}</td>
               <td>{d.detail}</td>
@@ -77,7 +77,7 @@ export function Portal(): React.ReactElement {
             <li>Any count below 5, so no one can be picked out</li>
             <li>Camera images: only the counts made from them</li>
           </ul>
-          <Link to="/opendata/privacy" className="mt-3 inline-block text-sm font-medium text-brand">The full rules</Link>
+          <Link to="/opendata/privacy" className="mt-3 inline-block text-sm font-medium text-brand-dark">The full rules</Link>
         </Card>
       </Grid>
       <Figs>

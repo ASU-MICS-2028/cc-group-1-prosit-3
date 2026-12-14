@@ -80,6 +80,19 @@ resource "aws_iam_role_policy" "github_deploy" {
         Effect   = "Allow"
         Action   = ["cloudfront:CreateInvalidation"]
         Resource = [for d in aws_cloudfront_distribution.app : d.arn]
+      },
+      {
+        # "Paystack keys" workflow: read HealthConnect's (Prosit 2) test keys, same account and region.
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = [for env in ["production", "staging"] : "arn:aws:secretsmanager:${var.region}:${data.aws_caller_identity.current.account_id}:secret:healthconnect/${env}/paystack-*"]
+      },
+      {
+        # ...and write them as this project's secrets. Only these two names; it can't read them back.
+        Effect = "Allow"
+        Action = ["secretsmanager:CreateSecret", "secretsmanager:PutSecretValue", "secretsmanager:DescribeSecret",
+        "secretsmanager:TagResource"]
+        Resource = [for env in ["production", "staging"] : "arn:aws:secretsmanager:${var.region}:${data.aws_caller_identity.current.account_id}:secret:${local.name}/${env}/paystack-*"]
       }
     ]
   })

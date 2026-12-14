@@ -25,6 +25,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
+import { Dropdown } from '@smartcity/design/src/ui';
+import { useLang } from '@smartcity/design/src/i18n';
+import { BrandLogo, BrandMark } from '@smartcity/design/src/brand';
+import { useResidentDark } from '@smartcity/design/src/theme';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
   createRemoteAppComponent,
@@ -78,7 +82,8 @@ const RESIDENT_TABS: IResidentTab[] = [
 const residentTabFor = (pathname: string): IResidentTab['id'] => {
   if (/\/report\/?$/.test(pathname)) return 'report';
   if (pathname.startsWith('/community')) return 'voice';
-  if (pathname.startsWith('/citizen/me')) return 'me';
+  // Me and the settings pages opened from it.
+  if (['/citizen/me', '/citizen/sms', '/citizen/no-smartphone'].some((p) => pathname.startsWith(p))) return 'me';
   if (
     pathname === '/citizen' ||
     pathname === '/citizen/' ||
@@ -90,12 +95,15 @@ const residentTabFor = (pathname: string): IResidentTab['id'] => {
   return 'services';
 };
 
-function ResidentTabBar({ pathname }: { pathname: string }): React.ReactElement {
+function ResidentTabBar({ pathname, dark }: { pathname: string; dark: boolean }): React.ReactElement {
   const current = residentTabFor(pathname);
+  const { t } = useLang();
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className={`fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden ${
+        dark ? 'border-[#2A2C3C] bg-[#27273A]/95' : 'border-line bg-white/95'
+      }`}
     >
       <ul className="mx-auto flex max-w-md items-stretch justify-between px-2">
         {RESIDENT_TABS.map((tab) => {
@@ -106,22 +114,22 @@ function ResidentTabBar({ pathname }: { pathname: string }): React.ReactElement 
             <li key={tab.id} className="flex-1">
               <Link
                 to={tab.path}
-                aria-label={tab.title}
-                title={tab.title}
+                aria-label={t(tab.title)}
+                title={t(tab.title)}
                 aria-current={active ? 'page' : undefined}
                 className="relative flex h-16 items-end justify-center overflow-hidden"
               >
                 {/* Active tab: a half disc that grows up from the bottom edge behind the icon. */}
                 <span
                   aria-hidden="true"
-                  className={`absolute bottom-0 left-1/2 h-12 w-[4.5rem] -translate-x-1/2 origin-bottom rounded-t-full bg-brand transition-transform duration-300 ease-out ${
+                  className={`absolute bottom-0 left-1/2 h-12 w-[4.5rem] -translate-x-1/2 origin-bottom rounded-t-full transition-transform duration-300 ease-out ${dark ? 'bg-[#3D85FF]' : 'bg-brand'} ${
                     active ? 'scale-100' : 'scale-0'
                   }`}
                 />
                 <Icon
                   aria-hidden="true"
                   className={`relative mb-3.5 h-6 w-6 transition-colors duration-300 ${
-                    active ? 'text-white' : isReport ? 'text-brand' : 'text-muted'
+                    active ? 'text-white' : isReport ? (dark ? 'text-[#3D85FF]' : 'text-brand') : dark ? 'text-[#A2A2A7]' : 'text-muted'
                   }`}
                 />
               </Link>
@@ -133,8 +141,9 @@ function ResidentTabBar({ pathname }: { pathname: string }): React.ReactElement 
   );
 }
 
-function ResidentSideNav({ pathname }: { pathname: string }): React.ReactElement {
+function ResidentSideNav({ pathname, dark }: { pathname: string; dark: boolean }): React.ReactElement {
   const current = residentTabFor(pathname);
+  const { t } = useLang();
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {RESIDENT_TABS.map((tab) => {
@@ -146,11 +155,17 @@ function ResidentSideNav({ pathname }: { pathname: string }): React.ReactElement
             to={tab.path}
             aria-current={active ? 'page' : undefined}
             className={`flex items-center gap-3 rounded-btn px-3 py-2.5 text-sm transition-colors ${
-              active ? 'bg-brand-tint font-medium text-brand-dark' : 'text-muted hover:bg-raised hover:text-ink'
+              active
+                ? dark
+                  ? 'bg-[#1D2A4A] font-medium text-[#7EAEFF]'
+                  : 'bg-brand-tint font-medium text-brand-dark'
+                : dark
+                  ? 'text-[#A2A2A7] hover:bg-[#27273A] hover:text-white'
+                  : 'text-muted hover:bg-raised hover:text-ink'
             }`}
           >
             <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-            {tab.title}
+            {t(tab.title)}
           </Link>
         );
       })}
@@ -171,7 +186,7 @@ function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactEl
         fallback={
           <div className="flex h-64 items-center justify-center rounded-card border border-line bg-white">
             <div className="flex items-center gap-3 text-sm text-muted">
-              <Loader2 className="h-4 w-4 animate-spin text-brand" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin text-brand-dark" aria-hidden="true" />
               Loading {config.fallbackTitle}
             </div>
           </div>
@@ -252,6 +267,10 @@ function ShellLayout(): React.ReactElement {
   };
 
   const isResident = RESIDENT_ROLES.includes(role);
+  // The brand kit's dark theme, when a resident picks it in Me (staff stay light).
+  const dark = useResidentDark(role);
+  // The driver's app is phone-first too: on phones no menu, app switcher or role picker, and the navy header.
+  const isDriver = role === 'WASTE_DRIVER';
   const roleChoices = registry ? registry.availableRoles : ALL_ROLES;
   const activeRole = roleChoices.find((item) => item.role === role) ?? ALL_ROLES[0];
   const activeAgency = registry ? registry.agency : activeRole.agency;
@@ -276,30 +295,43 @@ function ShellLayout(): React.ReactElement {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white font-sans text-ink">
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6">
+    <div className={`flex min-h-screen flex-col font-sans ${dark ? 'bg-[#161622] text-white' : 'bg-white text-ink'}`}>
+      <header
+        className={`sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b px-3 backdrop-blur sm:gap-3 sm:px-6 ${
+          isDriver ? 'border-[#2A2C3C] bg-hero' : dark ? 'border-[#2A2C3C] bg-[#161622]/95' : 'border-line bg-white/95'
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {isResident ? null : (
             <button
               type="button"
               onClick={() => setDrawerOpen((prev) => !prev)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden"
+              className={`h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line lg:hidden ${isDriver ? 'hidden' : 'flex'}`}
               aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={drawerOpen}
             >
               {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           )}
-          {/* Full name from 640 px, "SmartCity" from 380 px, menu button only on the smallest phones */}
-          <Link to={defaultPath} aria-label="SmartCity Accra" className={`${isResident ? 'inline' : 'hidden min-[380px]:inline'} truncate text-[17px] font-semibold text-ink`}>
-            SmartCity<span className="hidden sm:inline"> Accra</span>
+          {/*
+            The team's logo, by the brand kit's rules: from 640 px the full logo with "Powered by Team Godabeg"
+            at 12 px under the wordmark; on phones everyone gets the bar mark alone, because the mark and the name
+            together crowd a phone header.
+            Reverse colours on the dark theme.
+          */}
+          <Link to={defaultPath} aria-label="SmartCity Accra, home" className="flex min-w-0 shrink items-center py-1">
+            <span className="hidden flex-col lg:flex">
+              <BrandLogo tone={dark ? 'reverse' : 'color'} tagline={false} className="h-8 w-auto" />
+              <span className={`pl-[44px] text-[12px] leading-4 ${dark ? 'text-[#A2A2A7]' : 'text-muted'}`}>Powered by Team Godabeg</span>
+            </span>
+            <BrandMark tone={dark ? 'reverse' : 'color'} label={false} className="h-9 w-9 lg:hidden" />
           </Link>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {isResident ? null : (
             <>
-              <div className="relative">
+              <div className={isDriver ? 'relative hidden lg:block' : 'relative'}>
                 <button
                   type="button"
                   onClick={() => setSwitcherOpen((prev) => !prev)}
@@ -308,7 +340,7 @@ function ShellLayout(): React.ReactElement {
                   aria-haspopup="true"
                   className="flex h-10 items-center gap-1.5 rounded-btn border border-line bg-white px-2.5 text-[13px] font-medium text-ink hover:bg-raised sm:gap-2 sm:px-3"
                 >
-                  <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <LayoutGrid className="h-4 w-4 text-brand-dark" aria-hidden="true" />
                   <span className="hidden max-w-[160px] truncate md:inline">{activeModuleTitle}</span>
                   <span className="hidden rounded-full bg-raised px-1.5 text-[11px] text-muted sm:inline">{loadedModules.length}</span>
                   <ChevronDown className="h-4 w-4 text-muted" aria-hidden="true" />
@@ -357,7 +389,7 @@ function ShellLayout(): React.ReactElement {
                               </span>
                               <span className="mt-0.5 block truncate text-xs text-muted">{subtitle}</span>
                             </span>
-                            {isActive ? <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" /> : null}
+                            {isActive ? <Check className="h-4 w-4 shrink-0 text-brand-dark" aria-hidden="true" /> : null}
                           </button>
                         );
                       })}
@@ -366,27 +398,31 @@ function ShellLayout(): React.ReactElement {
                 ) : null}
               </div>
 
-              <label className="flex items-center gap-2 text-[13px] text-muted">
-                <span className="hidden sm:inline">Viewing as</span>
-                <select
-                  aria-label="View the platform as"
+              <div className={`items-center gap-2 text-[13px] text-muted ${isDriver ? 'hidden lg:flex' : 'flex'}`}>
+                <span className="hidden xl:inline">Viewing as</span>
+                <Dropdown<UserRole>
+                  label="View the platform as"
+                  size="sm"
+                  align="right"
                   value={role}
-                  onChange={(event) => handleRoleChange(event.target.value as UserRole)}
-                  className="h-10 w-[104px] rounded-btn border border-line bg-raised px-2 text-[13px] font-medium text-ink focus:border-brand focus:outline-none sm:w-auto sm:max-w-[220px] sm:px-3"
-                >
-                  {roleChoices.map((item) => (
-                    <option key={item.role} value={item.role}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={handleRoleChange}
+                  className="w-[118px] sm:w-[175px] xl:w-[210px]"
+                  menuWidth="w-72 max-w-[calc(100vw-1.5rem)]"
+                  options={roleChoices.map((item) => ({
+                    value: item.role,
+                    label: item.label,
+                    hint: RESIDENT_ROLES.includes(item.role) ? 'Phone app for residents' : item.agency,
+                  }))}
+                />
+              </div>
             </>
           )}
           <Link
             to="/sign-in"
             aria-label="Sign in"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-raised text-ink hover:bg-line"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+              dark ? 'bg-[#27273A] text-white hover:bg-[#2A2C3C]' : 'bg-raised text-ink hover:bg-line'
+            }`}
           >
             <LogIn className="h-[18px] w-[18px]" />
           </Link>
@@ -397,7 +433,7 @@ function ShellLayout(): React.ReactElement {
         <aside
           className={`${
             drawerOpen ? 'flex' : 'hidden'
-          } fixed inset-y-16 left-0 z-20 w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-white px-5 py-6 lg:sticky lg:top-16 lg:flex lg:h-[calc(100vh-4rem)] lg:self-start`}
+          } ${dark ? 'border-[#2A2C3C] bg-[#161622]' : 'border-line bg-white'} fixed inset-y-16 left-0 z-20 w-64 shrink-0 flex-col overflow-y-auto border-r px-5 py-6 lg:sticky lg:top-16 lg:flex lg:h-[calc(100vh-4rem)] lg:self-start`}
         >
           {registryLoading ? (
             <p className="flex items-center gap-2 px-3 text-[13px] text-muted">
@@ -407,7 +443,7 @@ function ShellLayout(): React.ReactElement {
           ) : null}
 
           {isResident ? (
-            <ResidentSideNav pathname={location.pathname} />
+            <ResidentSideNav pathname={location.pathname} dark={dark} />
           ) : (
             // Staff see the open app's menu only; the app switcher in the header moves between apps.
             <nav aria-label="Main" className="flex flex-col gap-1 overflow-y-auto">
@@ -524,7 +560,7 @@ function ShellLayout(): React.ReactElement {
           )}
         </main>
       </div>
-      {isResident ? <ResidentTabBar pathname={location.pathname} /> : null}
+      {isResident ? <ResidentTabBar pathname={location.pathname} dark={dark} /> : null}
     </div>
   );
 }

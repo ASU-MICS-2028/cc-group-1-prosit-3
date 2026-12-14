@@ -31,7 +31,7 @@ export function AmaResponds(): React.ReactElement {
             <Table head={['From residents', 'Type', 'Support', 'Waiting', 'Owner']} widths={[40, 12, 16, 12, 20]} caption="Resident input waiting for an AMA reply">
               {NEEDS.map((n) => (
                 <tr key={n.id} className={n.id === selected ? 'bg-brand-tint' : undefined}>
-                  <td><button type="button" onClick={() => { setSelected(n.id); setPublished(false); }} className="text-left font-medium text-brand hover:underline">{n.title}</button></td>
+                  <td><button type="button" onClick={() => { setSelected(n.id); setPublished(false); }} className="text-left font-medium text-brand-dark hover:underline">{n.title}</button></td>
                   <td><Chip tone={n.type === 'AI rule' ? 'ai' : 'neutral'}>{n.type}</Chip></td>
                   <td>{n.support}</td>
                   <td>{n.waiting}</td>

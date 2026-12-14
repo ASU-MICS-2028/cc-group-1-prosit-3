@@ -8,9 +8,9 @@ const STREAMS = [
 ];
 
 const SPLIT = [
-  { label: 'Running costs', amount: 45, color: '#1E1E2D' },
+  { label: 'Running costs', amount: 45, color: '#161622' },
   { label: 'Neighbourhood fund', amount: 25, color: '#0066FF' },
-  { label: 'Training local staff', amount: 15, color: '#9DB9F0' },
+  { label: 'Training local staff', amount: 15, color: '#7EAEFF' },
   { label: 'New sensors', amount: 15, color: '#E6F0FF' },
 ];
 

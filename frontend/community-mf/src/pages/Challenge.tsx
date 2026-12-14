@@ -13,7 +13,7 @@ export function Challenge(): React.ReactElement {
         <p className="text-xs text-muted">AI decision · Tuesday 7:30 pm</p>
         <p className="mt-1 text-[16px] font-semibold">2-hour power rotation in Dansoman</p>
         <p className="mt-1 text-[13px] text-muted">Why: supply was 14 MW short. Dansoman had the fewest hours off this month under the fairness rule.</p>
-        <Link to="/overview/ai" className="mt-2 inline-block text-[13px] font-medium text-brand">See the full reasoning</Link>
+        <Link to="/community/how-ai-works" className="mt-2 inline-block text-[13px] font-medium text-brand-dark">See the full reasoning</Link>
       </section>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-[15px] font-medium">What was wrong?</legend>

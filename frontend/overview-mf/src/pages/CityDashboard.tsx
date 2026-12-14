@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { OctagonAlert, TriangleAlert } from 'lucide-react';
 import {
   Chip,
+  CityLiveAlerts,
   Hero,
   HeroText,
   Page,
@@ -69,7 +71,7 @@ export function CityDashboard(): React.ReactElement {
       source={source}
       actions={<Segmented label="Area" options={AREAS} value={area} onChange={setArea} />}
     >
-      <Hero eyebrow="Accra right now" title={`${needsYou} things need you`}>
+      <Hero eyebrow="Accra right now" title={`${needsYou} ${needsYou === 1 ? 'thing needs' : 'things need'} you`}>
         <HeroText>
           {flagged.length > 0 ? `A suspected illegal connection in ${zoneName(flagged[0].zoneId)}, ` : ''}flood water rising at Odawna
           {worstRoad ? `, and ${worstRoad.corridorName} at ${Math.round(worstRoad.estimatedSpeedKmh)} km/h.` : '.'}
@@ -96,10 +98,14 @@ export function CityDashboard(): React.ReactElement {
         </div>
       </Hero>
 
-      <section className="flex flex-col gap-3">
+      <CityLiveAlerts staff limit={4} />
+
+      {/* Laptops and wide monitors: the list on the left, every system at a glance on the right. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <section className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />
-          <Link to="/overview/alerts" className="text-sm font-medium text-brand hover:text-brand-dark">
+          <Link to="/overview/alerts" className="text-sm font-medium text-brand-dark hover:text-brand-dark">
             All alerts
           </Link>
         </div>
@@ -110,7 +116,9 @@ export function CityDashboard(): React.ReactElement {
             ))}
             <AttentionRow tone="act" title="Drain at 78%, rain coming" meta="Flooding · Odawna · 40 min" to="/overview/emergency" />
             {worstRoad ? <AttentionRow tone="watch" title={`${worstRoad.corridorName} slow, AI gave ${worstRoad.recommendedGreenSplitSec} s green`} meta={`Traffic · ${zoneName(worstRoad.zoneId)} · 12 min`} to="/traffic/signals" action="Review" /> : null}
-            <AttentionRow tone="watch" title={`${binsFull} bins over 80% full`} meta={`Waste · ${bins.data.filter((b) => b.fillPct >= 80).map((b) => zoneName(b.zoneId)).join(', ')}`} to="/waste/ops" />
+            {binsFull > 0 ? (
+              <AttentionRow tone="watch" title={`${binsFull} ${binsFull === 1 ? 'bin' : 'bins'} over 80% full`} meta={`Waste · ${bins.data.filter((b) => b.fillPct >= 80).map((b) => zoneName(b.zoneId)).join(', ')}`} to="/waste/ops" />
+            ) : null}
             <AttentionRow tone="watch" title="Air unhealthy for children at Kaneshie Market" meta="Air · AQI 112 · simulated" to="/overview/impact" />
           </div>
         ) : (
@@ -138,14 +146,56 @@ export function CityDashboard(): React.ReactElement {
           </>
         )}
       </section>
+      <SystemsGlance
+        speed={worstRoad ? `${worstRoad.corridorName}, ${Math.round(worstRoad.estimatedSpeedKmh)} km/h` : 'No data'}
+        roadTone={severe ? 'act' : 'watch'}
+        binsFull={binsFull}
+        binsTotal={bins.data.length}
+        flagged={flagged.map((f) => zoneName(f.zoneId))}
+      />
+      </div>
     </Page>
+  );
+}
+
+function SystemsGlance({ speed, roadTone, binsFull, binsTotal, flagged }: { speed: string; roadTone: Tone; binsFull: number; binsTotal: number; flagged: string[] }): React.ReactElement {
+  const rows: Array<{ name: string; state: string; tone: Tone; word: string; to: string }> = [
+    { name: 'Traffic', state: `Slowest: ${speed}`, tone: roadTone, word: roadTone === 'act' ? 'Jammed' : 'Slow', to: '/traffic' },
+    { name: 'Flooding', state: 'Odawna drain 78%, rain from 15:00', tone: 'act', word: 'Act now', to: '/overview/water' },
+    { name: 'Power', state: flagged.length > 0 ? `Loss flagged in ${flagged.join(', ')}` : 'No feeder flagged', tone: flagged.length > 0 ? 'act' : 'good', word: flagged.length > 0 ? 'Act now' : 'Normal', to: '/power' },
+    { name: 'Waste', state: `${binsFull} of ${binsTotal} bins over 80%`, tone: binsFull > 0 ? 'watch' : 'good', word: binsFull > 0 ? 'Watch' : 'Normal', to: '/waste/ops' },
+    { name: 'Water supply', state: 'Possible leak near Osu', tone: 'watch', word: 'Watch', to: '/overview/water-pressure' },
+    { name: 'Air', state: 'AQI 112 at Kaneshie Market', tone: 'watch', word: 'Watch', to: '/overview/impact' },
+  ];
+  return (
+    <section aria-labelledby="glance" className="flex flex-col gap-3">
+      <h2 id="glance" className="text-base font-medium">Each system</h2>
+      <ul className="flex flex-col rounded-card border border-line px-5">
+        {rows.map((r) => (
+          <li key={r.name} className="border-b border-line last:border-b-0">
+            <Link to={r.to} className="flex items-center justify-between gap-3 py-3 hover:text-brand-dark">
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-medium">{r.name}</span>
+                <span className="text-xs text-muted">{r.state}</span>
+              </span>
+              <Chip tone={r.tone}>{r.word}</Chip>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 function AttentionRow({ tone, title, meta, to, action = 'Open' }: { tone: Tone; title: string; meta: string; to: string; action?: string }): React.ReactElement {
   return (
     <div className="flex items-center gap-3 border-b border-line py-3.5 last:border-b-0">
-      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${tone === 'act' ? 'bg-act' : 'bg-watch-dot'}`} aria-hidden="true" />
+      {/* Word and shape as well as colour (brand kit): an octagon to act now, a triangle to watch. */}
+      {tone === 'act' ? (
+        <OctagonAlert className="h-[18px] w-[18px] shrink-0 text-act" aria-label="Act now" />
+      ) : (
+        <TriangleAlert className="h-[18px] w-[18px] shrink-0 text-watch-dot" aria-label="Watch" />
+      )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[15px] font-medium">{title}</span>
         <span className="text-xs text-muted">{meta}</span>

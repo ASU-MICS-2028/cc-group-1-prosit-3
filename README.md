@@ -14,14 +14,16 @@
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512bd4?style=flat-square">
   <img alt="React 18 Module Federation" src="https://img.shields.io/badge/React_18-Module_Federation-1565c0?style=flat-square">
   <img alt="AWS EMR MapReduce" src="https://img.shields.io/badge/AWS_EMR-MapReduce-e65100?style=flat-square">
-  <img alt="Zero Paid APIs" src="https://img.shields.io/badge/API_keys-zero_paid_APIs-2e7d32?style=flat-square">
+  <img alt="Free APIs" src="https://img.shields.io/badge/data_APIs-free-2e7d32?style=flat-square">
   <!-- status:badge --><img alt="Issues" src="https://img.shields.io/badge/issues-0_of_19_closed-d4a72c?style=flat-square"><!-- /status:badge -->
   <img alt="Deadline" src="https://img.shields.io/badge/deadline-13_Dec_2026-b03a2e?style=flat-square">
 </p>
 
 <p align="center">
   <a href="#team">Team</a> ·
+  <a href="#what-the-app-does">What it does</a> ·
   <a href="#architecture">Architecture</a> ·
+  <a href="#how-a-change-reaches-production">Shipping</a> ·
   <a href="#progress">Progress</a> ·
   <a href="#whats-left-by-person">What's left</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -63,45 +65,69 @@
   </tr>
 </table>
 
-Reviews rotate **Mubarak → Bernard → Liza → Germain → Mubarak**. Branch flow is strictly `feature/*` → `development` → `main` with `CI passed` required on every PR. Every feature update is handed to **Liza (`@lnaikins`)** for unit, integration, E2E, and regression sign-off before completion.
+Reviews rotate **Mubarak → Bernard → Liza → Germain → Mubarak**. Branch flow is strictly `feature/*` → `development` → `main` with `CI passed` required on every PR. Every feature update is handed to **Liza** for unit, integration, E2E, and regression sign-off before completion.
+
+---
+
+## What the app does
+
+One web app, with the screens each person sees chosen by their role.
+
+- **City staff (laptop first):** City command overview across traffic, waste, power, water and air, live alerts, the audit log, MapReduce results and SDG 11 impact. BorlaOps (waste), VoltWatch (power), LanePulse (traffic) and AccraPlan (what-if planning).
+- **City simulator:** staff start a simulated Accra from Overview, City simulator. Scenarios (normal day, rainstorm, Circle jam, Makola power fault, harmattan) and one-off events feed the same readings as the real gateways, so every screen reacts. Texts stay off unless staff tick "Send real texts", and a run stops by itself after 30 minutes.
+- **Residents (phone first, bottom tab bar):** AccraLife home, report a problem and track it, services, air quality, notifications and sign-in by text. BorlaPass for bins and bills, AccraMove, MyFeeder and AccraVoice (votes on the rules the city AI follows).
+- **Waste drivers:** the route to full bins and a Collect button.
+- **Everyone:** an open data portal with an API try-it page.
+- **Payments:** BorlaPass bills through Paystack (test mode). They switch on once the `smartcity-accra/<env>/paystack` secret exists, which the **Paystack keys** workflow copies across without printing the keys.
+- **Text alerts:** sent through httpSMS from an Android phone's SIM, in English, Twi, Ga, Ewe or Hausa (the four Ghanaian languages are drafts that still need a native speaker's check). Until the `smartcity-accra/<env>/sms` secret exists, texts are only logged.
+- **Brand:** the team's SmartCity Accra brand kit (logo, colours) in one design kit, `frontend/design/`.
 
 ---
 
 ## Architecture
 
-SmartCity Accra uses a **Lambda Architecture** combining **AWS EMR MapReduce (Batch Layer)** for city-scale historical analytics and **State Estimation + C# .NET 10 APIs (Speed Layer)** for real-time decisions:
+Both diagrams are draw.io files, drawn with draw.io's AWS icon set, in [`docs/architecture/`](docs/architecture/). To change one, open the `.drawio` file in draw.io ([app.diagrams.net](https://app.diagrams.net) or the desktop app), edit it, then File, Export as, PNG at 200% zoom over the `.png` beside it.
 
-```mermaid
-flowchart LR
-    Sim["Simulated Accra IoT Sensors\n(Traffic, Smart Bins, Smart Meters)"]
-    S3["AWS S3 Data Lake\n(3.5M+ Raw Sensor Readings)"]
-    EMR["AWS EMR MapReduce (Batch Layer)\nJobs 1-4 + Combiners + Skew Partitioner"]
-    SE["State Estimation Engine (Speed Layer)\nWLS Grid Estimator + Kalman Traffic/Waste"]
-    API["C# .NET 10 API (Serving Layer)\nWaste Dispatch · Subscriptions · AMA Intel"]
-    PWA["React 18 Module Federation shell\n11 micro-frontends (city ops, citizen apps, open data)"]
+### Whole system
 
-    Sim --> S3 --> EMR --> API
-    Sim --> SE --> API
-    API --> PWA
-```
+![SmartCity Accra, the whole system](docs/architecture/system-architecture.png)
 
-### Zero Paid API Keys
-Every component is 100% open-source and free to run locally or on AWS:
-- **Maps & Routing:** OpenStreetMap + Leaflet (no Google Maps key).
-- **Energy State Estimation:** Weighted Least Squares (WLS) with $\chi^2$ bad-data/loss detection (`pandapower` / pure NumPy).
-- **Traffic & Waste State Estimation:** Kalman Filter (`filterpy` / pure NumPy) under sensor noise & packet dropouts.
-- **24/7 Bin Subscriptions:** Mock Mobile Money (MTN MoMo / Telecel Cash) checkout flow.
+A **Lambda architecture**. Readings from the 8 zone gateways (or the city simulator) go through AWS IoT Core into Kinesis. The **speed layer** sends each reading to the API in seconds, where Kalman filters (traffic, bins) and WLS (power grid) estimate the live state and raise alerts. The **batch layer** stores every reading in S3, and EMR runs the four MapReduce jobs over the history. A nightly job retrains the traffic forecast. One .NET 10 API serves both layers to one React web app.
+
+### Cloud (AWS)
+
+![SmartCity Accra on AWS](docs/architecture/cloud-architecture.png)
+
+Everything is Terraform in [`deploy/terraform/`](deploy/terraform/README.md), in af-south-1 (Cape Town) with IoT Core in eu-west-1 (Ireland), because IoT Core isn't offered in Cape Town ([ADR 0001](docs/adr/0001-iot-core-in-ireland.md)). Production and staging share one Graviton app server and one PostgreSQL instance, each with its own CloudFront distribution and database. The app server has no public address and only CloudFront can reach it. Keys live in Secrets Manager and the server reads them with its own role, so none is in the repo, an image or GitHub. About $64 a month always on ([cost model](docs/finops/COST_MODEL.md)).
+
+### Free to run
+- **Maps:** OpenStreetMap + Leaflet, no Google Maps key.
+- **Air quality and weather:** Open-Meteo, no key.
+- **Estimation:** WLS with bad-data detection for the grid, Kalman filters for traffic and bins (pure NumPy and C#).
+- **Payments and texts:** Paystack test keys and httpSMS from a team phone, both free.
+
+---
+
+## How a change reaches production
+
+1. **Branch and pull request.** Work on `feature/*` and open a PR into `development`. CI runs the .NET build and tests, frontend lint and tests, the Python tests and a secret scan (gitleaks). `CI passed` must be green to merge.
+2. **Staging.** Merging into `development` deploys to [staging](https://d1gea2hkrsc6ge.cloudfront.net) and runs two smoke tests (through CloudFront, and every micro-frontend the registry lists).
+3. **Production.** A PR from `development` into `main` is the release. Merging it deploys to [production](https://d3vufu5ydz0umg.cloudfront.net) after Mubarak approves it in the `production` environment, then runs the same smoke tests. Only `development` or `hotfix/*` may merge into `main`.
+
+Other workflows: **Paystack keys** (copies the payment keys into each environment, run by hand), **ML retrain** (nightly, promotes a new traffic model only if it beats the live one), **Project progress** and **README status** (refresh the sections below).
 
 ---
 
 ## Progress
+
+The project is split into the course's eight parts (A to H) and tracked as 19 GitHub issues, one card each under [What's left](#whats-left-by-person). The bar counts **closed** issues, so it only moves when an issue's owner checks the work against the card's "Done when" line and closes it. The card text comes from [`docs/issue_cards.yaml`](docs/issue_cards.yaml), and the README status workflow rewrites this section and the next from that file and the live issues, so edit the YAML, not the README.
 
 <!-- status:progress -->
 **0.0%** · **0/19 project issues closed**
 
 ░░░░░░░░░░░░░░░░░░░░
 
-Updated **14 Dec 2026** · [Latest progress runs](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/actions/workflows/project-progress.yml). Each issue in the project scope counts once. Open and in-review issues remain below. GitHub refreshes the run summary on pushes, issue closures and reopenings, and PR status changes.
+Updated **13 Dec 2026** · [Latest progress runs](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/actions/workflows/project-progress.yml). Each issue in the project scope counts once. Open and in-review issues remain below. GitHub refreshes the run summary on pushes, issue closures and reopenings, and PR status changes.
 
 | Part | Focus | Closed | Open issues |
 | --- | :---: | :---: | --- |
@@ -109,7 +135,7 @@ Updated **14 Dec 2026** · [Latest progress runs](https://github.com/ASU-MICS-20
 | **B · AWS EMR MapReduce & Ablations** | Core Graded (40%) | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#3](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/3) [#4](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/4) [#5](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/5) |
 | **C · State Estimation (Energy, Traffic, Waste)** | AI/ML Optimization | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#6](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/6) [#7](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/7) |
 | **D · C# .NET 10 Backend API & Route Tests** | System Integration | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#8](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/8) [#9](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/9) |
-| **E · React PWA (Driver, Subscriber, AMA)** | User Experience | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#10](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/10) [#11](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/11) |
+| **E · Web App (Staff, Residents, Drivers)** | User Experience | ![0/2](https://img.shields.io/badge/0%2F2-closed-9aa0a6?style=flat-square) | [#10](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/10) [#11](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/11) |
 | **F · AWS Cloud, EMR Execution & CI/CD** | Cloud Engineering | ![0/1](https://img.shields.io/badge/0%2F1-closed-9aa0a6?style=flat-square) | [#12](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/12) |
 | **G · QA, Unit, Integration, E2E & Regression Testing** | Quality & Sign-Off | ![0/4](https://img.shields.io/badge/0%2F4-closed-9aa0a6?style=flat-square) | [#16](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/16) [#17](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/17) [#18](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/18) [#19](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/19) |
 | **H · Governance, Cost Model, Report & Deck** | Ubuntu & Delivery | ![0/3](https://img.shields.io/badge/0%2F3-closed-9aa0a6?style=flat-square) | [#13](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/13) [#14](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/14) [#15](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/15) |
@@ -128,10 +154,10 @@ Find your name, expand each issue card, and follow the acceptance steps. Referen
 
 | | Person | Open | Ready to verify | Not started | Jump to |
 | :---: | --- | :---: | :---: | :---: | --- |
-| <img src="https://github.com/Xenongt1.png?size=60" width="28"> | **Mubarak Tijani** · Frontend PWA, UI & AWS/DevOps | 3 | 0 | 3 | [Mubarak's issues](#xenongt1) |
+| <img src="https://github.com/Xenongt1.png?size=60" width="28"> | **Mubarak Tijani** · Frontend PWA, UI & AWS/DevOps | 3 | 3 | 0 | [Mubarak's issues](#xenongt1) |
 | <img src="https://github.com/adjeibernardmarfo.png?size=60" width="28"> | **Bernard Marfo Adjei** · Backend (.NET 10), Data, MapReduce & State Estimation Lead | 9 | 9 | 0 | [Bernard's issues](#adjeibernardmarfo) |
 | <img src="https://github.com/lnaikins.png?size=60" width="28"> | **Liza Aikins** · QA & Testing Lead (Unit, Integration, E2E & Regression) | 4 | 0 | 4 | [Liza's issues](#lnaikins) |
-| <img src="https://github.com/germainemil1.png?size=60" width="28"> | **Germain Emil Allotey-Pappoe** · Security, Governance, Docs & Presentation | 3 | 0 | 3 | [Germain's issues](#germainemil1) |
+| <img src="https://github.com/germainemil1.png?size=60" width="28"> | **Germain Emil Allotey-Pappoe** · Security, Governance, Docs & Presentation | 3 | 2 | 1 | [Germain's issues](#germainemil1) |
 
 ### How to pick up an issue
 
@@ -149,60 +175,59 @@ gh pr create --base development --fill   # include: Closes #10
 Frontend PWA, UI & AWS/DevOps · [`Xenongt1`](https://github.com/Xenongt1) · **3 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3AXenongt1)
 
 <details>
-<summary><img alt="start today" src="https://img.shields.io/badge/-start_now-b03a2e?style=flat-square"> <b>#10 · React 19 PWA: Waste Driver Map ('Uber for Waste') & Subscriber Portal</b></summary>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#10 · Waste Driver Route ('Uber for Waste') & BorlaPass Resident Bins and Bills</b></summary>
 
 | | |
 | --- | --- |
-| **What it is** | Interactive Accra Leaflet/OpenStreetMap view showing live smart bins (Green/Amber/Red), traffic-aware pickup queue, 'Collect Bin' action, and Resident 24/7 Subscription portal. |
-| **Why it matters** | Core citizen & driver user experience demonstrating the subscription revenue model and live dispatch. |
-| **Already done** | Backend API contract & OpenAPI endpoints are ready on `/api/v1/waste/*` and `/api/v1/subscriptions`. |
-| **Where to work** | `frontend/src/pages/DriverMap.tsx`, `frontend/src/pages/SubscriberPortal.tsx` |
-| **How to run** | `cd frontend && npm ci && npm run dev` |
-| **Done when** | Driver can view bins on Accra map, accept optimized route, mark bin collected; Subscriber can pick a 24/7 plan; Vitest coverage >=70%. |
+| **What it is** | Driver view with the route to bins at 85% or more and a 'Collect' action; BorlaPass for residents (my bin, plans, bills paid through Paystack test mode, business compounds, overflow reports). |
+| **Why it matters** | Core citizen and driver experience: the subscription revenue model and live dispatch. |
+| **Already done** | Built as micro-frontends: driver in `frontend/waste-mf/src/pages/Driver.tsx`, BorlaPass in `frontend/borlapass-mf/`. Payments switch on once the `smartcity-accra/<env>/paystack` secret exists (Paystack keys workflow). |
+| **Where to work** | `frontend/waste-mf/`, `frontend/borlapass-mf/`, `backend/SmartCityAccra.Api/Payments/` |
+| **How to run** | `cd frontend && npm ci && npm run dev  (with the API on :8000)` |
+| **Done when** | Driver sees the route and marks a bin collected; a resident sees their bin and pays a bill on staging; Liza signs off (#18). |
 
 **Steps**
 
-1. Scaffold Vite + React 19 + TS + Tailwind 4 + `leaflet` / `react-leaflet` in `frontend/`.
-2. Connect to `GET /api/v1/waste/bins`, `GET /api/v1/waste/dispatch`, and `POST /api/v1/waste/bins/{id}/collect`.
-3. Add Subscriber 24/7 MoMo mock checkout connected to `POST /api/v1/subscriptions`.
-4. Add Vitest component tests covering Driver & Subscriber flows.
+1. On staging, sign in as Waste driver and collect a bin on the route.
+2. Sign in as a resident, open BorlaPass and pay a test bill once the Paystack secret is set.
+3. Hand to Liza for sign-off, then close this issue.
 
 [Open issue #10 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/10)
 
 </details>
 
 <details>
-<summary><img alt="start today" src="https://img.shields.io/badge/-start_now-b03a2e?style=flat-square"> <b>#11 · React 19 PWA: AMA SmartCity Operations & MapReduce Dashboard</b></summary>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#11 · AMA City Command Dashboard, City Simulator & MapReduce Results</b></summary>
 
 | | |
 | --- | --- |
-| **What it is** | Unified AMA dashboard displaying Traffic Hotspots (Top-10 intersections + adaptive signal status), Energy Grid WLS voltage/loss alerts, Waste Zone readiness, and MapReduce ablation metrics. |
-| **Why it matters** | Gives city officials real-time + batch visibility across all 3 urban systems in one view. |
-| **Already done** | Backend serves `/api/v1/traffic/state`, `/api/v1/energy/state`, and `/api/v1/analytics/summary`. |
-| **Where to work** | `frontend/src/pages/AmaDashboard.tsx` |
-| **How to run** | `cd frontend && npm run test:ci && npm run build` |
-| **Done when** | Dashboard renders all 3 domains cleanly on desktop and mobile with offline fallback banner. |
+| **What it is** | Staff dashboard across traffic, waste, power, water and air, with live alerts, the city simulator (scenarios and events on a map), MapReduce ablations, audit log and SDG 11 impact. |
+| **Why it matters** | Gives city officials live and batch visibility across every system in one view. |
+| **Already done** | Built in `frontend/overview-mf/` (CityDashboard, Simulator, Water, Alerts, Ablations, Audit, Impact) on the API's `/api/v1/*` endpoints. |
+| **Where to work** | `frontend/overview-mf/`, `backend/SmartCityAccra.Api/Simulation/` |
+| **How to run** | `cd frontend && npm run lint && npm run test:ci && npm run build` |
+| **Done when** | Dashboard and simulator work on staging on a laptop; Liza signs off (#18). |
 
 **Steps**
 
-1. Build Traffic Hotspot chart, Energy Feeder Loss cards, and Waste Zone readiness table.
-2. Display SDG 11 impact KPIs (commute delay reduction, energy loss flagged, overflow prevented).
-3. Verify `npm run lint`, `npm run test:ci`, and `npm run build` pass.
+1. On staging, sign in as AMA admin, start the rainstorm scenario on City simulator and watch the overview react.
+2. Check the Ablations and Audit pages show the EMR results and the simulator's actions.
+3. Hand to Liza for sign-off, then close this issue.
 
 [Open issue #11 on GitHub →](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues/11)
 
 </details>
 
 <details>
-<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#12 · AWS S3 + AWS EMR MapReduce Cluster Run & Production Deploy</b></summary>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#12 · AWS S3 + AWS EMR MapReduce Cluster Run & Production Deploy</b></summary>
 
 | | |
 | --- | --- |
 | **What it is** | Upload the 3.5M+ row synthetic Accra dataset to S3, run all 4 Hadoop Streaming MapReduce jobs on AWS EMR, capture execution logs/timings, and deploy the app stack on AWS. |
 | **Why it matters** | Proves real cloud MapReduce execution on AWS EMR and provides live URL + cluster timings for the ablation study. |
-| **Already done** | Ready-to-run EMR step scripts in `deploy/emr/submit_emr_jobs.ps1` and `deploy/emr/submit_emr_jobs.sh`. |
-| **Where to work** | `deploy/emr/`, `deploy/docker-compose.yml`, `.github/workflows/deploy.yml` |
-| **How to run** | `./deploy/emr/submit_emr_jobs.sh <s3-bucket> <cluster-id>` |
+| **Already done** | EMR ran all 4 jobs and the ablation on 3.5M readings on 9 Dec (`docs/evidence/emr/`). Production and staging run on AWS behind CloudFront, built by Terraform in `deploy/terraform/`. |
+| **Where to work** | `deploy/emr/`, `deploy/terraform/`, `.github/workflows/deploy.yml` |
+| **How to run** | `./deploy/emr/run_pipeline.sh` |
 | **Done when** | All 4 EMR steps complete with SUCCEEDED status, S3 outputs & screenshots are saved in `docs/evidence/emr/`, and staging URL is live. |
 
 **Steps**
@@ -467,20 +492,20 @@ QA & Testing Lead (Unit, Integration, E2E & Regression) · [`lnaikins`](https://
 </details>
 
 <details>
-<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#18 · QA: Frontend PWA End-to-End Workflow Testing (Driver, Subscriber, AMA)</b></summary>
+<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#18 · QA: Frontend End-to-End Workflow Testing (Driver, Resident, AMA)</b></summary>
 
 | | |
 | --- | --- |
 | **What it is** | Component, integration, and live dev-environment E2E testing of the React 19 PWA connected to the .NET 10 API (#10–#11). |
 | **Why it matters** | Confirms drivers can collect bins, subscribers can activate 24/7 MoMo plans, and AMA officials see live state without UI regressions. |
-| **Already done** | Starter Vitest suite exists in `frontend/src/App.test.tsx` (76.38% line coverage). |
-| **Where to work** | `frontend/src/App.test.tsx`, dev environment (`http://localhost:5173` + `:8000`) |
+| **Already done** | Contract tests in `frontend/shell/tests/` (federation, registry, routes, buttons) run in CI. |
+| **Where to work** | `frontend/shell/tests/`, staging, or dev (`http://localhost:3000` + `:8000`) |
 | **How to run** | `cd frontend && npm run lint && npm run test:ci && npm run build` |
 | **Done when** | All 3 user journeys (Driver, Subscriber, AMA Dashboard) + offline fallback banner pass E2E testing in dev and are signed off on #10–#11. |
 
 **Steps**
 
-1. Run backend (`:8000`) and frontend (`:5173`) together in dev and walk through Driver collect, Subscriber signup, and AMA Dashboard views.
+1. On staging (or dev on `:3000` with the API on `:8000`) walk through Driver collect, resident BorlaPass and report, and the AMA dashboard with the simulator running.
 2. Stop the backend temporarily to verify the offline fallback banner behaves cleanly and recovers on refresh.
 3. Expand Vitest tests for any untested UI states, log results on #10–#11, and retest fixes.
 
@@ -515,7 +540,7 @@ QA & Testing Lead (Unit, Integration, E2E & Regression) · [`lnaikins`](https://
 Security, Governance, Docs & Presentation · [`germainemil1`](https://github.com/germainemil1) · **3 open** · [Assigned issues on GitHub](https://github.com/ASU-MICS-2028/cc-group-1-prosit-3/issues?q=is%3Aopen+assignee%3Agermainemil1)
 
 <details>
-<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#13 · Ubuntu Smart City Governance, Privacy & Algorithmic Accountability Doc</b></summary>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#13 · Ubuntu Smart City Governance, Privacy & Algorithmic Accountability Doc</b></summary>
 
 | | |
 | --- | --- |
@@ -537,7 +562,7 @@ Security, Governance, Docs & Presentation · [`germainemil1`](https://github.com
 </details>
 
 <details>
-<summary><img alt="not started" src="https://img.shields.io/badge/-to_do-9aa0a6?style=flat-square"> <b>#14 · FinOps Cost Model, Sustainability Analysis & Final Technical Report</b></summary>
+<summary><img alt="code is ready; owner verifies and closes" src="https://img.shields.io/badge/-implemented,_verify_%26_close-2e7d32?style=flat-square"> <b>#14 · FinOps Cost Model, Sustainability Analysis & Final Technical Report</b></summary>
 
 | | |
 | --- | --- |
@@ -614,6 +639,7 @@ dotnet build -c Release
 dotnet test -c Release
 dotnet run --project SmartCityAccra.Api   # http://localhost:8000 (OpenAPI at /openapi/v1.json)
 ```
+Locally the API uses SQLite, logs texts instead of sending them and keeps payments off. Sign in as AMA admin and open Overview, City simulator to feed it live readings (`Simulator__TickSeconds` sets the pace, `Simulator__Worker=off` turns it off).
 
 ### 3. Frontend (shell + 11 micro-frontends)
 ```bash
@@ -645,9 +671,9 @@ cc-group-1-prosit-3/
 │   ├── validation/
 │   ├── benchmarks/
 │   └── tests/
-├── backend/                  # C# / .NET 10 Minimal APIs + xUnit route integration tests
+├── backend/                  # C# / .NET 10 Minimal APIs (Simulation/, Payments/, Sms/) + xUnit tests
 ├── deploy/                   # Terraform (AWS), app server compose/proxy/deploy script, EMR and ML scripts
-├── docs/                     # Issue cards YAML, figures for PPT/report, governance & cost docs
+├── docs/                     # Architecture diagrams (draw.io), issue cards YAML, figures, governance & cost docs
 ├── frontend/                 # Webpack 5 Module Federation: shell/, 11 *-mf/ remotes, design/ kit
 └── scripts/                  # GitHub issue seeder & README status auto-updater
 ```
