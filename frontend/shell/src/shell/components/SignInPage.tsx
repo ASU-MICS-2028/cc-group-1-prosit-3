@@ -74,11 +74,15 @@ const resolveApiBase = (): string => {
 export function SignInPage({
   roles,
   current,
-  onChoose,
+  canReturnToApp = false,
+  onAuthenticated,
+  onDemoPreview,
 }: {
   roles: readonly IRoleMeta[];
   current: UserRole;
-  onChoose: (role: UserRole) => void;
+  canReturnToApp?: boolean;
+  onAuthenticated: (role: UserRole) => void;
+  onDemoPreview: (role: UserRole) => void;
 }): React.ReactElement {
   const [selectedRole, setSelectedRole] = useState<UserRole>(current);
   const [phoneDigits, setPhoneDigits] = useState('');
@@ -130,7 +134,7 @@ export function SignInPage({
       } else {
         window.localStorage.setItem('smartcity.sessionToken', data.sessionToken);
         window.localStorage.setItem('smartcity.sessionPhone', data.maskedPhone);
-        onChoose(data.role);
+        onAuthenticated(data.role);
       }
     } catch {
       setError('Could not verify code with the server.');
@@ -283,12 +287,16 @@ export function SignInPage({
           ) : null}
 
           <div className="flex items-center justify-between pt-1 text-xs text-muted">
-            <Link to="/" className="text-brand-dark hover:underline">
-              Back to app
-            </Link>
+            {canReturnToApp ? (
+              <Link to="/" className="text-brand-dark hover:underline">
+                Back to app
+              </Link>
+            ) : (
+              <span />
+            )}
             <button
               type="button"
-              onClick={() => onChoose(selectedRole)}
+              onClick={() => onDemoPreview(selectedRole)}
               className="text-muted underline hover:text-ink"
             >
               Demo preview without SMS
