@@ -21,7 +21,7 @@ export function Alerts(): React.ReactElement {
   const energy = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const traffic = useApi<TrafficCorridor[]>('/api/v1/traffic/state', SAMPLE_TRAFFIC);
   const bins = useApi<SmartBin[]>('/api/v1/waste/bins', SAMPLE_BINS);
-  const reports = useReports();
+  const reports = useReports().list;
 
   const reportDomainLabel = (domain: string): { label: string; to: string } => {
     if (domain === 'energy') return { label: 'Energy', to: '/power/alarms' };

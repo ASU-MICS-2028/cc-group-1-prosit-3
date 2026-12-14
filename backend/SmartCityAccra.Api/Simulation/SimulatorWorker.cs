@@ -51,7 +51,13 @@ public sealed class SimulatorWorker(CitySimulator simulator, IServiceScopeFactor
         var store = scope.ServiceProvider.GetRequiredService<ISmartCityStore>();
         var now = DateTimeOffset.UtcNow;
 
-        if (step.PushTelemetry)
+        if (step.PushTelemetry && step.Route == "cloud")
+        {
+            // The gateways pick these up and publish them to IoT Core; they come back through
+            // Kinesis and the ingest Lambda, which posts them to /api/v1/telemetry/ingest.
+            simulator.Publish(step.Zones, step.Drains, now);
+        }
+        else if (step.PushTelemetry)
         {
             var readings = step.Zones.SelectMany(z => new[]
             {
@@ -60,6 +66,7 @@ public sealed class SimulatorWorker(CitySimulator simulator, IServiceScopeFactor
                 new TelemetryReadingRequest("energy", $"SIM_METER_{z.Def.Id}", z.Def.Id, Math.Round(z.MeterKw, 2), Math.Round(z.VoltageV, 2), now),
             }).ToList();
             await store.IngestTelemetryAsync(readings, Actor, ct);
+            simulator.CountDirect(readings.Count, now);
         }
 
         foreach (var binId in step.CollectedBins)
@@ -67,6 +74,8 @@ public sealed class SimulatorWorker(CitySimulator simulator, IServiceScopeFactor
             await store.CollectBinAsync(binId, new CollectBinRequest("SIM_TRUCK_GR_4821_23", "Simulated collection"), Actor, ct);
         }
 
+        // The ingest Lambda passes on traffic, bins and power only, so air goes straight in on both
+        // routes (on the cloud route it also reaches the data lake through the gateways).
         if (step.PushAir)
         {
             var civic = scope.ServiceProvider.GetRequiredService<ICivicStore>();

@@ -70,6 +70,8 @@ resource "aws_lambda_function" "ingest" {
   environment {
     variables = {
       TARGETS = "http://${aws_instance.app.private_ip}:80,http://${aws_instance.app.private_ip}:8081"
+      # The city simulator tags its readings with its environment; they go back to that one only.
+      TARGET_NAMES = "production,staging"
     }
   }
 

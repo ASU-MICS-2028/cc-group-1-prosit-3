@@ -86,6 +86,29 @@ export interface SimulatorState {
   feed: SimFeedItem[];
   scenarios: SimOption[];
   events: SimOption[];
+  /** True for "City runs itself": the city picks its own normal and abnormal periods. */
+  autonomous: boolean;
+  /** The part of the day, such as "Morning rush", and a note on what that means. */
+  phase: string;
+  phaseNote: string;
+  /** True while any event (rain, jam, fault, dust) is running. */
+  abnormal: boolean;
+  lastDecision: string | null;
+  pipeline: SimPipeline;
+}
+
+/** How the city's readings reach the app: straight into the API, or through IoT Core and Kinesis. */
+export interface SimPipeline {
+  route: 'api' | 'cloud' | string;
+  environment: string;
+  readingsSent: number;
+  lastSentAt: string | null;
+  readingsPickedUp: number;
+  gatewaySeenAt: string | null;
+  gatewayConnected: boolean;
+  readingsArrived: number;
+  lastArrivedAt: string | null;
+  secondsToArrive: number | null;
 }
 
 export interface CityLive {

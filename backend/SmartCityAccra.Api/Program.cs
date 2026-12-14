@@ -6,6 +6,7 @@ using SmartCityAccra.Api.Auth;
 using SmartCityAccra.Api.Data;
 using SmartCityAccra.Api.Models;
 using SmartCityAccra.Api.Payments;
+using SmartCityAccra.Api.Reports;
 using SmartCityAccra.Api.Services;
 using SmartCityAccra.Api.Simulation;
 using SmartCityAccra.Api.Sms;
@@ -174,7 +175,13 @@ app.MapPost("/api/v1/telemetry/ingest", async (
         return Results.BadRequest(new { error = "At least one telemetry reading is required." });
     }
     var actor = ResolveActor(http);
-    return Results.Ok(await store.IngestTelemetryAsync(readings, actor, ct));
+    var result = await store.IngestTelemetryAsync(readings, actor, ct);
+    if (actor.ActorId == "iot-ingest")
+    {
+        // Readings that came the whole way through IoT Core, Kinesis and the ingest Lambda.
+        http.RequestServices.GetRequiredService<CitySimulator>().NoteArrivals(readings);
+    }
+    return Results.Ok(result);
 });
 
 // Governance & Security Audit Log Route (RBAC-Protected)
@@ -212,6 +219,7 @@ app.MapCivicEndpoints(ResolveActor);
 app.MapSmsEndpoints(ResolveActor);
 app.MapAuthEndpoints();
 app.MapSimulatorEndpoints(ResolveActor);
+app.MapReportEndpoints(ResolveActor);
 
 app.Run();
 

@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ApiError, BrandLogo, Button, Callout, CitizenPage, Field, inputClass, postJson } from '@smartcity/design';
-
-const AREAS = ['East Legon', 'Madina', 'Osu', 'Makola', 'Jamestown', 'Nima'];
+import { ApiError, BrandLogo, Button, Callout, CitizenPage, Field, PILOT_ZONES, getArea, inputClass, postJson, setArea as saveArea, zoneName } from '@smartcity/design';
 
 interface OtpChallengeResponse {
   challengeId: string;
@@ -25,7 +23,7 @@ export function SignIn(): React.ReactElement {
   const [phone, setPhone] = useState('');
   const [challenge, setChallenge] = useState<OtpChallengeResponse | null>(null);
   const [code, setCode] = useState('');
-  const [area, setArea] = useState('East Legon');
+  const [area, setArea] = useState(getArea);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +60,7 @@ export function SignIn(): React.ReactElement {
       });
       window.localStorage.setItem('smartcity.sessionToken', session.sessionToken);
       window.localStorage.setItem('smartcity.sessionPhone', session.maskedPhone);
-      window.localStorage.setItem('smartcity.residentArea', area);
+      saveArea(area);
       navigate('/citizen');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Verification failed. Try again.');
@@ -112,15 +110,9 @@ export function SignIn(): React.ReactElement {
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Where you live, for your area&apos;s updates</legend>
         <div className="flex flex-wrap gap-2">
-          {AREAS.map((a) => (
-            <button
-              key={a}
-              type="button"
-              aria-pressed={area === a}
-              onClick={() => setArea(a)}
-              className={`rounded-full border px-3.5 py-2 text-sm ${area === a ? 'border-brand bg-brand-tint font-medium text-brand-dark' : 'border-line hover:bg-raised'}`}
-            >
-              {a}
+          {PILOT_ZONES.map((a) => (
+            <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} className={`rounded-full border px-3.5 py-2 text-sm ${area === a ? 'border-brand bg-brand-tint font-medium text-brand-dark' : 'border-line hover:bg-raised'}`}>
+              {zoneName(a)}
             </button>
           ))}
         </div>

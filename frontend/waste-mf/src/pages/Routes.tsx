@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, REPORT_WASTE_EFFICIENCY, SAMPLE_ESTIMATION, Table, binPlace, combineSources, useApi, type DispatchPlan, type StateEstimation } from '@smartcity/design';
+import { BatchNote, Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, REPORT_WASTE_EFFICIENCY, SAMPLE_ESTIMATION, Table, binPlace, combineSources, hourLabel, useApi, useBatch, zoneName, type DispatchPlan, type StateEstimation } from '@smartcity/design';
 
 const TRUCKS = [
   { plate: 'GR 4821-23', driver: 'Kofi Asante', color: '#0066FF' },
@@ -15,6 +15,8 @@ export function Routes(): React.ReactElement {
   // Share the priority stops round-robin between the working trucks, as the planner does.
   const assigned = stops.map((s, i) => ({ ...s, truck: TRUCKS[i % TRUCKS.length] }));
   const w = est.data.waste_dispatch_efficiency ?? REPORT_WASTE_EFFICIENCY;
+  const batch = useBatch();
+  const windows = [...batch.data.job4_best_dispatch_window_per_zone].sort((a, b) => b.dispatch_efficiency_score - a.dispatch_efficiency_score);
 
   return (
     <Page
@@ -54,6 +56,23 @@ export function Routes(): React.ReactElement {
             </tr>
           ))}
         </Table>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <H2>Best hour to collect in each area</H2>
+        <Note>The nightly job joins bin fill with road speed for every area and hour, and picks the hour when bins are fullest and roads clearest.</Note>
+        <Table head={['Area', 'Best hour', 'Bins then', 'Road speed then', 'Score']} widths={[28, 16, 18, 20, 18]} minWidth={620}>
+          {windows.map((r) => (
+            <tr key={r.zone_id}>
+              <td className="font-medium">{zoneName(r.zone_id)}</td>
+              <td>{hourLabel(r.hour)}</td>
+              <td>{Math.round(r.avg_fill_pct)}% full</td>
+              <td>{Math.round(r.avg_speed_kmh)} km/h</td>
+              <td>{r.dispatch_efficiency_score.toFixed(0)}</td>
+            </tr>
+          ))}
+        </Table>
+        <BatchNote data={batch.data} source={batch.source} />
       </section>
 
       <Grid>

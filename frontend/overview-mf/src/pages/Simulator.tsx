@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { CloudRain, MessageSquare, Play, RotateCcw, Square, Truck } from 'lucide-react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
+import { ArrowRight, CloudRain, MessageSquare, Play, RotateCcw, Square, Truck } from 'lucide-react';
 import {
   Button,
   Chip,
@@ -13,6 +13,7 @@ import {
   simClock,
   usePoll,
   type SimDrain,
+  type SimPipeline,
   type SimulatorState,
   type SimZone,
   type Tone,
@@ -21,8 +22,21 @@ import {
 /*
  * The city simulator. A pretend Accra runs in the API and writes readings through the same paths
  * real sensors use, so every screen in the app moves with it. Staff pick a scenario, start it,
- * and drop events in while it runs.
+ * and drop events in while it runs. "City runs itself" lets the city choose its own normal and
+ * abnormal periods. The city shows in 3D (three.js, loaded only when this page opens) or as a flat map.
  */
+
+const City3D = lazy(() => import('../components/City3D').then((m) => ({ default: m.City3D })));
+const VIEWS = [
+  { value: '3d', label: '3D city' },
+  { value: 'map', label: 'Flat map' },
+] as const;
+type View = (typeof VIEWS)[number]['value'];
+const ROUTES = [
+  { value: 'api', label: 'Straight to the API' },
+  { value: 'cloud', label: 'Through the cloud' },
+] as const;
+type Route = (typeof ROUTES)[number]['value'];
 
 const COLOR = { good: '#13703A', watch: '#C77700', act: '#B0122A', blue: '#0066FF', line: '#E8E8EC', muted: '#686D76', ink: '#1E1E2D' };
 const SPEEDS = [
@@ -181,6 +195,64 @@ function DrainMarker({ d }: { d: SimDrain }): React.ReactElement {
   );
 }
 
+const ago = (iso: string | null): string => {
+  if (!iso) return 'not yet';
+  const secs = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  return secs < 60 ? `${secs} s ago` : `${Math.round(secs / 60)} min ago`;
+};
+
+/** Where the city's readings are on their way into the app. */
+function Pipeline({ p, running }: { p: SimPipeline; running: boolean }): React.ReactElement {
+  const cloud = p.route === 'cloud';
+  const hops: Array<{ name: string; sub: string; tone: 'good' | 'watch' | 'neutral' }> = cloud
+    ? [
+        { name: 'Simulated city', sub: `${p.readingsSent.toLocaleString()} readings sent`, tone: p.readingsSent > 0 ? 'good' : 'neutral' },
+        {
+          name: 'Edge gateways',
+          sub: p.gatewayConnected ? `Connected, ${p.readingsPickedUp.toLocaleString()} picked up` : p.gatewaySeenAt ? `Last seen ${ago(p.gatewaySeenAt)}` : 'Not connected',
+          tone: p.gatewayConnected ? 'good' : running ? 'watch' : 'neutral',
+        },
+        { name: 'IoT Core', sub: 'Ireland, MQTT over TLS', tone: 'neutral' },
+        { name: 'Kinesis', sub: 'Cape Town, then the data lake', tone: 'neutral' },
+        { name: 'Ingest Lambda', sub: 'Posts to the API', tone: 'neutral' },
+        {
+          name: 'API and app',
+          sub: p.readingsArrived > 0 ? `${p.readingsArrived.toLocaleString()} arrived${p.secondsToArrive != null ? `, ${p.secondsToArrive.toFixed(1)} s on the way` : ''}` : 'Nothing arrived yet',
+          tone: p.readingsArrived > 0 ? 'good' : running ? 'watch' : 'neutral',
+        },
+      ]
+    : [
+        { name: 'Simulated city', sub: `${p.readingsSent.toLocaleString()} readings sent`, tone: p.readingsSent > 0 ? 'good' : 'neutral' },
+        { name: 'API and app', sub: `Written straight in, last ${ago(p.lastArrivedAt)}`, tone: p.readingsArrived > 0 ? 'good' : 'neutral' },
+      ];
+  const command = `python -m generator.edge_gateway --certs ../deploy/terraform/.certs --endpoint <IoT endpoint> --from-sim ${typeof window === 'undefined' ? '<this address>' : window.location.origin}`;
+  return (
+    <section className="flex flex-col gap-3 rounded-card border border-line p-4" aria-label="How readings reach the app">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <H2>How readings reach the app</H2>
+        <span className="text-[13px] text-muted">{p.environment}</span>
+      </div>
+      <ol className="flex flex-wrap items-stretch gap-2">
+        {hops.map((h, i) => (
+          <li key={h.name} className="flex items-center gap-2">
+            <span className={`flex min-w-[120px] flex-col rounded-2xl border px-3 py-2 ${h.tone === 'good' ? 'border-good bg-good-bg' : h.tone === 'watch' ? 'border-watch-dot bg-watch-bg' : 'border-line bg-raised'}`}>
+              <span className="text-sm font-medium">{h.name}</span>
+              <span className="text-[12px] text-muted">{h.sub}</span>
+            </span>
+            {i < hops.length - 1 ? <ArrowRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" /> : null}
+          </li>
+        ))}
+      </ol>
+      {cloud && !p.gatewayConnected ? (
+        <div className="flex flex-col gap-1.5 text-[13px] text-muted">
+          <span>The gateways run on a laptop that holds the IoT certificates. From the analytics folder:</span>
+          <code className="block overflow-x-auto whitespace-pre rounded-xl bg-raised px-3 py-2 text-[12px] text-ink">{command}</code>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function ZoneDetail({ z }: { z: SimZone }): React.ReactElement {
   const gap = z.loadKw > 0 ? Math.round(((z.loadKw - z.meterKw) / z.loadKw) * 100) : 0;
   const rows: Array<[string, string]> = [
@@ -215,6 +287,8 @@ export function Simulator(): React.ReactElement {
   const [scenario, setScenario] = useState<string | null>(null);
   const [speedPick, setSpeed] = useState<Speed | null>(null);
   const [textsPick, setTexts] = useState<boolean | null>(null);
+  const [routePick, setRoute] = useState<Route | null>(null);
+  const [view, setView] = useState<View>('3d');
   const [selected, setSelected] = useState<string | null>('CIRCLE');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -240,7 +314,9 @@ export function Simulator(): React.ReactElement {
     );
   }
 
-  const chosen = scenario ?? s.scenario;
+  // Before anyone has run it, offer the self-running city first.
+  const chosen = scenario ?? (s.ticks === 0 && !s.running ? 'auto' : s.scenario);
+  const route = routePick ?? ((s.pipeline?.route ?? 'api') as Route);
   const speed = speedPick ?? (s.speed as Speed);
   const texts = textsPick ?? s.sendTexts;
   const zone = s.zones.find((z) => z.id === selected);
@@ -266,6 +342,13 @@ export function Simulator(): React.ReactElement {
           <figure className="overflow-hidden rounded-card border border-line">
             <figcaption className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-white px-5 py-3 text-sm">
               <span className="text-2xl font-semibold tabular-nums">{simClock(s.simTime)}</span>
+              <span className="flex flex-col">
+                <span className="font-medium">{s.phase}</span>
+                <span className="text-[13px] text-muted">{s.phaseNote}</span>
+              </span>
+              <span className={`inline-flex h-7 items-center rounded-full px-2.5 text-[12px] font-medium ${s.abnormal ? 'bg-act-bg text-act' : 'bg-good-bg text-good'}`}>
+                {s.abnormal ? `Abnormal · ${s.events.filter((e) => e.active).map((e) => e.name).join(', ')}` : 'Normal'}
+              </span>
               <span className="text-muted">{s.scenarios.find((x) => x.id === s.scenario)?.name}</span>
               {s.rainMmPerHr > 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-brand-dark">
@@ -278,8 +361,22 @@ export function Simulator(): React.ReactElement {
                 <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-5 rounded-full bg-act" />Jammed</span>
               </span>
             </figcaption>
-            <CityMap state={s} selected={selected} onSelect={setSelected} />
+            {view === '3d' ? (
+              <Suspense fallback={<div className="flex aspect-video items-center justify-center bg-[#0B1430] text-sm text-white/80">Building the 3D city…</div>}>
+                <City3D state={s} selected={selected} onSelect={setSelected} />
+              </Suspense>
+            ) : (
+              <CityMap state={s} selected={selected} onSelect={setSelected} />
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-5 py-2.5 text-[13px] text-muted">
+              <span>{s.autonomous && s.lastDecision ? s.lastDecision : view === '3d' ? 'Drag to turn the city, scroll to zoom, click an area for its readings.' : 'Click an area for its readings.'}</span>
+              <span className="w-56">
+                <Segmented label="View" full options={VIEWS} value={view} onChange={setView} />
+              </span>
+            </div>
           </figure>
+
+          {s.pipeline ? <Pipeline p={s.pipeline} running={s.running} /> : null}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
@@ -332,6 +429,15 @@ export function Simulator(): React.ReactElement {
               <span className="text-[13px] text-muted">Speed</span>
               <Segmented label="Speed" full options={SPEEDS} value={speed} onChange={setSpeed} />
             </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-[13px] text-muted">Readings go</span>
+              <Segmented label="Readings go" full options={ROUTES} value={route} onChange={setRoute} />
+              <span className="text-[12px] text-muted">
+                {route === 'cloud'
+                  ? 'Through the edge gateways, IoT Core, Kinesis and the ingest Lambda, like real sensors. A few US cents an hour while it runs.'
+                  : 'Written straight into the API. Free, and works without the cloud.'}
+              </span>
+            </div>
             <label className="flex cursor-pointer items-start gap-3 text-sm">
               <input type="checkbox" className="mt-1 accent-brand" checked={texts} onChange={(e) => setTexts(e.target.checked)} />
               <span className="flex flex-col">
@@ -340,7 +446,7 @@ export function Simulator(): React.ReactElement {
               </span>
             </label>
             <div className="flex flex-wrap gap-2.5">
-              <Button disabled={busy} onClick={() => void act('/api/v1/simulator/start', { scenario: chosen, speed, sendTexts: texts })}>
+              <Button disabled={busy} onClick={() => void act('/api/v1/simulator/start', { scenario: chosen, speed, sendTexts: texts, route })}>
                 <Play className="h-4 w-4" aria-hidden="true" />
                 {s.running ? (chosen !== s.scenario ? 'Switch scenario' : 'Apply') : 'Start'}
               </Button>

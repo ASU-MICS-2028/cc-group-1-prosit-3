@@ -1,5 +1,5 @@
 import React from 'react';
-import { CitizenPage, ColumnChart, Note, SAMPLE_AIR_FORECAST, useApi, type AirForecast } from '@smartcity/design';
+import { CitizenPage, ColumnChart, Note, SAMPLE_AIR_FORECAST, useApi, useArea, type AirForecast } from '@smartcity/design';
 
 const aqiColor = (v: number): string => (v > 100 ? '#B0122A' : v > 70 ? '#C77700' : '#13703A');
 const toneFor = (v: string): string => (v === 'High' || v === 'Loud' ? 'text-act' : v === 'Watch' ? 'text-watch' : v === 'Low' || v === 'Normal' ? 'text-good' : '');
@@ -11,7 +11,8 @@ const SOURCE_NOTE: Record<string, string> = {
 };
 
 export function Air(): React.ReactElement {
-  const air = useApi<AirForecast>('/api/v1/air/forecast?station=EAST_LEGON', SAMPLE_AIR_FORECAST);
+  const area = useArea();
+  const air = useApi<AirForecast>(`/api/v1/air/forecast?station=${area}`, SAMPLE_AIR_FORECAST);
   const { station, hours, bestTimeToGoOut, conditions } = air.data;
   const values = hours.map((h) => h.aqi);
   const first = values[0] ?? station.aqi;

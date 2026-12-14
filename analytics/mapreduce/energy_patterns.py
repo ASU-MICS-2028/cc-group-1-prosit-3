@@ -10,11 +10,16 @@ import argparse
 import sys
 from collections.abc import Iterable, Iterator
 
+try:  # Hadoop ships this file next to the job; locally it lives in the package.
+    from telemetry_json import as_csv
+except ImportError:  # pragma: no cover
+    from mapreduce.telemetry_json import as_csv
+
 VARIANCE_ALERT_THRESHOLD = 4.5
 
 
 def parse_energy_line(line: str) -> tuple[str, str, float, float] | None:
-    parts = line.strip().split(",")
+    parts = as_csv(line).strip().split(",")
     if len(parts) != 6 or parts[0] == "meter_id":
         return None
     _meter_id, _feeder_id, neighbourhood_id, ts, kwh_s, volt_s = parts

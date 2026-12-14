@@ -86,6 +86,13 @@ public sealed class CitizenReportEntity
     public bool HasPhoto { get; set; }
     public string Status { get; set; } = "new";
     public DateTimeOffset SentAtUtc { get; set; }
+    // Added with photos and privacy (PR #64). SchemaUpgrade adds these columns to a table that already exists.
+    public string Category { get; set; } = string.Empty;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    /// <summary>The device or account that sent it (X-User-Id); a resident sees only their own reports.</summary>
+    public string ReporterId { get; set; } = string.Empty;
+    public DateTimeOffset UpdatedAtUtc { get; set; }
 }
 
 public sealed class SmsOtpChallengeEntity
@@ -119,6 +126,7 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
     public DbSet<SmsAlertEntity> SmsAlerts => Set<SmsAlertEntity>();
     public DbSet<CitizenReportEntity> CitizenReports => Set<CitizenReportEntity>();
     public DbSet<SmsOtpChallengeEntity> SmsOtpChallenges => Set<SmsOtpChallengeEntity>();
+    public DbSet<CitizenReportPhotoEntity> CitizenReportPhotos => Set<CitizenReportPhotoEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -129,5 +137,7 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
         modelBuilder.Entity<SmsAlertEntity>().HasIndex(a => a.CreatedAtUtc);
         modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.SentAtUtc);
         modelBuilder.Entity<SmsOtpChallengeEntity>().HasIndex(c => c.PhoneE164);
+        modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.Domain);
+        modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.ReporterId);
     }
 }

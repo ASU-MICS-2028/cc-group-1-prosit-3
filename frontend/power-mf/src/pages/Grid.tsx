@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bar, Button, Card, Chip, Fig, Figs, Grid as Columns, H2, Item, LineChart, Note, Page, SAMPLE_ENERGY, Segmented, Swatch, Table, useApi, zoneName, type EnergyFeeder } from '@smartcity/design';
+import { Bar, BatchNote, Button, Card, Chip, Fig, Figs, Grid as Columns, H2, Item, LineChart, Note, Page, SAMPLE_ENERGY, Segmented, Swatch, Table, hourLabel, useApi, useBatch, zoneName, type EnergyFeeder } from '@smartcity/design';
 
 const HOURS = ['05:00', '08:00', '10:00', '12:00', '14:00', 'Now', '18:00', '19:30', '21:00'];
 const FAIRNESS: Array<[string, number]> = [
@@ -10,12 +10,44 @@ const FAIRNESS: Array<[string, number]> = [
   ['Korle Bu Teaching Hospital', 0],
 ];
 
-type View = 'feeders' | 'demand' | 'fairness';
+type View = 'feeders' | 'demand' | 'fairness' | 'unusual';
 const VIEWS: ReadonlyArray<{ value: View; label: string }> = [
   { value: 'feeders', label: 'Feeders' },
   { value: 'demand', label: 'Demand today' },
   { value: 'fairness', label: 'Load and fairness' },
+  { value: 'unusual', label: 'Unusual hours' },
 ];
+
+/** MapReduce job 2: area and hour pairs where use swung far more than usual over the whole history. */
+function UnusualHours(): React.ReactElement {
+  const { data, source } = useBatch();
+  const rows = data.job2_top_anomalies;
+  return (
+    <Card>
+      <H2>Hours when use swings far more than usual</H2>
+      <Note>
+        The nightly data job reads every meter reading and groups them by area and hour of the day. {data.job2_flagged_anomaly_hours} of {data.job2_energy_profiles_count} area hours swing much more than the rest, which often means a fault or an illegal connection.
+      </Note>
+      {rows.length === 0 ? (
+        <p className="text-sm">No area hour stands out in the last run.</p>
+      ) : (
+        <Table head={['Area', 'Hour', 'Average use', 'Swing', 'Voltage', 'Readings']} widths={[24, 12, 16, 16, 16, 16]} minWidth={640}>
+          {rows.map((r) => (
+            <tr key={`${r.neighbourhood_id}-${r.hour}`}>
+              <td className="font-medium">{zoneName(r.neighbourhood_id)}</td>
+              <td>{hourLabel(r.hour)}</td>
+              <td>{r.mean_kwh.toFixed(1)} kWh</td>
+              <td>± {Math.sqrt(r.variance_kwh).toFixed(1)} kWh</td>
+              <td className={r.mean_voltage_v < 212 ? 'font-medium text-act' : ''}>{r.mean_voltage_v.toFixed(0)} V</td>
+              <td>{r.readings.toLocaleString('en-GB')}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
+      <BatchNote data={data} source={source} />
+    </Card>
+  );
+}
 
 const SHARE_COLORS = ['#0066FF', '#13703A', '#C77700', '#B0122A', '#686D76', '#25253D', '#9DB9F0'];
 
@@ -136,6 +168,8 @@ export function Grid(): React.ReactElement {
             />
             <Note>City-wide demand is illustrative; the Feeders tab is live from the estimator.</Note>
           </figure>
+        ) : view === 'unusual' ? (
+          <UnusualHours />
         ) : (
           <Columns>
             <LoadShare feeders={data} />

@@ -15,6 +15,15 @@ Usage:
     pip install paho-mqtt numpy
     python -m generator.edge_gateway --certs ../deploy/terraform/.certs \
         --endpoint <iot endpoint from `terraform output iot_endpoint`> --ticks 20 --interval 5
+
+City simulator mode (--from-sim): instead of making up readings, the gateways read the 3D city's
+readings from the API (staff page /overview/simulator, route "Through the cloud") and publish them.
+They then travel IoT Core -> forwarder Lambda -> Kinesis -> ingest Lambda -> API, like real sensors,
+and the simulator page counts them as they arrive. Runs until Ctrl+C.
+
+    python -m generator.edge_gateway --certs ../deploy/terraform/.certs \
+        --endpoint <iot endpoint> --from-sim https://<staging or production address>
+    python -m generator.edge_gateway --from-sim http://localhost:8080 --dry-run   # no AWS, just print
 """
 from __future__ import annotations
 
@@ -23,6 +32,8 @@ import json
 import ssl
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -121,15 +132,87 @@ class Gateway:
         self.client.disconnect()
 
 
+def fetch_sim_batches(api: str, after: int, timeout: float = 10) -> dict[str, object]:
+    """One read of the simulator's gateway outbox: {"environment", "nextSeq", "running", "batches"}."""
+    url = f"{api.rstrip('/')}/api/v1/simulator/gateway?after={after}&max=120"
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "smartcity-edge-gateway"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read())
+
+
+def run_from_sim(args: argparse.Namespace) -> int:
+    """Publish the city simulator's readings, zone by zone, through each zone's own gateway."""
+    gateways: dict[str, Gateway] = {}
+    if not args.dry_run:
+        if mqtt is None:
+            print("pip install paho-mqtt", file=sys.stderr)
+            return 1
+        if not args.endpoint or not args.certs:
+            print("--endpoint and --certs are needed unless --dry-run", file=sys.stderr)
+            return 2
+        gateways = {z.zone_id: Gateway(z.zone_id, args.endpoint, args.certs, args.buffer_dir) for z in ACCRA_ZONES}
+        for g in gateways.values():
+            g.connect()
+        time.sleep(2)
+
+    # Start from what the city is sending now, not the readings it kept from before this bridge started.
+    after = int(fetch_sim_batches(args.from_sim, 2**31 - 1).get("nextSeq") or 0)
+    totals = {"sent": 0, "buffered": 0, "readings": 0}
+    was_running = None
+    print(f"Reading the city from {args.from_sim}; Ctrl+C to stop.")
+    try:
+        while True:
+            try:
+                out = fetch_sim_batches(args.from_sim, after)
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+                print(f"API not reachable ({exc}); trying again")
+                time.sleep(args.interval)
+                continue
+            if out.get("running") != was_running:
+                was_running = out.get("running")
+                print(f"City is {'running' if was_running else 'stopped'} ({out.get('environment')})")
+            for batch in out.get("batches") or []:
+                zone_id = str(batch["zoneId"])
+                readings = list(batch["readings"])
+                totals["readings"] += len(readings)
+                if args.dry_run:
+                    totals["sent"] += 1
+                    continue
+                gw = gateways.get(zone_id)
+                if gw is None:
+                    print(f"No gateway for zone {zone_id}; skipped")
+                    continue
+                totals[gw.send(readings)] += 1
+            after = int(out.get("nextSeq") or after)
+            if out.get("batches"):
+                print(f"{'read (dry run)' if args.dry_run else 'published'} {totals}")
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for g in gateways.values():
+            g.close()
+    print(json.dumps(totals))
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Accra edge gateways -> AWS IoT Core")
-    p.add_argument("--endpoint", required=True)
-    p.add_argument("--certs", type=Path, required=True)
+    p.add_argument("--endpoint")
+    p.add_argument("--certs", type=Path)
     p.add_argument("--ticks", type=int, default=10)
     p.add_argument("--interval", type=float, default=5.0)
     p.add_argument("--buffer-dir", type=Path, default=Path("data/gateway_buffer"))
     p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--from-sim", metavar="API_URL", help="publish the city simulator's readings from this API")
+    p.add_argument("--dry-run", action="store_true", help="with --from-sim: read and count, publish nothing")
     args = p.parse_args()
+    if args.from_sim:
+        if args.interval == 5.0:
+            args.interval = 2.0  # keep up with the simulator's ticks
+        return run_from_sim(args)
+    if not args.endpoint or not args.certs:
+        p.error("--endpoint and --certs are required")
     if mqtt is None:
         print("pip install paho-mqtt", file=sys.stderr)
         return 1
