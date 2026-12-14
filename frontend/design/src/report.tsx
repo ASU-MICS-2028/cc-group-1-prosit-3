@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Check, ImageUp, MapPin } from 'lucide-react';
-import { submitReading, type TelemetryReading } from './api';
-import { addReport } from './reports';
-import { Button, ButtonLink, Callout, CitizenPage, Note, Steps, textareaClass, type BackTo } from './ui';
+import { Camera, Check, EyeOff, ImageUp, MapPin } from 'lucide-react';
+import { zoneName, type TelemetryReading } from './api';
+import { BlurEditor, shrinkToJpeg } from './photo';
+import { getArea } from './area';
+import { PILOT_ZONES, nearestZone } from './place';
+import { sendReport, type CitizenReport } from './reports';
+import { Button, ButtonLink, Callout, CitizenPage, Dropdown, Note, Steps, textareaClass, type BackTo } from './ui';
 
 export interface ReportCategory {
   label: string;
-  /** Which API domain receives it, and the value sent (Bernard's placeholders post to telemetry/ingest). */
+  /** Which team's queue it lands in on the staff dashboards. */
   domain: TelemetryReading['domain'];
   goesTo: string;
   usualWait: string;
@@ -95,16 +98,19 @@ function useCamera(): {
   return { state, videoRef, start, stop, snap };
 }
 
+type LocationState = { state: 'idle' | 'finding' | 'found' | 'off'; lat?: number; lng?: number; km?: number };
+
 /**
- * Report a problem in two steps, as in the design: a photo (blurred on the phone), then what and
- * where. Works without a photo and without signal: the report is kept and sent later.
+ * Report a problem in two steps, as in the design: a photo (the resident can blur faces and plates
+ * first), then what and where. The place comes from the phone's location when it is allowed.
+ * Works without a photo and without signal: the report is kept on the device and sent later.
  */
 export function ReportFlow({
   title = 'Report a problem',
   categories,
   initial,
-  zoneId = 'EAST_LEGON',
-  place = 'Boundary Road, East Legon',
+  zoneId: startZone,
+  place = '',
   back,
   trackTo,
   homeTo,
@@ -122,11 +128,15 @@ export function ReportFlow({
   const [photo, setPhoto] = useState<string | null>(null);
   const [category, setCategory] = useState(initial);
   const [where, setWhere] = useState(place);
-  const [movingPin, setMovingPin] = useState(false);
+  const [zoneId, setZoneId] = useState(() => startZone ?? getArea());
+  const [loc, setLoc] = useState<LocationState>({ state: 'idle' });
+  const [blurring, setBlurring] = useState(false);
+  const [blurred, setBlurred] = useState(false);
   const [notes, setNotes] = useState('');
   const [queued, setQueued] = useState(false);
   const [sending, setSending] = useState(false);
-  const [reference] = useState(() => String(2400 + Math.floor(Math.random() * 600)));
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<CitizenReport | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef<HTMLInputElement>(null);
   const camera = useCamera();
@@ -160,17 +170,50 @@ export function ReportFlow({
     }
   };
 
+  // Ask the phone where it is once the resident reaches the details step.
+  useEffect(() => {
+    if (step !== 'details' || loc.state !== 'idle') return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation || !window.isSecureContext) {
+      setLoc({ state: 'off' });
+      return;
+    }
+    setLoc({ state: 'finding' });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const near = nearestZone(pos.coords.latitude, pos.coords.longitude);
+        setLoc({ state: 'found', lat: pos.coords.latitude, lng: pos.coords.longitude, km: near.km });
+        setZoneId(near.zoneId);
+        setWhere((w) => w || `Near ${zoneName(near.zoneId)}`);
+      },
+      () => setLoc({ state: 'off' }),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    );
+  }, [step, loc.state]);
+
   const send = async (): Promise<void> => {
     setSending(true);
-    addReport({ id: reference, label: cat.label, domain: cat.domain, goesTo: cat.goesTo, zoneId, notes: [where !== place ? `At ${where}.` : '', notes.trim()].filter(Boolean).join(' '), hasPhoto: !!photo });
+    setError(null);
     try {
-      await submitReading({ domain: cat.domain, deviceId: `citizen-report-${reference}`, zoneId, primaryValue: 100, timestampUtc: new Date().toISOString() });
-      setQueued(false);
-    } catch {
-      setQueued(true);
+      const shrunk = photo ? await shrinkToJpeg(photo) : null;
+      const result = await sendReport({
+        category,
+        label: cat.label,
+        domain: cat.domain,
+        goesTo: cat.goesTo,
+        zoneId,
+        place: where.trim() || zoneName(zoneId),
+        latitude: loc.state === 'found' ? loc.lat : null,
+        longitude: loc.state === 'found' ? loc.lng : null,
+        notes: notes.trim(),
+        photo: shrunk,
+      });
+      setSent(result.report);
+      setQueued(result.queued);
+      setStep('sent');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The report could not be sent.');
     }
     setSending(false);
-    setStep('sent');
   };
 
   // Laptops: what happens after sending sits beside the form (phones keep the single column).
@@ -179,10 +222,10 @@ export function ReportFlow({
       <Steps
         title="What happens next"
         steps={[
-          { title: 'You send it', sub: 'A photo and the place. Faces and number plates are blurred on your device first.' },
-          { title: 'The AI sorts it', sub: `It reads the photo and sends it to ${cat.goesTo}.` },
+          { title: 'You send it', sub: 'A photo and the place. Tap any face or number plate to blur it before sending.' },
+          { title: 'It goes to the right team', sub: `The kind of problem you pick sends it to ${cat.goesTo}.` },
           { title: 'A crew is booked', sub: `${cat.goesTo} usually looks at it ${cat.usualWait}.` },
-          { title: 'You confirm it is fixed', sub: 'We tell you at each step, by app or SMS.' },
+          { title: 'You see it fixed', sub: 'Each change shows in My reports.' },
         ]}
       />
       <Callout tone="ai">Reports are never published with your name or number.</Callout>
@@ -212,7 +255,7 @@ export function ReportFlow({
                   : 'Fit the problem inside the corners'}
           </p>
         </div>
-        <Note className="text-center">Faces and number plates are blurred on your phone before the photo is sent.</Note>
+        <Note className="text-center">Next you can tap any face or number plate to blur it. Only the blurred photo is sent.</Note>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={onFile} aria-hidden="true" />
         <input ref={pickRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={onFile} aria-hidden="true" />
         <Button className="h-14 text-base" onClick={() => void takePhoto()} disabled={camera.state === 'starting'}>
@@ -234,18 +277,36 @@ export function ReportFlow({
     return (
       <CitizenPage title={title} back={{ to: back.to, label: back.label }} layout="narrow" aside={aside}>
         <p className="-mt-2 text-center text-xs text-muted">2 of 2</p>
-        {photo ? (
-          <div className="flex items-center gap-3 rounded-[20px] bg-raised p-3">
-            <img src={photo} alt="Your photo" className="h-14 w-14 rounded-xl object-cover" />
-            <span className="flex-1 text-sm font-medium">Photo added</span>
-            <button type="button" className="text-sm font-medium text-brand-dark" onClick={() => setStep('photo')}>
-              Retake
-            </button>
+        {photo && blurring ? (
+          <BlurEditor
+            src={photo}
+            onDone={(edited) => {
+              setPhoto(edited);
+              setBlurred(true);
+              setBlurring(false);
+            }}
+            onCancel={() => setBlurring(false)}
+          />
+        ) : photo ? (
+          <div className="flex flex-col gap-2 rounded-[20px] bg-raised p-3">
+            <div className="flex items-center gap-3">
+              <img src={photo} alt="Your photo" className="h-14 w-14 rounded-xl object-cover" />
+              <span className="flex flex-1 flex-col">
+                <span className="text-sm font-medium">Photo added</span>
+                <span className="text-xs text-muted">{blurred ? 'Blurred where you tapped' : 'Nothing blurred yet'}</span>
+              </span>
+              <button type="button" className="text-sm font-medium text-brand-dark" onClick={() => { setBlurred(false); setStep('photo'); }}>
+                Retake
+              </button>
+            </div>
+            <Button variant="secondary" className="h-11" onClick={() => setBlurring(true)}>
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+              Blur faces or number plates
+            </Button>
           </div>
         ) : null}
         <fieldset className="flex flex-col gap-2.5">
           <legend className="mb-2 text-[15px] font-medium">What is it?</legend>
-          {photo ? <Note>From your photo, this looks like a {CATEGORIES[initial]?.label.toLowerCase() ?? 'problem'}. Change it if that&apos;s wrong.</Note> : null}
           <div className="flex flex-wrap gap-2">
             {categories.map((key) => {
               const on = key === category;
@@ -265,26 +326,35 @@ export function ReportFlow({
         </fieldset>
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-medium">Where?</span>
-          <div className="flex items-center gap-3 rounded-[20px] border border-line p-3.5">
-            <MapPin className="h-5 w-5 text-brand-dark" aria-hidden="true" />
-            <span className="flex flex-1 flex-col">
-              {movingPin ? (
+          <div className="flex flex-col gap-2.5 rounded-[20px] border border-line p-3.5">
+            <div className="flex items-start gap-3">
+              <MapPin className="mt-1 h-5 w-5 shrink-0 text-brand-dark" aria-hidden="true" />
+              <span className="flex flex-1 flex-col gap-1">
                 <input
-                  autoFocus
-                  aria-label="Where is the problem? A street or landmark"
+                  aria-label="Street or landmark"
+                  placeholder="Street or landmark"
                   value={where}
                   onChange={(e) => setWhere(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setMovingPin(false); } }}
-                  className="rounded-lg border border-line px-2 py-1 text-sm font-medium focus:border-brand focus:outline-none"
+                  className="rounded-lg border border-line px-2 py-1.5 text-sm font-medium focus:border-brand focus:outline-none"
                 />
-              ) : (
-                <span className="text-sm font-medium">{where}</span>
-              )}
-              <span className="text-xs text-muted">{where === place ? 'From your phone\u2019s location' : 'Set by you'}</span>
-            </span>
-            <button type="button" className="text-sm font-medium text-brand-dark" onClick={() => setMovingPin((m) => !m)}>
-              {movingPin ? 'Done' : 'Move pin'}
-            </button>
+                <span className="text-xs text-muted" role="status">
+                  {loc.state === 'finding'
+                    ? 'Finding your location…'
+                    : loc.state === 'found' && loc.lat != null && loc.lng != null
+                      ? `From your phone\u2019s location · ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`
+                      : 'Location is off, so pick the area and type the street.'}
+                </span>
+              </span>
+            </div>
+            <Dropdown
+              label="Area"
+              value={zoneId}
+              options={PILOT_ZONES.map((z) => ({ value: z, label: zoneName(z) }))}
+              onChange={setZoneId}
+            />
+            {loc.state === 'found' && (loc.km ?? 0) > 6 ? (
+              <Note>You seem to be outside the pilot areas, so the nearest one is picked. Change it if needed.</Note>
+            ) : null}
           </div>
         </div>
         <label className="flex flex-col gap-1.5 text-[15px] font-medium">
@@ -293,8 +363,11 @@ export function ReportFlow({
           </span>
           <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className={textareaClass} />
         </label>
-        <Callout tone="ai">Goes to {cat.goesTo}. Faces and number plates in your photo are blurred before anyone sees it.</Callout>
-        <Button className="h-14 text-base" onClick={() => void send()} disabled={sending}>
+        <Callout tone="ai">
+          Goes to {cat.goesTo}.{photo ? (blurred ? ' Only the blurred photo is sent.' : ' The photo is sent as it is unless you blur it.') : ''}
+        </Callout>
+        {error ? <Callout tone="watch">{error}</Callout> : null}
+        <Button className="h-14 text-base" onClick={() => void send()} disabled={sending || blurring}>
           {sending ? 'Sending' : 'Send report'}
         </Button>
       </CitizenPage>
@@ -313,11 +386,15 @@ export function ReportFlow({
       </div>
       <div className="flex flex-col gap-1 rounded-[20px] bg-raised p-4">
         <span className="text-[15px] font-medium">{cat.label}</span>
-        <span className="text-sm text-muted">{where}</span>
-        <span className="text-xs text-muted">Reference {reference} · today</span>
+        <span className="text-sm text-muted">{sent?.place || where || zoneName(zoneId)}</span>
+        <span className="text-xs text-muted">{queued ? 'Waiting to send' : `Reference ${sent?.id ?? ''}`} · today</span>
       </div>
-      {queued ? <Callout tone="watch">No connection right now. Your report is saved on this phone and will send by itself.</Callout> : <Callout tone="good">3 neighbours reported the same problem this week, so it moves up the list.</Callout>}
-      {trackTo ? <ButtonLink to={trackTo} className="h-14 text-base">Follow my report</ButtonLink> : null}
+      {queued ? (
+        <Callout tone="watch">No connection right now. Your report is saved on this phone and sends the next time you open My reports with a connection.</Callout>
+      ) : (
+        <Callout tone="good">{cat.goesTo} can see your report{sent?.hasPhoto ? ' and photo' : ''} now.</Callout>
+      )}
+      {trackTo ? <ButtonLink to={sent && !queued ? `${trackTo}/${encodeURIComponent(sent.id)}` : trackTo} className="h-14 text-base">Follow my report</ButtonLink> : null}
       <Link to={homeTo} className="text-center text-sm font-medium text-brand-dark hover:text-brand-dark">
         Back to home
       </Link>

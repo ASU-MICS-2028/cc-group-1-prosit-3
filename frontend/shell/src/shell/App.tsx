@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
 import { Dropdown } from '@smartcity/design/src/ui';
+import { useLang } from '@smartcity/design/src/i18n';
 import { BrandLogo, BrandMark } from '@smartcity/design/src/brand';
 import { useResidentDark } from '@smartcity/design/src/theme';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
@@ -96,6 +97,7 @@ const residentTabFor = (pathname: string): IResidentTab['id'] => {
 
 function ResidentTabBar({ pathname, dark }: { pathname: string; dark: boolean }): React.ReactElement {
   const current = residentTabFor(pathname);
+  const { t } = useLang();
   return (
     <nav
       aria-label="Main"
@@ -112,8 +114,8 @@ function ResidentTabBar({ pathname, dark }: { pathname: string; dark: boolean })
             <li key={tab.id} className="flex-1">
               <Link
                 to={tab.path}
-                aria-label={tab.title}
-                title={tab.title}
+                aria-label={t(tab.title)}
+                title={t(tab.title)}
                 aria-current={active ? 'page' : undefined}
                 className="relative flex h-16 items-end justify-center overflow-hidden"
               >
@@ -141,6 +143,7 @@ function ResidentTabBar({ pathname, dark }: { pathname: string; dark: boolean })
 
 function ResidentSideNav({ pathname, dark }: { pathname: string; dark: boolean }): React.ReactElement {
   const current = residentTabFor(pathname);
+  const { t } = useLang();
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {RESIDENT_TABS.map((tab) => {
@@ -162,7 +165,7 @@ function ResidentSideNav({ pathname, dark }: { pathname: string; dark: boolean }
             }`}
           >
             <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-            {tab.title}
+            {t(tab.title)}
           </Link>
         );
       })}
@@ -316,12 +319,12 @@ function ShellLayout(): React.ReactElement {
             together crowd a phone header.
             Reverse colours on the dark theme.
           */}
-          <Link to={defaultPath} aria-label="SmartCity Accra, home" className="flex shrink-0 items-center py-1">
-            <span className="hidden flex-col sm:flex">
+          <Link to={defaultPath} aria-label="SmartCity Accra, home" className="flex min-w-0 shrink items-center py-1">
+            <span className="hidden flex-col lg:flex">
               <BrandLogo tone={dark ? 'reverse' : 'color'} tagline={false} className="h-8 w-auto" />
               <span className={`pl-[44px] text-[12px] leading-4 ${dark ? 'text-[#A2A2A7]' : 'text-muted'}`}>Powered by Team Godabeg</span>
             </span>
-            <BrandMark tone={dark ? 'reverse' : 'color'} label={false} className="h-9 w-9 sm:hidden" />
+            <BrandMark tone={dark ? 'reverse' : 'color'} label={false} className="h-9 w-9 lg:hidden" />
           </Link>
         </div>
 
@@ -396,14 +399,14 @@ function ShellLayout(): React.ReactElement {
               </div>
 
               <div className={`items-center gap-2 text-[13px] text-muted ${isDriver ? 'hidden lg:flex' : 'flex'}`}>
-                <span className="hidden sm:inline">Viewing as</span>
+                <span className="hidden xl:inline">Viewing as</span>
                 <Dropdown<UserRole>
                   label="View the platform as"
                   size="sm"
                   align="right"
                   value={role}
                   onChange={handleRoleChange}
-                  className="w-[118px] sm:w-[220px]"
+                  className="w-[118px] sm:w-[175px] xl:w-[210px]"
                   menuWidth="w-72 max-w-[calc(100vw-1.5rem)]"
                   options={roleChoices.map((item) => ({
                     value: item.role,
