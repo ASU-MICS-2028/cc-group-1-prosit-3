@@ -1,72 +1,16 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Chip, Page, Segmented, combineSources, SAMPLE_BINS, SAMPLE_ENERGY, SAMPLE_TRAFFIC, useApi, useReports, zoneName, type EnergyFeeder, type SmartBin, type Tone, type TrafficCorridor } from '@smartcity/design';
+import { Chip, Page, Segmented, useCityAlerts, type CityAlert } from '@smartcity/design';
 import { TextResidents } from '../components/TextResidents';
 
-interface Alert {
-  id: string;
-  tone: Tone;
-  title: string;
-  domain: string;
-  place: string;
-  age: string;
-  to: string;
-  mine?: boolean;
-}
+type Alert = CityAlert;
 
 type Filter = 'open' | 'mine' | 'resolved';
 
 export function Alerts(): React.ReactElement {
   const [filter, setFilter] = useState<Filter>('open');
-  const energy = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
-  const traffic = useApi<TrafficCorridor[]>('/api/v1/traffic/state', SAMPLE_TRAFFIC);
-  const bins = useApi<SmartBin[]>('/api/v1/waste/bins', SAMPLE_BINS);
-  const reports = useReports().list;
-
-  const reportDomainLabel = (domain: string): { label: string; to: string } => {
-    if (domain === 'energy') return { label: 'Energy', to: '/power/alarms' };
-    if (domain === 'traffic') return { label: 'Traffic', to: '/traffic/signals' };
-    return { label: 'Waste', to: '/waste/ops' };
-  };
-
-  const alerts: Alert[] = [
-    ...reports
-      .filter((r) => r.status !== 'resolved')
-      .map<Alert>((r) => {
-        const meta = reportDomainLabel(r.domain);
-        return {
-          id: `report-${r.id}`,
-          tone: 'watch',
-          title: `Resident report #${r.id}: ${r.label}`,
-          domain: meta.label,
-          place: zoneName(r.zoneId),
-          age: 'Just now',
-          to: meta.to,
-          mine: true,
-        };
-      }),
-    ...energy.data
-      .filter((f) => f.lossOrFaultDetected)
-      .map<Alert>((f, i) => ({
-        id: f.feederId,
-        tone: i === 0 ? 'act' : 'watch',
-        title: i === 0 ? 'Suspected unmetered load' : 'Voltage low on feeder',
-        domain: 'Energy',
-        place: zoneName(f.zoneId),
-        age: i === 0 ? '6 h' : '2 h',
-        to: '/power/alarms',
-        mine: i === 0,
-      })),
-    { id: 'flood-odawna', tone: 'act', title: 'Drain at 78%, rain at 15:00', domain: 'Flooding', place: 'Odawna', age: '40 min', to: '/overview/emergency', mine: true },
-    ...traffic.data
-      .filter((t) => t.congestionLevel === 'SEVERE')
-      .map<Alert>((t) => ({ id: t.zoneId, tone: 'act', title: `${t.corridorName} jammed`, domain: 'Traffic', place: zoneName(t.zoneId), age: '12 min', to: '/traffic/signals' })),
-    ...bins.data
-      .filter((b) => b.fillPct >= 90)
-      .map<Alert>((b) => ({ id: b.binId, tone: 'watch', title: `Bin ${Math.round(b.fillPct)}% full`, domain: 'Waste', place: zoneName(b.zoneId), age: '1 h', to: '/waste/ops' })),
-    { id: 'air-kaneshie', tone: 'watch', title: 'Air unhealthy for children', domain: 'Air', place: 'Kaneshie', age: '3 h', to: '/overview/impact' },
-    { id: 'water-osu', tone: 'watch', title: 'Pressure drop, possible leak', domain: 'Water', place: 'Osu', age: '4 h', to: '/overview/water' },
-  ];
+  // Resident reports, the API's power, roads and bins, and flood and air from the simulator while it runs.
+  const { alerts, source } = useCityAlerts();
   const resolved: Alert[] = [
     { id: 'r1', tone: 'good', title: 'Camera back online', domain: 'Traffic', place: 'Kaneshie First Light', age: '13:00', to: '/traffic' },
     { id: 'r2', tone: 'good', title: 'Bins emptied', domain: 'Waste', place: 'Osu', age: '09:40', to: '/waste/ops' },
@@ -77,7 +21,7 @@ export function Alerts(): React.ReactElement {
     <Page
       title="Alerts"
       sub="Every alert across the city, worst first. Open one to see why it was raised and what to do."
-      source={combineSources(energy.source, traffic.source, bins.source)}
+      source={source}
       actions={
         <Segmented
           label="Which alerts"

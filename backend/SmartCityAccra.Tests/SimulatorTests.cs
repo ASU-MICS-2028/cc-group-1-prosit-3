@@ -71,6 +71,16 @@ public sealed class CityModelTests
     }
 
     [Fact]
+    public void Residents_get_their_own_line_not_the_staff_one()
+    {
+        var model = Run("circle_jam", 7, 12);
+        var jam = model.Incidents.First(i => i.Kind == "traffic" && i.ZoneId == "CIRCLE");
+        Assert.Contains("greens", jam.Detail);
+        Assert.DoesNotContain("greens", jam.ResidentDetail);
+        Assert.Contains("another road", jam.ResidentDetail);
+    }
+
+    [Fact]
     public void Makola_fault_makes_the_meter_read_below_the_line()
     {
         var model = Run("makola_fault", 18, 12);
@@ -131,6 +141,9 @@ public sealed class SimulatorRouteTests(SimulatorApiFactory factory) : IClassFix
         var live = await Client("citizen").GetFromJsonAsync<CityLiveDto>("/api/v1/city/live");
         Assert.NotNull(live);
         Assert.Equal(4, live!.Drains.Count);
+        Assert.NotNull(live.Zones);
+        Assert.Equal(8, live.Zones!.Count);
+        Assert.All(live.Zones, z => Assert.InRange(z.Aqi, 0, 500));
     }
 
     [Fact]

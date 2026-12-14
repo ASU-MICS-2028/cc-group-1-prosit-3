@@ -18,7 +18,8 @@ public sealed record SimTruckDto(string Plate, string ZoneId, string? HeadingTo,
 
 public sealed record SimIncidentDto(
     string Id, string Kind, string ZoneId, string AreaName, string Severity, string Title, string Detail,
-    double Lat, double Lng, DateTimeOffset StartedAt, DateTimeOffset? ResolvedAt, bool Texted);
+    double Lat, double Lng, DateTimeOffset StartedAt, DateTimeOffset? ResolvedAt, bool Texted,
+    string ResidentDetail = "");
 
 public sealed record SimFeedDto(int Seq, DateTimeOffset At, string Kind, string Tone, string Text);
 
@@ -75,13 +76,17 @@ public sealed record GatewayOutboxDto(string Environment, int NextSeq, bool Runn
 
 public sealed record SimDrainReading(string Id, string ZoneId, double LevelPct);
 
-/// <summary>What residents' screens read: open incidents and drain levels, nothing staff-only.</summary>
+/// <summary>One area as residents may see it: air, road speed and the fullest public bin. No grid readings.</summary>
+public sealed record CityLiveZoneDto(string Id, string Name, int Aqi, double SpeedKmh, double BinFillPct, string State);
+
+/// <summary>What residents' screens read: open incidents, drain levels and each area's air and roads, nothing staff-only.</summary>
 public sealed record CityLiveDto(
     bool Simulated,
     DateTimeOffset SimTime,
     double RainMmPerHr,
     IReadOnlyList<SimDrainDto> Drains,
-    IReadOnlyList<SimIncidentDto> Incidents);
+    IReadOnlyList<SimIncidentDto> Incidents,
+    IReadOnlyList<CityLiveZoneDto>? Zones = null);
 
 /// <summary>Work the background worker does after a step, outside the lock: API writes and texts.</summary>
 public sealed record SimStepOutput(
@@ -420,7 +425,8 @@ public sealed class CitySimulator(TimeProvider clock, IConfiguration config)
         lock (_gate)
         {
             var s = Snapshot();
-            return new CityLiveDto(_running || _ticks > 0, s.SimTime, s.RainMmPerHr, s.Drains, s.Incidents.Where(i => i.ResolvedAt is null).ToList());
+            var zones = s.Zones.Select(z => new CityLiveZoneDto(z.Id, z.Name, z.Aqi, z.SpeedKmh, z.BinFillPct, z.State)).ToList();
+            return new CityLiveDto(_running || _ticks > 0, s.SimTime, s.RainMmPerHr, s.Drains, s.Incidents.Where(i => i.ResolvedAt is null).ToList(), zones);
         }
     }
 
@@ -450,7 +456,7 @@ public sealed class CitySimulator(TimeProvider clock, IConfiguration config)
                 d.Def.Id, d.Def.Name, d.Def.ZoneId, d.Def.Lat, d.Def.Lng, Math.Round(d.LevelPct, 1), Math.Round(d.PeakPct, 1), DrainWord(d.LevelPct))).ToList(),
             new SimTruckDto(CityModel.TruckPlate, m.Truck.ZoneId, m.Truck.TargetZoneId, Math.Round(m.Truck.Lat, 5), Math.Round(m.Truck.Lng, 5), m.Truck.BinsToday),
             m.Incidents.OrderByDescending(i => i.ResolvedAt is null).ThenByDescending(i => i.Severity == "act").ThenByDescending(i => i.StartedAt)
-                .Select(i => new SimIncidentDto(i.Id, i.Kind, i.ZoneId, i.AreaName, i.Severity, i.Title, i.Detail, i.Lat, i.Lng, i.StartedAt, i.ResolvedAt, i.Texted)).ToList(),
+                .Select(i => new SimIncidentDto(i.Id, i.Kind, i.ZoneId, i.AreaName, i.Severity, i.Title, i.Detail, i.Lat, i.Lng, i.StartedAt, i.ResolvedAt, i.Texted, i.ResidentDetail)).ToList(),
             m.Feed.Take(60).Select(f => new SimFeedDto(f.Seq, f.At, f.Kind, f.Tone, f.Text)).ToList(),
             SimCatalog.Scenarios.Select(s => new SimOptionDto(s.Id, s.Name, s.Sub, s.Id == _scenario)).ToList(),
             SimCatalog.Events.Select(e => new SimOptionDto(e.Id, e.Name, e.Sub, m.ActiveEvents.Any(a => a.Def.Id == e.Id))).ToList(),
