@@ -10,6 +10,9 @@ public sealed record PhoneNumber(string E164)
     /// <summary>+233 24 ••• 4567: safe for logs and screens.</summary>
     public string Masked => $"{E164[..4]} {E164[4..6]} ••• {E164[^4..]}";
 
+    /// <summary>0241234567: 10-digit local Ghanaian format used by MesoraBlocks SMS.</summary>
+    public string Local => "0" + E164[4..];
+
     public static bool TryParse(string? raw, [NotNullWhen(true)] out PhoneNumber? phone)
     {
         phone = null;

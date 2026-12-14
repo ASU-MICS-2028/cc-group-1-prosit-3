@@ -245,11 +245,65 @@ public sealed class SmsUnitTests
         Assert.Equal("k-123", settings["Sms:HttpSms:ApiKey"]);
         Assert.Equal("+233240000000", settings["Sms:HttpSms:From"]);
 
+        var mesora = SmsSecret.ToSettings("""{"provider":"mesora","appId":"app-1","secret":"sec-1"}""");
+        Assert.Equal("mesora", mesora["Sms:Provider"]);
+        Assert.Equal("app-1", mesora["Sms:Mesora:AppId"]);
+        Assert.Equal("sec-1", mesora["Sms:Mesora:Secret"]);
+
         var problem = Assert.Throws<InvalidOperationException>(() => SmsSecret.ToSettings("""{"provider":"secret-provider-xyz","apiKey":"k-123"}"""));
         Assert.DoesNotContain("k-123", problem.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("xyz", problem.Message, StringComparison.Ordinal);
 
         var config = new ConfigurationBuilder().AddSmsSecret("smartcity-accra/test/sms", _ => throw new InvalidOperationException("denied")).Build();
         Assert.Null(config["Sms:Provider"]);
+    }
+
+    [Fact]
+    public async Task MesoraBlocks_sender_posts_expected_payload_and_handles_refusals()
+    {
+        HttpRequestMessage? captured = null;
+        string? capturedBody = null;
+        var handler = new StubHttpHandler(async req =>
+        {
+            captured = req;
+            capturedBody = await req.Content!.ReadAsStringAsync();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"sent":true,"job_id":"job-123","remaining_today":49}"""),
+            };
+        });
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["MESORA_APP_ID"] = "bfd2a925",
+                ["USSD_GATEWAY_SECRET"] = "test-secret",
+            })
+            .Build();
+
+        Assert.True(MesoraBlocksSmsSender.IsConfigured(config));
+        var sender = new MesoraBlocksSmsSender(new HttpClient(handler), config, Microsoft.Extensions.Logging.Abstractions.NullLogger<MesoraBlocksSmsSender>.Instance);
+        Assert.True(PhoneNumber.TryParse("0241234567", out var phone));
+        Assert.Equal("0241234567", phone!.Local);
+
+        await sender.SendAsync(phone, "Odawna drain at 78%", CancellationToken.None);
+        Assert.NotNull(captured);
+        Assert.Equal("https://kit.mesorablocks.online/api/apps/bfd2a925/sms", captured!.RequestUri!.ToString());
+        Assert.Equal("test-secret", captured.Headers.GetValues("X-App-Secret").Single());
+        Assert.Contains("\"to\":\"0241234567\"", capturedBody!, StringComparison.Ordinal);
+
+        var refusing = new MesoraBlocksSmsSender(
+            new HttpClient(new StubHttpHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)
+            {
+                Content = new StringContent("""{"detail":"SMS isn't switched on for this app"}"""),
+            }))),
+            config,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<MesoraBlocksSmsSender>.Instance);
+        await Assert.ThrowsAsync<SmsDeliveryException>(() => refusing.SendAsync(phone, "Hello", CancellationToken.None));
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => respond(request);
     }
 }

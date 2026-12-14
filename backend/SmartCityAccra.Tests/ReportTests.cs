@@ -2,7 +2,8 @@
 
 using System.Net;
 using System.Net.Http.Json;
-using SmartCityAccra.Api.Reports;
+using SmartCityAccra.Api.Models;
+using SmartCityAccra.Api.Services;
 using Xunit;
 
 namespace SmartCityAccra.Tests;
@@ -31,8 +32,8 @@ public sealed class ReportTests : IDisposable
         return req;
     }
 
-    private static CitizenReportRequest Bin(string? photo = null) =>
-        new("bin", "Bin overflowing", "waste", "AMA Waste", "MAKOLA", "Makola market", 5.5486, -0.2101, "By the fish market", photo);
+    private static CreateCitizenReportRequest Bin(string? photo = null, string? id = null) =>
+        new(id, "Bin overflowing", "waste", "AMA Waste", "MAKOLA", "Makola market", "By the fish market", false, "bin", 5.5486, -0.2101, photo);
 
     [Fact]
     public async Task Resident_Sends_Report_With_Photo_And_Staff_Sees_It()
@@ -77,17 +78,41 @@ public sealed class ReportTests : IDisposable
     {
         var report = await (await _client.SendAsync(As(HttpMethod.Post, "/api/v1/reports", "resident", "dev-a", Bin()))).Content.ReadFromJsonAsync<CitizenReportDto>();
 
-        var denied = await _client.SendAsync(As(HttpMethod.Patch, $"/api/v1/reports/{report!.Id}/status", "resident", "dev-a", new ReportStatusRequest("resolved")));
+        var denied = await _client.SendAsync(As(HttpMethod.Patch, $"/api/v1/reports/{report!.Id}/status", "resident", "dev-a", new UpdateReportStatusRequest("resolved")));
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
 
-        var bad = await _client.SendAsync(As(HttpMethod.Patch, $"/api/v1/reports/{report.Id}/status", "ama_official", "officer-1", new ReportStatusRequest("closed")));
+        var bad = await _client.SendAsync(As(HttpMethod.Patch, $"/api/v1/reports/{report.Id}/status", "ama_official", "officer-1", new UpdateReportStatusRequest("closed")));
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
 
-        var ok = await _client.SendAsync(As(HttpMethod.Patch, $"/api/v1/reports/{report.Id}/status", "ama_official", "officer-1", new ReportStatusRequest("assigned")));
+        var ok = await _client.SendAsync(As(HttpMethod.Patch, $"/api/v1/reports/{report.Id}/status", "ama_official", "officer-1", new UpdateReportStatusRequest("assigned")));
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
 
         var seen = await (await _client.SendAsync(As(HttpMethod.Get, $"/api/v1/reports/{report.Id}", "resident", "dev-a"))).Content.ReadFromJsonAsync<CitizenReportDto>();
         Assert.Equal("assigned", seen!.Status);
+    }
+
+    [Fact]
+    public async Task A_Phone_Made_Id_Is_Kept_And_A_Retry_Is_Not_Sent_Twice()
+    {
+        var first = await _client.SendAsync(As(HttpMethod.Post, "/api/v1/reports", "resident", "dev-a", Bin(id: "R-4821")));
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var again = await _client.SendAsync(As(HttpMethod.Post, "/api/v1/reports", "resident", "dev-a", Bin(id: "R-4821")));
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal("R-4821", (await again.Content.ReadFromJsonAsync<CitizenReportDto>())!.Id);
+
+        // Someone else sending the same id gets a new report, never the first one back.
+        var other = await (await _client.SendAsync(As(HttpMethod.Post, "/api/v1/reports", "resident", "dev-b", Bin(id: "R-4821")))).Content.ReadFromJsonAsync<CitizenReportDto>();
+        Assert.NotEqual("R-4821", other!.Id);
+
+        var mine = await (await _client.SendAsync(As(HttpMethod.Get, "/api/v1/reports", "resident", "dev-a"))).Content.ReadFromJsonAsync<List<CitizenReportDto>>();
+        Assert.Single(mine!);
+    }
+
+    [Fact]
+    public void Existing_Reports_Table_Gets_The_New_Columns()
+    {
+        Assert.All(SchemaUpgrade.AddedColumns, s => Assert.StartsWith("ALTER TABLE IF EXISTS \"CitizenReports\" ADD COLUMN IF NOT EXISTS", s));
+        Assert.Equal(5, SchemaUpgrade.AddedColumns.Count);
     }
 
     [Theory]

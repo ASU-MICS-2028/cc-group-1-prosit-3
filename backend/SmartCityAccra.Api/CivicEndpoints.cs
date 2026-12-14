@@ -96,7 +96,10 @@ public static class CivicEndpoints
             await request.Body.CopyToAsync(buffer, ct);
             return await payments.WebhookAsync(buffer.ToArray(), request.Headers["x-paystack-signature"].FirstOrDefault(), ct);
         });
+
+        // Citizen reports: see Reports/ReportEndpoints.cs.
     }
+
 }
 
 public static class ActorDefaults

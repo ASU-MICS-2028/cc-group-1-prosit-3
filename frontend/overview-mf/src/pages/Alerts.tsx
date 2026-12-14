@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Chip, Page, Segmented, combineSources, SAMPLE_BINS, SAMPLE_ENERGY, SAMPLE_TRAFFIC, useApi, zoneName, type EnergyFeeder, type SmartBin, type Tone, type TrafficCorridor } from '@smartcity/design';
+import { Chip, Page, Segmented, combineSources, SAMPLE_BINS, SAMPLE_ENERGY, SAMPLE_TRAFFIC, useApi, useReports, zoneName, type EnergyFeeder, type SmartBin, type Tone, type TrafficCorridor } from '@smartcity/design';
 import { TextResidents } from '../components/TextResidents';
 
 interface Alert {
@@ -21,8 +21,30 @@ export function Alerts(): React.ReactElement {
   const energy = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const traffic = useApi<TrafficCorridor[]>('/api/v1/traffic/state', SAMPLE_TRAFFIC);
   const bins = useApi<SmartBin[]>('/api/v1/waste/bins', SAMPLE_BINS);
+  const reports = useReports().list;
+
+  const reportDomainLabel = (domain: string): { label: string; to: string } => {
+    if (domain === 'energy') return { label: 'Energy', to: '/power/alarms' };
+    if (domain === 'traffic') return { label: 'Traffic', to: '/traffic/signals' };
+    return { label: 'Waste', to: '/waste/ops' };
+  };
 
   const alerts: Alert[] = [
+    ...reports
+      .filter((r) => r.status !== 'resolved')
+      .map<Alert>((r) => {
+        const meta = reportDomainLabel(r.domain);
+        return {
+          id: `report-${r.id}`,
+          tone: 'watch',
+          title: `Resident report #${r.id}: ${r.label}`,
+          domain: meta.label,
+          place: zoneName(r.zoneId),
+          age: 'Just now',
+          to: meta.to,
+          mine: true,
+        };
+      }),
     ...energy.data
       .filter((f) => f.lossOrFaultDetected)
       .map<Alert>((f, i) => ({

@@ -58,6 +58,13 @@ public static class SmsSecret
         var provider = (Get("provider") ?? "log").Trim().ToLowerInvariant();
         return provider switch
         {
+            MesoraBlocksSmsSender.Provider => new()
+            {
+                ["Sms:Provider"] = provider,
+                ["Sms:Mesora:AppId"] = Get("appId"),
+                ["Sms:Mesora:Secret"] = Get("secret"),
+                ["Sms:Mesora:BaseUrl"] = Get("baseUrl"),
+            },
             HttpSmsSender.Provider => new()
             {
                 ["Sms:Provider"] = provider,
@@ -66,7 +73,7 @@ public static class SmsSecret
                 ["Sms:HttpSms:EncryptionKey"] = Get("encryptionKey"),
             },
             "log" => new() { ["Sms:Provider"] = "log" },
-            _ => throw new InvalidOperationException("The SMS secret's \"provider\" must be httpsms or log."),
+            _ => throw new InvalidOperationException("The SMS secret's \"provider\" must be mesora, httpsms, or log."),
         };
     }
 
