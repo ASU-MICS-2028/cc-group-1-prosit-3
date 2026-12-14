@@ -30,7 +30,7 @@ def _timestamp(r: dict) -> str | None:
     ms = r.get("receivedAtMs")
     if isinstance(ms, (int, float)):
         # EMR nodes run Python 3.9, which has no datetime.UTC.
-        utc = dt.timezone.utc
+        utc = dt.timezone(dt.timedelta(0))
         return dt.datetime.fromtimestamp(ms / 1000, tz=utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return None
 
