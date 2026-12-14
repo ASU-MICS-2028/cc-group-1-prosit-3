@@ -8,6 +8,8 @@ export * from './report';
 export * from './reports';
 export * from './photo';
 export * from './place';
+export * from './area';
 export * from './brand';
 export * from './theme';
 export * from './sim';
+export * from './i18n';

@@ -7,7 +7,6 @@ export function Report(): React.ReactElement {
       title="Report a power problem"
       categories={['outage', 'light', 'other']}
       initial="outage"
-      zoneId="EAST_LEGON"
       back={{ to: '/myfeeder', label: 'Back to MyFeeder' }}
       trackTo="/citizen/reports"
       homeTo="/myfeeder"

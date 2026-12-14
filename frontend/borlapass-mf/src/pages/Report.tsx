@@ -7,7 +7,6 @@ export function Report(): React.ReactElement {
       title="Report a bin"
       categories={['bin', 'rubbish', 'drain', 'other']}
       initial="bin"
-      zoneId="EAST_LEGON"
       back={{ to: '/borlapass', label: 'Back to BorlaPass' }}
       trackTo="/citizen/reports"
       homeTo="/borlapass"

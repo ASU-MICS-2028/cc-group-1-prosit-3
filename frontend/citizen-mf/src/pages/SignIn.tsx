@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BrandLogo, Button, CitizenPage, Field, inputClass } from '@smartcity/design';
-
-const AREAS = ['East Legon', 'Madina', 'Osu', 'Makola', 'Jamestown', 'Nima'];
+import { BrandLogo, Button, CitizenPage, Field, PILOT_ZONES, getArea, inputClass, setArea as saveArea, zoneName } from '@smartcity/design';
 
 /** Phone-number sign-in by SMS code. Prototype: no code is really sent. */
 export function SignIn(): React.ReactElement {
@@ -10,7 +8,7 @@ export function SignIn(): React.ReactElement {
   const [phone, setPhone] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState('');
-  const [area, setArea] = useState('East Legon');
+  const [area, setArea] = useState(getArea);
   const [agree, setAgree] = useState(false);
   const phoneOk = /^0?\d{9}$/.test(phone.replace(/\s/g, ''));
 
@@ -35,9 +33,9 @@ export function SignIn(): React.ReactElement {
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Where you live, for your area&apos;s updates</legend>
         <div className="flex flex-wrap gap-2">
-          {AREAS.map((a) => (
+          {PILOT_ZONES.map((a) => (
             <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} className={`rounded-full border px-3.5 py-2 text-sm ${area === a ? 'border-brand bg-brand-tint font-medium text-brand-dark' : 'border-line hover:bg-raised'}`}>
-              {a}
+              {zoneName(a)}
             </button>
           ))}
         </div>
@@ -46,7 +44,7 @@ export function SignIn(): React.ReactElement {
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-brand" />
         <span>I agree to the privacy terms. My number is never shared or published.</span>
       </label>
-      <Button className="h-14 text-base" disabled={!(codeSent && code.length === 6 && agree)} onClick={() => navigate('/citizen')}>
+      <Button className="h-14 text-base" disabled={!(codeSent && code.length === 6 && agree)} onClick={() => { saveArea(area); navigate('/citizen'); }}>
         Continue
       </Button>
     </CitizenPage>
