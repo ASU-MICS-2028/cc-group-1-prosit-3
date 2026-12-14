@@ -5,6 +5,7 @@ using SmartCityAccra.Api;
 using SmartCityAccra.Api.Data;
 using SmartCityAccra.Api.Models;
 using SmartCityAccra.Api.Payments;
+using SmartCityAccra.Api.Reports;
 using SmartCityAccra.Api.Services;
 using SmartCityAccra.Api.Simulation;
 using SmartCityAccra.Api.Sms;
@@ -197,6 +198,7 @@ app.MapGet("/api/v1/analytics/ml-forecast", async (IMapReduceArtifactService art
 app.MapCivicEndpoints(ResolveActor);
 app.MapSmsEndpoints(ResolveActor);
 app.MapSimulatorEndpoints(ResolveActor);
+app.MapReportEndpoints(ResolveActor);
 
 app.Run();
 

@@ -8,9 +8,8 @@ export function Report(): React.ReactElement {
       categories={['bin', 'rubbish', 'drain', 'other']}
       initial="bin"
       zoneId="EAST_LEGON"
-      place="14 Lagos Avenue, East Legon"
       back={{ to: '/borlapass', label: 'Back to BorlaPass' }}
-      trackTo="/citizen/reports/2481"
+      trackTo="/citizen/reports"
       homeTo="/borlapass"
     />
   );

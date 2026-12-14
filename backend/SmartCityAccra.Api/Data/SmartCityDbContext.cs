@@ -88,6 +88,8 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
     public DbSet<PaymentEntity> Payments => Set<PaymentEntity>();
     public DbSet<SmsSubscriberEntity> SmsSubscribers => Set<SmsSubscriberEntity>();
     public DbSet<SmsAlertEntity> SmsAlerts => Set<SmsAlertEntity>();
+    public DbSet<CitizenReportEntity> CitizenReports => Set<CitizenReportEntity>();
+    public DbSet<CitizenReportPhotoEntity> CitizenReportPhotos => Set<CitizenReportPhotoEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -96,5 +98,7 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
         modelBuilder.Entity<PaymentEntity>().HasIndex(p => p.SubscriptionId);
         modelBuilder.Entity<SmsSubscriberEntity>().HasIndex(s => s.Area);
         modelBuilder.Entity<SmsAlertEntity>().HasIndex(a => a.CreatedAtUtc);
+        modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.Domain);
+        modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.ReporterId);
     }
 }
