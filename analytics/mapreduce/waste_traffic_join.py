@@ -14,10 +14,15 @@ import argparse
 import sys
 from collections.abc import Iterable, Iterator
 
+try:  # Hadoop ships this file next to the job; locally it lives in the package.
+    from telemetry_json import as_csv
+except ImportError:  # pragma: no cover
+    from mapreduce.telemetry_json import as_csv
+
 
 def map_tagged_lines(lines: Iterable[str]) -> Iterator[tuple[str, tuple[str, float, float]]]:
     for line in lines:
-        parts = line.strip().split(",")
+        parts = as_csv(line).strip().split(",")
         # Traffic CSV: intersection_id,zone_id,timestamp,vehicle_count,avg_speed_kmh
         if len(parts) == 5 and parts[0] != "intersection_id":
             _, zone_id, ts, veh_s, spd_s = parts

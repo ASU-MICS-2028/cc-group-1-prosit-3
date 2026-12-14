@@ -10,9 +10,14 @@ import argparse
 import sys
 from collections.abc import Iterable, Iterator
 
+try:  # Hadoop ships this file next to the job; locally it lives in the package.
+    from telemetry_json import as_csv
+except ImportError:  # pragma: no cover
+    from mapreduce.telemetry_json import as_csv
+
 
 def parse_traffic_line(line: str) -> tuple[str, str, int, float] | None:
-    parts = line.strip().split(",")
+    parts = as_csv(line).strip().split(",")
     if len(parts) != 5 or parts[0] == "intersection_id":
         return None
     intersection_id, _zone_id, ts, veh_s, spd_s = parts
