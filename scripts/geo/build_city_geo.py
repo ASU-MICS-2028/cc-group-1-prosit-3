@@ -43,7 +43,12 @@ OSM_DIR = OUT_DIR / "osm"
 WEB_OUT = ROOT / "frontend/overview-mf/src/geo/accra-city.json"
 
 OSRM = "https://router.project-osrm.org"
-OVERPASS = "https://overpass-api.de/api/interpreter"
+# The main Overpass server first, then two public mirrors when it is busy (502/504).
+OVERPASS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
 AGENT = "smartcity-accra-geo-build/1.0 (university course project; runs rarely)"
 ATTRIBUTION = "Map data (c) OpenStreetMap contributors (ODbL). Routes by OSRM."
 
@@ -70,19 +75,31 @@ def read_places() -> list[dict]:
     return places
 
 
-def get_json(url: str, data: bytes | None = None) -> dict:
+def get_json(url: str, data: bytes | None = None, tries: int = 4) -> dict:
     req = urllib.request.Request(url, data=data, headers={"User-Agent": AGENT, "Accept": "application/json"})
-    for attempt in range(4):
+    for attempt in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 return json.loads(resp.read())
         except Exception as exc:  # shared public servers: back off and retry
-            if attempt == 3:
+            if attempt == tries - 1:
                 raise
             wait = 15 * (attempt + 1)
             print(f"  {exc}; trying again in {wait}s")
             time.sleep(wait)
     raise RuntimeError("unreachable")
+
+
+def overpass_any(body: bytes) -> dict:
+    """Ask each Overpass server in turn, a couple of times each, until one answers."""
+    last: Exception | None = None
+    for server in OVERPASS:
+        try:
+            return get_json(server, body, tries=2)
+        except (OSError, ValueError) as exc:  # HTTP errors, timeouts, broken answers
+            last = exc
+            print(f"  {urllib.parse.urlparse(server).netloc} gave up ({exc}); trying the next server")
+    raise RuntimeError(f"every Overpass server failed: {last}")
 
 
 def cached(path: Path, refresh: bool, fetch) -> dict:
@@ -106,10 +123,15 @@ def osrm_route(a: dict, b: dict, refresh: bool) -> dict:
     return data
 
 
-def overpass(name: str, query: str, refresh: bool) -> dict:
+def overpass(name: str, query: str, refresh: bool) -> dict | None:
+    """OpenStreetMap data around one place, or None (with a warning) if no server answered."""
     print(f"osm {name}")
     body = urllib.parse.urlencode({"data": query}).encode()
-    return cached(OSM_DIR / f"{name}.json", refresh, lambda: get_json(OVERPASS, body))
+    try:
+        return cached(OSM_DIR / f"{name}.json", refresh, lambda: overpass_any(body))
+    except RuntimeError as exc:
+        print(f"  WARNING: skipped {name} ({exc}). Run the script again later to fill it in.")
+        return None
 
 
 class Projection:
@@ -213,11 +235,15 @@ def main() -> int:
     buildings: list[dict] = []
     streets: list[dict] = []
     seen: set[int] = set()
+    skipped: list[str] = []
     for p in places:
         radius = AREA_RADIUS_M if p["kind"] == "area" else DRAIN_RADIUS_M
         q = (f'[out:json][timeout:90];(way["building"](around:{radius},{p["lat"]},{p["lng"]});'
              f'way["highway"~"^({STREET_TYPES})$"](around:{radius},{p["lat"]},{p["lng"]}););out tags geom;')
         osm = overpass(p["id"].lower(), q, args.refresh)
+        if osm is None:
+            skipped.append(p["id"])
+            continue
         centre = proj.xy(p["lng"], p["lat"])
         found = []
         for el in osm.get("elements", []):
@@ -245,7 +271,9 @@ def main() -> int:
     lngs = [p["lng"] for p in places]
     bbox = f"{min(lats) - 0.06},{min(lngs) - 0.06},{max(lats) + 0.04},{max(lngs) + 0.06}"
     coast_osm = overpass("coastline", f'[out:json][timeout:90];way["natural"="coastline"]({bbox});out geom;', args.refresh)
-    coast = [[proj.xy(g["lon"], g["lat"]) for g in el["geometry"]] for el in coast_osm.get("elements", []) if "geometry" in el]
+    if coast_osm is None:
+        skipped.append("coastline")
+    coast = [[proj.xy(g["lon"], g["lat"]) for g in el["geometry"]] for el in (coast_osm or {}).get("elements", []) if "geometry" in el]
 
     # 4. Write the shared formats and the compact file for the 3D view.
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -262,6 +290,9 @@ def main() -> int:
     km = sum(r["distance_m"] for r in routes) / 1000
     print(f"{len(routes)} routes ({km:.1f} km), {len(buildings)} buildings, {len(streets)} streets, "
           f"{len(coast)} coast pieces -> {WEB_OUT.relative_to(ROOT)} ({WEB_OUT.stat().st_size // 1024} KB)")
+    if skipped:
+        print(f"OpenStreetMap was busy for: {', '.join(skipped)}. Everything else was written; "
+              "run the script again later and it only asks for these.")
     return 0
 
 
