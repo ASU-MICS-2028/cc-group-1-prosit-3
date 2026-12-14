@@ -30,8 +30,8 @@ const smsAreaName = (): string | null => {
 export function Me(): React.ReactElement {
   const { theme } = useResidentTheme();
   const smsArea = smsAreaName();
-  const reports = useReports();
-  const totalReports = 7 + reports.length;
+  const reports = useReports().list;
+  const totalReports = reports.length;
   return (
     <CitizenPage title="Me" back={{ to: '/citizen', label: 'Back to home' }}>
       <section className="flex items-center gap-3.5">

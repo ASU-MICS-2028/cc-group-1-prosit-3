@@ -106,7 +106,12 @@ public sealed record CitizenReportDto(
     string Notes,
     bool HasPhoto,
     DateTimeOffset SentAt,
-    string Status);
+    string Status,
+    string Category = "",
+    double? Latitude = null,
+    double? Longitude = null,
+    string? PhotoUrl = null,
+    DateTimeOffset? UpdatedAt = null);
 
 public sealed record CreateCitizenReportRequest(
     string? Id,
@@ -116,6 +121,10 @@ public sealed record CreateCitizenReportRequest(
     string? ZoneId,
     string? Place,
     string? Notes,
-    bool HasPhoto);
+    bool HasPhoto,
+    string? Category = null,
+    double? Latitude = null,
+    double? Longitude = null,
+    string? PhotoBase64 = null);
 
 public sealed record UpdateReportStatusRequest(string Status);

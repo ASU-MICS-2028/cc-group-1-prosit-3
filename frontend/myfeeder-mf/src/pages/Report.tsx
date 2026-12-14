@@ -8,7 +8,6 @@ export function Report(): React.ReactElement {
       categories={['outage', 'light', 'other']}
       initial="outage"
       zoneId="EAST_LEGON"
-      place="14 Lagos Avenue, East Legon"
       back={{ to: '/myfeeder', label: 'Back to MyFeeder' }}
       trackTo="/citizen/reports"
       homeTo="/myfeeder"

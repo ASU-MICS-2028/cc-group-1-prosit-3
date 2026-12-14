@@ -382,9 +382,12 @@ export class ApiError extends Error {
   }
 }
 
-export const postJson = async <T>(path: string, body: unknown): Promise<T> => {
+export const postJson = async <T>(path: string, body: unknown): Promise<T> => sendJson<T>('POST', path, body);
+
+/** POST, PATCH or PUT with a JSON body; throws ApiError with the API's own message on a non-2xx answer. */
+export const sendJson = async <T>(method: 'POST' | 'PATCH' | 'PUT', path: string, body: unknown): Promise<T> => {
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json', ...roleHeaders() };
-  const res = await fetch(`${resolveApiBaseUrl()}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  const res = await fetch(`${resolveApiBaseUrl()}${path}`, { method, headers, body: JSON.stringify(body) });
   if (!res.ok) {
     let message = `${path} returned HTTP ${res.status}`;
     try {
@@ -398,6 +401,18 @@ export const postJson = async <T>(path: string, body: unknown): Promise<T> => {
     throw new ApiError(res.status, message);
   }
   return (await res.json()) as T;
+};
+
+/**
+ * Fetches an API file that needs the role headers (a report photo) and returns a blob URL for an
+ * img tag; the caller revokes it when done.
+ */
+export const getBlobUrl = async (path: string, signal?: AbortSignal): Promise<string> => {
+  const res = await fetch(`${resolveApiBaseUrl()}${path}`, { headers: roleHeaders(), signal });
+  if (!res.ok) {
+    throw new ApiError(res.status, `${path} returned HTTP ${res.status}`);
+  }
+  return URL.createObjectURL(await res.blob());
 };
 
 /** Sends citizen reports to the shared telemetry endpoint (as Bernard's placeholders list). */

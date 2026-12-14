@@ -7,7 +7,7 @@ export function Report(): React.ReactElement {
       categories={['bin', 'drain', 'rubbish', 'flood', 'outage', 'light', 'jam', 'signal', 'pipe', 'other']}
       initial="drain"
       back={{ to: '/citizen', label: 'Back to home' }}
-      trackTo="/citizen/reports/2481"
+      trackTo="/citizen/reports"
       homeTo="/citizen"
     />
   );

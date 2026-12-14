@@ -6,7 +6,7 @@ import { Bell, Languages, MessageSquare } from 'lucide-react';
 type Kind = 'all' | 'warn' | 'reports' | 'votes';
 const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; when: string; urgent?: boolean; to?: string }> = [
   { kind: 'warn', title: 'Flood warning, Boundary Road', body: 'Heavy rain from 2 pm. Move cars off low roads. Odawna drain is 80% full.', when: '12 min ago', urgent: true },
-  { kind: 'reports', title: 'Crew booked for your report', body: 'Blocked drain on Boundary Road, tomorrow 8 to 11 am.', when: '1 h ago', to: '/citizen/reports/2481' },
+  { kind: 'reports', title: 'Crew booked for your report', body: 'Blocked drain on Boundary Road, tomorrow 8 to 11 am.', when: '1 h ago', to: '/citizen/reports' },
   { kind: 'warn', title: 'Dusty air today', body: 'Air index 86. Keep windows shut if you have asthma.', when: '7:02 am', to: '/citizen/air' },
   { kind: 'votes', title: 'East Legon vote closes Friday', body: 'Power rotation: choose morning, afternoon or night.', when: 'Yesterday', to: '/community/proposal' },
   { kind: 'reports', title: 'Bins collected', body: 'Lagos Avenue bins were emptied at 6:40 am.', when: 'Yesterday', to: '/borlapass' },
