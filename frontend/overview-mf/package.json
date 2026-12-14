@@ -1,11 +1,17 @@
 {
-    "name":  "overview-mf",
-    "version":  "1.0.0",
-    "private":  true,
-    "description":  "AMA City Command — Federated Remote Micro-Frontend (overviewMf)",
-    "scripts":  {
-                    "dev":  "webpack serve --config webpack.dev.js",
-                    "build":  "webpack --config webpack.prod.js",
-                    "typecheck":  "tsc --noEmit"
-                }
+    "name": "overview-mf",
+    "version": "1.0.0",
+    "private": true,
+    "description": "AMA City Command — Federated Remote Micro-Frontend (overviewMf)",
+    "scripts": {
+        "dev": "webpack serve --config webpack.dev.js",
+        "build": "webpack --config webpack.prod.js",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "three": "^0.171.0"
+    },
+    "devDependencies": {
+        "@types/three": "^0.171.0"
+    }
 }

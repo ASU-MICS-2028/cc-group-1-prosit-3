@@ -18,11 +18,14 @@ public sealed class CityModel
     private readonly List<SimFeedItem> _feed = [];
     private int _incidentSeq;
     private int _feedSeq;
+    private readonly DateTimeOffset _startedAt;
 
     public CityModel(int seed, DateTimeOffset start)
     {
         _rng = new Random(seed);
         Now = start;
+        _startedAt = start;
+        (Phase, PhaseNote) = PhaseAt(start.TimeOfDay.TotalHours);
         Zones = SimCatalog.Zones.Select(z => new ZoneState(z)).ToList();
         Drains = SimCatalog.Drains.Select(d => new DrainState(d)).ToList();
         Truck = new TruckState { ZoneId = "AIRPORT", Lat = ZoneById("AIRPORT").Def.Lat, Lng = ZoneById("AIRPORT").Def.Lng };
@@ -37,6 +40,23 @@ public sealed class CityModel
     public IReadOnlyList<SimFeedItem> Feed => _feed;
     public IEnumerable<ActiveEvent> ActiveEvents => _events.Where(e => !e.Ended);
 
+    /// <summary>
+    /// When on, the city decides for itself when problems happen (see <see cref="Direct"/>): jams at
+    /// rush hour, afternoon rain, evening feeder faults, harmattan mornings. Off for the fixed scenarios.
+    /// </summary>
+    public bool Autonomous { get; set; }
+
+    /// <summary>The part of the day the city is in, such as "Morning rush". Shown on the simulator page.</summary>
+    public string Phase { get; private set; } = "";
+
+    public string PhaseNote { get; private set; } = "";
+
+    /// <summary>True while any event is running: the city is in an abnormal period.</summary>
+    public bool Abnormal => _events.Any(e => !e.Ended);
+
+    /// <summary>Why the city started its last event on its own, for the page's "what's happening" line.</summary>
+    public string? LastDecision { get; private set; }
+
     /// <summary>Bins the truck emptied since the caller last asked; the worker sends them to the API.</summary>
     public List<string> CollectedBins { get; } = [];
 
@@ -48,7 +68,9 @@ public sealed class CityModel
     public void Say(string kind, string tone, string text) =>
         _feed.Insert(0, new SimFeedItem(++_feedSeq, Now, kind, tone, text));
 
-    public bool Trigger(string eventId)
+    public bool Trigger(string eventId) => Trigger(eventId, null);
+
+    private bool Trigger(string eventId, double? durationMin)
     {
         var def = SimCatalog.Events.FirstOrDefault(e => e.Id == eventId);
         if (def is null)
@@ -62,7 +84,7 @@ public sealed class CityModel
         }
         else
         {
-            _events.Add(new ActiveEvent(def, Now));
+            _events.Add(new ActiveEvent(def, Now) { DurationMin = durationMin ?? def.DurationMin });
         }
         Say(def.Kind, "watch", def.StartText);
         return true;
@@ -76,11 +98,18 @@ public sealed class CityModel
 
         foreach (var e in _events.Where(e => !e.Ended))
         {
-            if ((Now - e.StartedAt).TotalMinutes >= e.Def.DurationMin)
+            if ((Now - e.StartedAt).TotalMinutes >= e.DurationMin)
             {
                 e.Ended = true;
+                e.EndedAt = Now;
                 Say(e.Def.Kind, "good", e.Def.EndText);
             }
+        }
+
+        StepPhase(hour);
+        if (Autonomous)
+        {
+            Direct(minutes, hour);
         }
 
         StepRain();
@@ -107,8 +136,99 @@ public sealed class CityModel
             return 0;
         }
         // Ramp up over the first quarter, hold, then ease off over the last quarter.
-        var t = (Now - e.StartedAt).TotalMinutes / e.Def.DurationMin;
+        var t = (Now - e.StartedAt).TotalMinutes / e.DurationMin;
         return t < 0.25 ? t / 0.25 : t > 0.75 ? Math.Max(0, (1 - t) / 0.25) : 1;
+    }
+
+    // ---- The city's own schedule ---------------------------------------------------------------
+
+    /// <summary>The parts of an Accra day, by hour.</summary>
+    public static (string Phase, string Note) PhaseAt(double hour) => hour switch
+    {
+        < 5 => ("Night", "Quiet roads, low power use"),
+        < 6.5 => ("Early morning", "Trotros start running, bins are fullest"),
+        < 9.5 => ("Morning rush", "Roads into the centre fill up"),
+        < 16 => ("Daytime", "Markets busy, bins filling"),
+        < 19.5 => ("Evening rush", "Roads out of the centre fill up"),
+        < 22.5 => ("Evening power peak", "Homes switch on, feeders work hardest"),
+        _ => ("Night", "Quiet roads, low power use"),
+    };
+
+    private void StepPhase(double hour)
+    {
+        var (phase, note) = PhaseAt(hour);
+        if (phase != Phase)
+        {
+            var first = Phase.Length == 0;
+            Phase = phase;
+            PhaseNote = note;
+            if (!first && Autonomous)
+            {
+                Say("system", "neutral", $"{phase}. {note}.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// How likely each event is to start, per simulated hour, at this hour and month. The shapes follow
+    /// Accra: breakdowns pile up at the two rush hours, rain comes as afternoon storms (most in April to
+    /// June and September to October), feeders fail under the evening peak, harmattan dust blows on
+    /// mornings from November to March.
+    /// </summary>
+    public static double Hazard(string eventId, double hour, int month)
+    {
+        static double Bell(double h, double centre, double width) => Math.Exp(-Math.Pow(h - centre, 2) / width);
+        return eventId switch
+        {
+            "circle_jam" => 0.04 + (0.35 * Bell(hour, 7.5, 1.6)) + (0.4 * Bell(hour, 17.6, 2.0)),
+            // Out of season it still rains now and then, so the floor keeps storms possible in December.
+            "rainstorm" => 0.005 + (0.3 * Math.Max(0.35, RainSeason[month - 1]) * Bell(hour, 16, 9)),
+            "makola_fault" => 0.012 + (0.12 * Bell(hour, 19.5, 3)),
+            "harmattan" => 0.25 * HarmattanSeason[month - 1] * Bell(hour, 7, 5),
+            _ => 0,
+        };
+    }
+
+    private static readonly double[] RainSeason = [0.15, 0.25, 0.5, 0.8, 1, 1, 0.5, 0.3, 0.6, 0.7, 0.4, 0.15];
+    private static readonly double[] HarmattanSeason = [1, 0.7, 0.2, 0, 0, 0, 0, 0, 0, 0, 0.3, 1];
+
+    /// <summary>Hours of daytime calm after which the city makes problems a little more likely, so a demo never stalls.</summary>
+    public const double QuietHoursBeforeNudge = 3;
+
+    private DateTimeOffset _lastEventAt = DateTimeOffset.MinValue;
+
+    /// <summary>
+    /// Lets the city start events on its own. Each event has an hourly chance (<see cref="Hazard"/>),
+    /// turned into a chance for this step. Sensible limits: no more than two at once, the same event
+    /// not again within three hours of it ending, and at least 40 minutes between new events.
+    /// </summary>
+    private void Direct(double minutes, double hour)
+    {
+        if (_events.Count(e => !e.Ended) >= 2 || (Now - _lastEventAt).TotalMinutes < 40)
+        {
+            return;
+        }
+        var lastAny = _events.Count == 0 ? (DateTimeOffset?)null : _events.Max(e => e.EndedAt ?? Now);
+        var quietHours = lastAny is { } l ? (Now - l).TotalHours : (Now - _startedAt).TotalHours;
+        var nudge = hour is > 6 and < 22 && quietHours >= QuietHoursBeforeNudge ? 3.0 : 1.0;
+
+        foreach (var def in SimCatalog.Events.OrderBy(_ => _rng.Next()))
+        {
+            if (_events.Any(e => e.Def.Id == def.Id && (!e.Ended || (e.EndedAt is { } end && (Now - end).TotalHours < 3))))
+            {
+                continue;
+            }
+            var perHour = Hazard(def.Id, hour, Now.Month) * nudge;
+            var chance = 1 - Math.Exp(-perHour * minutes / 60);
+            if (_rng.NextDouble() < chance)
+            {
+                LastDecision = $"{def.Name} started on its own during the {Phase.ToLowerInvariant()}.";
+                // Real events are never the same length twice.
+                Trigger(def.Id, Math.Round(def.DurationMin * (0.7 + (0.6 * _rng.NextDouble()))));
+                _lastEventAt = Now;
+                return;
+            }
+        }
     }
 
     private double Noise(double scale) => (_rng.NextDouble() - 0.5) * 2 * scale;
@@ -382,6 +502,7 @@ public static class SimCatalog
 
     public static readonly IReadOnlyList<ScenarioDef> Scenarios =
     [
+        new("auto", "City runs itself", "Day and night pass on their own. Jams, rain, faults and dust come when they would", null, 5),
         new("normal", "Normal day", "Morning rush, market day bins, evening power peak", null, 6),
         new("rainstorm", "Rainstorm at Odawna", "Afternoon rain fills the drains around Circle", "rainstorm", 14),
         new("circle_jam", "Jam at Circle", "A breakdown at rush hour spills into Makola", "circle_jam", 7),
@@ -423,7 +544,9 @@ public sealed class ActiveEvent(EventDef def, DateTimeOffset startedAt)
 {
     public EventDef Def { get; } = def;
     public DateTimeOffset StartedAt { get; set; } = startedAt;
+    public double DurationMin { get; init; } = def.DurationMin;
     public bool Ended { get; set; }
+    public DateTimeOffset? EndedAt { get; set; }
 }
 
 public sealed class SimIncident
