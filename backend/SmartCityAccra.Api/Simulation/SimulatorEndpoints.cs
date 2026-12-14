@@ -40,6 +40,11 @@ public static class SimulatorEndpoints
             return error is null ? Results.Ok(state) : Results.BadRequest(new { error });
         });
 
+        // The edge gateways (edge_gateway.py --from-sim) read the city's readings here and publish them
+        // to IoT Core. Simulated readings only, like the state above, so it needs no sign-in.
+        app.MapGet("/api/v1/simulator/gateway", (int? after, int? max, CitySimulator sim) =>
+            Results.Ok(sim.TakeForGateways(after ?? 0, max ?? 80)));
+
         // What residents' screens and the water page read
         app.MapGet("/api/v1/city/live", (CitySimulator sim) => Results.Ok(sim.Live()));
     }
