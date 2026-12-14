@@ -24,11 +24,11 @@ public sealed class AuthTests : IDisposable
         var badPhone = await _client.PostAsJsonAsync("/api/v1/auth/otp/request", new RequestOtpRequest("1234", "CITIZEN"));
         Assert.Equal(HttpStatusCode.BadRequest, badPhone.StatusCode);
 
-        var reqResp = await _client.PostAsJsonAsync("/api/v1/auth/otp/request", new RequestOtpRequest("+233556679339", "AMA_ADMIN"));
+        var reqResp = await _client.PostAsJsonAsync("/api/v1/auth/otp/request", new RequestOtpRequest("+233240000001", "AMA_ADMIN"));
         Assert.Equal(HttpStatusCode.OK, reqResp.StatusCode);
         var challenge = await reqResp.Content.ReadFromJsonAsync<RequestOtpResponse>();
         Assert.NotNull(challenge);
-        Assert.Equal("+233 55 ••• 9339", challenge.MaskedPhone);
+        Assert.Equal("+233 24 ••• 0001", challenge.MaskedPhone);
         Assert.Equal("AMA_ADMIN", challenge.Role);
         Assert.False(challenge.Live); // Log-only in test host
         Assert.NotNull(challenge.DevCode);

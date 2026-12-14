@@ -105,11 +105,13 @@ export function SignIn(): React.ReactElement {
             inputMode="numeric"
             autoComplete="tel-national"
             maxLength={11}
-            placeholder="55 667 9339"
+            placeholder="** *** ****"
             value={formatGhanaLocal(phoneDigits)}
             disabled={busy}
             onChange={(e) => {
               setPhoneDigits(cleanGhanaLocal(e.target.value));
+              setChallenge(null);
+              setCode('');
               setError(null);
             }}
           />

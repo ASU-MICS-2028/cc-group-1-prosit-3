@@ -33,7 +33,7 @@ public sealed class SmsAuthService(
     {
         if (!PhoneNumber.TryParse(request.Phone, out var phone))
         {
-            return (null, "Enter a valid Ghanaian mobile number (e.g. 024 123 4567 or +233 55 667 9339).", StatusCodes.Status400BadRequest);
+            return (null, "Enter a valid Ghanaian mobile number (e.g. 024 000 0000).", StatusCodes.Status400BadRequest);
         }
 
         var roleInfo = shellRegistry.GetRegistryForRole(string.IsNullOrWhiteSpace(request.Role) ? "CITIZEN" : request.Role);
