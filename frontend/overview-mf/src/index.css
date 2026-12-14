@@ -50,3 +50,7 @@
 .city3d-compact .city3d-label strong { font-size: 11px; }
 .city3d-compact .city3d-label span,
 .city3d-compact .city3d-tag:not(.city3d-api) { display: none; }
+
+/* Fullscreen fallback where the browser has no fullscreen for elements (iPhone Safari). */
+.city3d-full { position: fixed; inset: 0; z-index: 70; }
+:fullscreen.city3d-frame, .city3d-full { background: #0b1430; }

@@ -20,6 +20,7 @@ Data (c) OpenStreetMap contributors, ODbL 1.0. Routes computed with OSRM (projec
 
     python scripts/geo/build_city_geo.py            # build from saved answers, fetch what is missing
     python scripts/geo/build_city_geo.py --refresh  # ask OSRM and OpenStreetMap again
+    python scripts/geo/build_city_geo.py --offline  # places only, no network (the 3D view then uses stand-ins)
 """
 
 from __future__ import annotations
@@ -75,7 +76,7 @@ def get_json(url: str, data: bytes | None = None) -> dict:
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 return json.loads(resp.read())
-        except Exception as exc:  # noqa: BLE001 - shared public servers; back off and retry
+        except Exception as exc:  # shared public servers: back off and retry
             if attempt == 3:
                 raise
             wait = 15 * (attempt + 1)
@@ -162,14 +163,39 @@ def to_kml(places: list[dict], routes: list[dict]) -> str:
     return "\n".join(out) + "\n"
 
 
+def write_web(proj: Projection, places: list[dict], routes: list[dict], buildings: list[dict],
+              streets: list[dict], coast: list, built: bool) -> None:
+    """The compact file the 3D view loads: everything in metres from the city's middle."""
+    web = {
+        "built": built,
+        "attribution": ATTRIBUTION if built else "",
+        "origin": {"lat": round(proj.lat0, 6), "lng": round(proj.lng0, 6)},
+        "places": [{**{k: v for k, v in p.items() if k not in ("lat", "lng", "snapped")},
+                    "xz": proj.xy(p["lng"], p["lat"]),
+                    "roadXz": proj.xy(p["snapped"]["lng"], p["snapped"]["lat"]) if "snapped" in p else None}
+                   for p in places],
+        "routes": [{"from": r["from"], "to": r["to"], "distanceM": r["distance_m"], "durationS": r["duration_s"],
+                    "pts": [proj.xy(x, y) for x, y in r["coords"]]} for r in routes],
+        "buildings": [{"fp": b["fp"], "h": b["h"], "kind": b["kind"]} for b in buildings],
+        "streets": streets,
+        "coast": coast,
+    }
+    WEB_OUT.parent.mkdir(parents=True, exist_ok=True)
+    WEB_OUT.write_text(json.dumps(web, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--refresh", action="store_true", help="ask OSRM and OpenStreetMap again instead of reusing saved answers")
+    ap.add_argument("--offline", action="store_true", help="write the places only, without asking any server")
     args = ap.parse_args()
 
     places = read_places()
     by_id = {p["id"]: p for p in places}
     proj = Projection([p for p in places if p["kind"] == "area"])
+    if args.offline:
+        write_web(proj, places, [], [], [], [], built=False)
+        return 0
 
     # 1. Routes between areas, from OSRM.
     routes = []
@@ -232,21 +258,7 @@ def main() -> int:
     (OUT_DIR / "accra-routes.geojson").write_text(json.dumps(geojson, indent=1) + "\n", encoding="utf-8")
     (OUT_DIR / "accra-routes.kml").write_text(to_kml(places, routes), encoding="utf-8")
 
-    web = {
-        "attribution": ATTRIBUTION,
-        "origin": {"lat": round(proj.lat0, 6), "lng": round(proj.lng0, 6)},
-        "places": [{**{k: v for k, v in p.items() if k not in ("lat", "lng", "snapped")},
-                    "xz": proj.xy(p["lng"], p["lat"]),
-                    "roadXz": proj.xy(p["snapped"]["lng"], p["snapped"]["lat"]) if "snapped" in p else None}
-                   for p in places],
-        "routes": [{"from": r["from"], "to": r["to"], "distanceM": r["distance_m"], "durationS": r["duration_s"],
-                    "pts": [proj.xy(x, y) for x, y in r["coords"]]} for r in routes],
-        "buildings": [{"fp": b["fp"], "h": b["h"], "kind": b["kind"]} for b in buildings],
-        "streets": streets,
-        "coast": coast,
-    }
-    WEB_OUT.parent.mkdir(parents=True, exist_ok=True)
-    WEB_OUT.write_text(json.dumps(web, separators=(",", ":")) + "\n", encoding="utf-8")
+    write_web(proj, places, routes, buildings, streets, coast, built=True)
     km = sum(r["distance_m"] for r in routes) / 1000
     print(f"{len(routes)} routes ({km:.1f} km), {len(buildings)} buildings, {len(streets)} streets, "
           f"{len(coast)} coast pieces -> {WEB_OUT.relative_to(ROOT)} ({WEB_OUT.stat().st_size // 1024} KB)")
