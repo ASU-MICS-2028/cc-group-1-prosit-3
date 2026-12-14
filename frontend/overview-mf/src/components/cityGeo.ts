@@ -247,7 +247,12 @@ export function seaOutline(coast: XZ[][]): XZ[] | null {
   }
   const span = (c: XZ[]): number => Math.max(...c.map((p) => p[0])) - Math.min(...c.map((p) => p[0]));
   const main = pieces.sort((a, b) => span(b) - span(a))[0];
-  const line = main[0][0] <= main[main.length - 1][0] ? main : [...main].reverse(); // west to east
+  const raw = main[0][0] <= main[main.length - 1][0] ? main : [...main].reverse(); // west to east
+  // Keep only points that move east, so loops like Tema harbour's breakwaters can't fold the sea over itself.
+  const line: XZ[] = [];
+  raw.forEach((p) => {
+    if (!line.length || p[0] > line[line.length - 1][0]) line.push(p);
+  });
   const south = Math.max(...line.map((p) => p[1])) + 40_000;
   return [[line[0][0] - 40_000, line[0][1]], ...line, [line[line.length - 1][0] + 40_000, line[line.length - 1][1]], [line[line.length - 1][0] + 40_000, south], [line[0][0] - 40_000, south]];
 }

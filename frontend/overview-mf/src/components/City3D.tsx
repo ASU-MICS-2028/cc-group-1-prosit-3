@@ -42,7 +42,11 @@ const WATCH = new THREE.Color('#E08A00');
 const ACT = new THREE.Color('#D0142E');
 const BLUE = new THREE.Color('#1F6FFF');
 const stateColor = (s: string): THREE.Color => (s === 'act' ? ACT : s === 'watch' ? WATCH : GOOD);
-const speedColor = (kmh: number): THREE.Color => (kmh < 12 ? ACT : kmh < 22 ? WATCH : GOOD);
+// Brighter versions for the route lines, which are drawn unlit and must read at night too.
+const LINE_GOOD = new THREE.Color('#34C46A');
+const LINE_WATCH = new THREE.Color('#FFA51F');
+const LINE_ACT = new THREE.Color('#FF3B4E');
+const speedColor = (kmh: number): THREE.Color => (kmh < 12 ? LINE_ACT : kmh < 22 ? LINE_WATCH : LINE_GOOD);
 
 /** The built map data, if scripts/geo/build_city_geo.py has been run; null otherwise. */
 async function loadGeo(): Promise<CityGeoFile | null> {
@@ -204,6 +208,8 @@ type Scene = {
   buildingMat: THREE.MeshStandardMaterial;
   routes: Route[];
   routeLines: LineMaterial[];
+  lineMeshes: Line2[];
+  stripes: THREE.Mesh[];
   routeSpeed: number[];
   routeLoad: number[];
   cars: Car[];
@@ -297,13 +303,19 @@ function buildScene(host: HTMLDivElement, labels: HTMLDivElement, geo: CityGeoFi
   land.rotation.x = -Math.PI / 2;
   land.position.copy(centre).setY(-0.5);
   land.receiveShadow = true;
+  // Land and sea are drawn first without writing depth, so the sea always covers the land under it
+  // (half a metre apart is too close to tell apart from 20 km up) and everything else draws over both.
+  (land.material as THREE.Material).depthWrite = false;
+  land.renderOrder = -2;
   scene.add(land);
   const outline = seaOutline(geo?.coast ?? []);
   if (outline) {
     const shape = new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, -z)));
-    const sea = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: '#3C8DD6', roughness: 0.35, metalness: 0.1, side: THREE.DoubleSide }));
+    const sea = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: '#3C8DD6', roughness: 0.6, metalness: 0, side: THREE.DoubleSide }));
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = 0.1;
+    sea.renderOrder = -1;
+    (sea.material as THREE.Material).depthWrite = false;
     scene.add(sea);
   }
 
@@ -329,16 +341,31 @@ function buildScene(host: HTMLDivElement, labels: HTMLDivElement, geo: CityGeoFi
   scene.add(routeRibbons);
   routeGeos.forEach((g) => g.dispose());
   // A coloured line on each route that keeps its width on screen, so the network reads from far.
+  // From far, a line that keeps its width on screen; close up it would cover the cars, so a painted
+  // centre stripe between the two lanes takes over.
   const routeLines: LineMaterial[] = [];
+  const lineMeshes: Line2[] = [];
+  const stripes: THREE.Mesh[] = [];
   routes.forEach((r) => {
+    const stripe = new THREE.Mesh(ribbon(r.path.pts, 1.6, 0.45), new THREE.MeshBasicMaterial({ color: LINE_GOOD, side: THREE.DoubleSide }));
+    stripe.visible = false;
+    scene.add(stripe);
+    stripes.push(stripe);
     const lg = new LineGeometry();
     lg.setPositions(r.path.pts.flatMap(([x, z]) => [x, 2, z]));
-    const casingMat = new LineMaterial({ color: 0x1b2430, linewidth: 6, transparent: true, opacity: 0.55 });
-    const mat = new LineMaterial({ color: GOOD.getHex(), linewidth: 3 });
+    // Both opaque and unfogged, the casing drawn first, so the colour sits cleanly on top from any distance.
+    const casingMat = new LineMaterial({ color: 0x1b2430, linewidth: 7 });
+    const mat = new LineMaterial({ color: LINE_GOOD.getHex(), linewidth: 4 });
+    casingMat.fog = false;
+    casingMat.depthWrite = false; // so the colour line at the same height is never hidden by its casing
+    mat.fog = false;
+    const casing = new Line2(lg, casingMat);
+    casing.renderOrder = 1;
     const line = new Line2(lg, mat);
     line.renderOrder = 2;
-    scene.add(new Line2(lg, casingMat), line);
+    scene.add(casing, line);
     routeLines.push(casingMat, mat);
+    lineMeshes.push(casing, line);
   });
 
   // Traffic: real-size cars and trotros on their own side of the road, plus dots seen from far.
@@ -516,7 +543,7 @@ function buildScene(host: HTMLDivElement, labels: HTMLDivElement, geo: CityGeoFi
   };
 
   return {
-    renderer, scene, camera, controls, sun, hemi, buildingMat, routes, routeLines,
+    renderer, scene, camera, controls, sun, hemi, buildingMat, routes, routeLines, lineMeshes, stripes,
     routeSpeed: routes.map(() => 40), routeLoad: routes.map(() => 0.4), cars, carMeshes, carDots,
     placeXz, nodeDots, nodeOrder, feederGap: new Map(), beacon, bins, flood,
     truck, truckDot, truckPath: null, truckS: 0, truckGoal: 0, rain, rainAmount: 0, clouds, hub,
@@ -558,6 +585,7 @@ function applyState(v: Scene, s: SimulatorState, selected: string | null): void 
     v.routeSpeed[i] = kmh;
     v.routeLoad[i] = Math.min(1, (za.vehicles + zb.vehicles) / 2 / 110);
     v.routeLines[i * 2 + 1].color.copy(speedColor(kmh));
+    (v.stripes[i].material as THREE.MeshBasicMaterial).color.copy(speedColor(kmh));
   });
 
   // Nodes: state colour (blue when picked).
@@ -706,7 +734,7 @@ export function City3D({ state, selected, onSelect }: Props): React.ReactElement
       v = buildScene(host, labels, geo, firstState.current, (id) => {
         selectRef.current(id);
         const p = v.placeXz.get(id);
-        if (p) flyTo(v, new THREE.Vector3(p[0], 0, p[1]), 900);
+        if (p) flyTo(v, new THREE.Vector3(p[0], 0, p[1]), 650);
       });
     } catch {
       setFailed(true);
@@ -802,6 +830,9 @@ export function City3D({ state, selected, onSelect }: Props): React.ReactElement
       v.carMeshes.forEach((m) => (m.instanceMatrix.needsUpdate = true));
       carPos.needsUpdate = true;
       v.carDots.visible = camDist > 1800;
+      const close = camDist < 3000;
+      v.lineMeshes.forEach((m) => (m.visible = !close));
+      v.stripes.forEach((m) => (m.visible = close));
 
       // Alert beams pulse; a feeder losing readings makes its node flicker.
       v.beacon.forEach((b) => {
