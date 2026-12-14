@@ -73,6 +73,28 @@ public sealed class AuditLogEntity
     public string Details { get; set; } = string.Empty;
 }
 
+public sealed class CitizenReportEntity
+{
+    [Key]
+    public string ReportId { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public string Domain { get; set; } = string.Empty;
+    public string GoesTo { get; set; } = string.Empty;
+    public string ZoneId { get; set; } = string.Empty;
+    public string Place { get; set; } = string.Empty;
+    public string Notes { get; set; } = string.Empty;
+    public bool HasPhoto { get; set; }
+    public string Status { get; set; } = "new";
+    public DateTimeOffset SentAtUtc { get; set; }
+    // Added with photos and privacy (PR #64). SchemaUpgrade adds these columns to a table that already exists.
+    public string Category { get; set; } = string.Empty;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    /// <summary>The device or account that sent it (X-User-Id); a resident sees only their own reports.</summary>
+    public string ReporterId { get; set; } = string.Empty;
+    public DateTimeOffset UpdatedAtUtc { get; set; }
+}
+
 public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> options) : DbContext(options)
 {
     public DbSet<SmartBinEntity> SmartBins => Set<SmartBinEntity>();
@@ -98,6 +120,7 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
         modelBuilder.Entity<PaymentEntity>().HasIndex(p => p.SubscriptionId);
         modelBuilder.Entity<SmsSubscriberEntity>().HasIndex(s => s.Area);
         modelBuilder.Entity<SmsAlertEntity>().HasIndex(a => a.CreatedAtUtc);
+        modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.SentAtUtc);
         modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.Domain);
         modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.ReporterId);
     }

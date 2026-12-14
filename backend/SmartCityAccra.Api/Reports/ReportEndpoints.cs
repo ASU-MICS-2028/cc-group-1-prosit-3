@@ -6,41 +6,11 @@ using SmartCityAccra.Api.Models;
 
 namespace SmartCityAccra.Api.Reports;
 
-/// <summary>What a resident sends from the report screen. The photo is a base64 JPEG or PNG, already shrunk on the phone.</summary>
-public sealed record CitizenReportRequest(
-    string? Category,
-    string? Label,
-    string? Domain,
-    string? GoesTo,
-    string? ZoneId,
-    string? Place,
-    double? Latitude,
-    double? Longitude,
-    string? Notes,
-    string? PhotoBase64);
-
-public sealed record CitizenReportDto(
-    string Id,
-    string Category,
-    string Label,
-    string Domain,
-    string GoesTo,
-    string ZoneId,
-    string Place,
-    double? Latitude,
-    double? Longitude,
-    string Notes,
-    bool HasPhoto,
-    string? PhotoUrl,
-    string Status,
-    DateTimeOffset SentAt,
-    DateTimeOffset UpdatedAt);
-
-public sealed record ReportStatusRequest(string? Status);
-
 /// <summary>
-/// Residents' reports and their photos. A resident sees only the reports sent from their own
-/// device (X-User-Id); AMA staff see every report and move it from new to assigned to resolved.
+/// Residents' reports and their photos, on the routes, table and records Bernard added in a129999.
+/// A resident sees only the reports sent from their own device (X-User-Id); AMA staff see every
+/// report and move it from new to assigned to resolved. A report can carry its own id (made on the
+/// phone, so a retry after a dropped connection does not send it twice).
 /// </summary>
 public static class ReportEndpoints
 {
@@ -52,13 +22,29 @@ public static class ReportEndpoints
 
     public static void MapReportEndpoints(this WebApplication app, Func<HttpContext, ActorContext> resolveActor)
     {
-        app.MapPost("/api/v1/reports", async (CitizenReportRequest request, HttpContext http, SmartCityDbContext db, CancellationToken ct) =>
+        app.MapPost("/api/v1/reports", async (CreateCitizenReportRequest request, HttpContext http, SmartCityDbContext db, CancellationToken ct) =>
         {
             var actor = resolveActor(http);
             var (entity, photo, error) = Validate(request, actor);
             if (error is not null || entity is null)
             {
                 return Results.BadRequest(new { error });
+            }
+            if (ClientId(request.Id) is { } wanted)
+            {
+                var existing = await db.CitizenReports.AsNoTracking().FirstOrDefaultAsync(r => r.ReportId == wanted, ct);
+                if (existing is not null && existing.ReporterId == actor.ActorId)
+                {
+                    return Results.Ok(ToDto(existing)); // the same report sent again
+                }
+                if (existing is null)
+                {
+                    entity.ReportId = wanted;
+                    if (photo is not null)
+                    {
+                        photo.ReportId = wanted;
+                    }
+                }
             }
             db.CitizenReports.Add(entity);
             if (photo is not null)
@@ -69,7 +55,7 @@ public static class ReportEndpoints
             {
                 ActorId = actor.ActorId,
                 ActorRole = actor.ActorRole,
-                Action = "report.created",
+                Action = "CITIZEN_REPORT_CREATED",
                 TargetId = entity.ReportId,
                 Details = $"{entity.Domain} {entity.Category} in {entity.ZoneId}",
                 TimestampUtc = entity.SentAtUtc,
@@ -119,7 +105,7 @@ public static class ReportEndpoints
             return Results.File(photo.Bytes, photo.ContentType);
         });
 
-        app.MapPatch("/api/v1/reports/{id}/status", async (string id, ReportStatusRequest request, HttpContext http, SmartCityDbContext db, CancellationToken ct) =>
+        app.MapPatch("/api/v1/reports/{id}/status", async (string id, UpdateReportStatusRequest request, HttpContext http, SmartCityDbContext db, CancellationToken ct) =>
         {
             var actor = resolveActor(http);
             if (!IsStaff(actor))
@@ -142,9 +128,9 @@ public static class ReportEndpoints
             {
                 ActorId = actor.ActorId,
                 ActorRole = actor.ActorRole,
-                Action = $"report.{status}",
+                Action = "CITIZEN_REPORT_STATUS_UPDATED",
                 TargetId = row.ReportId,
-                Details = $"{row.Domain} {row.Category} in {row.ZoneId}",
+                Details = $"Status set to {status}",
                 TimestampUtc = row.UpdatedAtUtc,
             });
             await db.SaveChangesAsync(ct);
@@ -152,7 +138,7 @@ public static class ReportEndpoints
         });
     }
 
-    public static (CitizenReportEntity? Report, CitizenReportPhotoEntity? Photo, string? Error) Validate(CitizenReportRequest r, ActorContext actor)
+    public static (CitizenReportEntity? Report, CitizenReportPhotoEntity? Photo, string? Error) Validate(CreateCitizenReportRequest r, ActorContext actor)
     {
         var domain = r.Domain?.Trim().ToLowerInvariant() ?? string.Empty;
         if (!Domains.Contains(domain))
@@ -212,7 +198,7 @@ public static class ReportEndpoints
             Category = Clip(r.Category, 80),
             Label = label,
             Domain = domain,
-            GoesTo = Clip(r.GoesTo, 80),
+            GoesTo = Clip(r.GoesTo, 80) is { Length: > 0 } goesTo ? goesTo : "the AMA",
             ZoneId = zone,
             Place = Clip(r.Place, 120),
             Latitude = r.Latitude is { } la ? Math.Round(la, 5) : null,
@@ -225,6 +211,13 @@ public static class ReportEndpoints
             UpdatedAtUtc = now,
         };
         return (report, photo, null);
+    }
+
+    /// <summary>An id the phone made, like R-4821; anything else is ignored and the server makes one.</summary>
+    private static string? ClientId(string? id)
+    {
+        var t = id?.Trim();
+        return t is { Length: >= 3 and <= 24 } && t.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') ? t : null;
     }
 
     private static string? ImageType(byte[] b) =>
@@ -243,6 +236,7 @@ public static class ReportEndpoints
     private static bool CanSee(ActorContext actor, CitizenReportEntity row) => IsStaff(actor) || row.ReporterId == actor.ActorId;
 
     private static CitizenReportDto ToDto(CitizenReportEntity r) =>
-        new(r.ReportId, r.Category, r.Label, r.Domain, r.GoesTo, r.ZoneId, r.Place, r.Latitude, r.Longitude, r.Notes, r.HasPhoto,
-            r.HasPhoto ? $"/api/v1/reports/{r.ReportId}/photo" : null, r.Status, r.SentAtUtc, r.UpdatedAtUtc);
+        new(r.ReportId, r.Label, r.Domain, r.GoesTo, r.ZoneId, r.Place, r.Notes, r.HasPhoto, r.SentAtUtc, r.Status,
+            r.Category, r.Latitude, r.Longitude, r.HasPhoto ? $"/api/v1/reports/{r.ReportId}/photo" : null,
+            r.UpdatedAtUtc == default ? r.SentAtUtc : r.UpdatedAtUtc);
 }

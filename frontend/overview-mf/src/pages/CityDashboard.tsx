@@ -71,7 +71,7 @@ export function CityDashboard(): React.ReactElement {
       source={source}
       actions={<Segmented label="Area" options={AREAS} value={area} onChange={setArea} />}
     >
-      <Hero eyebrow="Accra right now" title={`${needsYou} things need you`}>
+      <Hero eyebrow="Accra right now" title={`${needsYou} ${needsYou === 1 ? 'thing needs' : 'things need'} you`}>
         <HeroText>
           {flagged.length > 0 ? `A suspected illegal connection in ${zoneName(flagged[0].zoneId)}, ` : ''}flood water rising at Odawna
           {worstRoad ? `, and ${worstRoad.corridorName} at ${Math.round(worstRoad.estimatedSpeedKmh)} km/h.` : '.'}
@@ -116,7 +116,9 @@ export function CityDashboard(): React.ReactElement {
             ))}
             <AttentionRow tone="act" title="Drain at 78%, rain coming" meta="Flooding · Odawna · 40 min" to="/overview/emergency" />
             {worstRoad ? <AttentionRow tone="watch" title={`${worstRoad.corridorName} slow, AI gave ${worstRoad.recommendedGreenSplitSec} s green`} meta={`Traffic · ${zoneName(worstRoad.zoneId)} · 12 min`} to="/traffic/signals" action="Review" /> : null}
-            <AttentionRow tone="watch" title={`${binsFull} bins over 80% full`} meta={`Waste · ${bins.data.filter((b) => b.fillPct >= 80).map((b) => zoneName(b.zoneId)).join(', ')}`} to="/waste/ops" />
+            {binsFull > 0 ? (
+              <AttentionRow tone="watch" title={`${binsFull} ${binsFull === 1 ? 'bin' : 'bins'} over 80% full`} meta={`Waste · ${bins.data.filter((b) => b.fillPct >= 80).map((b) => zoneName(b.zoneId)).join(', ')}`} to="/waste/ops" />
+            ) : null}
             <AttentionRow tone="watch" title="Air unhealthy for children at Kaneshie Market" meta="Air · AQI 112 · simulated" to="/overview/impact" />
           </div>
         ) : (
