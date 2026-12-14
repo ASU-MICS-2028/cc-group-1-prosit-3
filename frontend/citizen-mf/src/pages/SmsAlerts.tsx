@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ApiError, Button, getArea, Callout, CitizenPage, Dropdown, Field, Note, inputClass, postJson, SAMPLE_SMS_STATUS, useApi, type SmsStatus, type SmsSubscription } from '@smartcity/design';
+import { ApiError, Button, Callout, CitizenPage, Dropdown, Field, Note, getArea, inputClass, postJson, SAMPLE_SMS_STATUS, useApi, useLang, type SmsStatus, type SmsSubscription } from '@smartcity/design';
 
 const SAVED = 'smartcity.smsAlerts';
 
@@ -21,12 +21,13 @@ const readSaved = (): Saved | null => {
 /** Alert texts for flood, water, power, bins and air, sent from the city's own phone in the resident's language. */
 export function SmsAlerts(): React.ReactElement {
   const status = useApi<SmsStatus>('/api/v1/sms/status', SAMPLE_SMS_STATUS);
+  const { t, lang: appLang } = useLang();
   const saved = readSaved();
   const [phone, setPhone] = useState(saved?.phone ?? '');
   const [area, setArea] = useState(saved?.area ?? getArea());
-  const [language, setLanguage] = useState(saved?.language ?? 'en');
+  const [language, setLanguage] = useState(saved?.language ?? appLang);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<string | null>(saved ? `Texts are on for ${status.data.areas.find((a) => a.id === saved.area)?.name ?? saved.area}.` : null);
+  const [done, setDone] = useState<string | null>(saved ? t('Texts are on for {area}.', { area: status.data.areas.find((a) => a.id === saved.area)?.name ?? saved.area }) : null);
   const [error, setError] = useState<string | null>(null);
 
   const languages = status.data.languages.filter((l) => l.ready);
@@ -40,11 +41,11 @@ export function SmsAlerts(): React.ReactElement {
       window.localStorage.setItem(SAVED, JSON.stringify({ phone, area, language }));
       setDone(
         result.welcomeSent && result.live
-          ? `Texts are on for ${result.areaName}. A welcome text is on its way to ${result.phone}.`
-          : `Texts are on for ${result.areaName}.`,
+          ? `${t('Texts are on for {area}.', { area: result.areaName })} ${t('A welcome text is on its way to {phone}.', { phone: result.phone })}`
+          : t('Texts are on for {area}.', { area: result.areaName }),
       );
     } catch (problem) {
-      setError(problem instanceof ApiError ? problem.message : 'Could not reach the city. Try again in a moment.');
+      setError(problem instanceof ApiError ? problem.message : t('Could not reach the city. Try again in a moment.'));
     } finally {
       setBusy(false);
     }
@@ -57,7 +58,7 @@ export function SmsAlerts(): React.ReactElement {
       await postJson('/api/v1/sms/unsubscribe', { phone });
     } catch (problem) {
       if (!(problem instanceof ApiError && problem.status === 404)) {
-        setError(problem instanceof ApiError ? problem.message : 'Could not reach the city. Try again in a moment.');
+        setError(problem instanceof ApiError ? problem.message : t('Could not reach the city. Try again in a moment.'));
         setBusy(false);
         return;
       }
@@ -68,31 +69,31 @@ export function SmsAlerts(): React.ReactElement {
   };
 
   return (
-    <CitizenPage title="Text alerts" back={{ to: '/citizen/me', label: 'Back to Me' }}>
-      <p className="text-[15px] text-muted">Get a text when flooding, a water or power cut, rubbish pickup or bad air is coming to your area. Works on any phone, no data needed.</p>
-      <Field label="Phone number">
+    <CitizenPage title={t('Text alerts')} back={{ to: '/citizen/me', label: t('Back to Me') }}>
+      <p className="text-[15px] text-muted">{t('Get a text when flooding, a water or power cut, rubbish pickup or bad air is coming to your area. Works on any phone, no data needed.')}</p>
+      <Field label={t('Phone number')}>
         <input className={inputClass} type="tel" inputMode="tel" autoComplete="tel" placeholder="024 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} />
       </Field>
-      <Field label="Area">
-        <Dropdown label="Area" value={area} onChange={setArea} options={status.data.areas.map((a) => ({ value: a.id, label: a.name }))} />
+      <Field label={t('Area')}>
+        <Dropdown label={t('Area')} value={area} onChange={setArea} options={status.data.areas.map((a) => ({ value: a.id, label: a.name }))} />
       </Field>
-      <Field label="Language of the texts">
+      <Field label={t('Language of the texts')}>
         <Dropdown
-          label="Language of the texts"
+          label={t('Language of the texts')}
           value={language}
           onChange={setLanguage}
-          options={languages.map((l) => ({ value: l.code, label: l.englishName.startsWith(l.name) ? l.englishName : `${l.name} · ${l.englishName}`, hint: l.draft ? 'Wording still being checked by a native speaker' : undefined }))}
+          options={languages.map((l) => ({ value: l.code, label: l.englishName.startsWith(l.name) ? l.englishName : `${l.name} · ${l.englishName}`, hint: l.draft ? t('Wording still being checked by a native speaker') : undefined }))}
         />
       </Field>
-      {chosen?.draft ? <Note>Texts in {chosen.englishName} are a first draft. Tell us if a word is wrong.</Note> : null}
+      {chosen?.draft ? <Note>{t('This language is a first draft. Tell us if a word is wrong.')}</Note> : null}
       {error ? <Callout tone="act">{error}</Callout> : null}
       {done ? <Callout tone="good">{done}</Callout> : null}
-      <Button disabled={busy || phone.trim().length < 9} onClick={() => void save()}>{done ? 'Save changes' : 'Turn on texts'}</Button>
+      <Button disabled={busy || phone.trim().length < 9} onClick={() => void save()}>{done ? t('Save changes') : t('Turn on texts')}</Button>
       {done ? (
-        <Button variant="secondary" disabled={busy} onClick={() => void stop()}>Stop texts</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void stop()}>{t('Stop texts')}</Button>
       ) : null}
       {!status.data.live && status.source === 'live' ? (
-        <Note>The city's text phone isn't connected yet, so no texts go out for now. Your sign-up is kept.</Note>
+        <Note>{t("The city's text phone isn't connected yet, so no texts go out for now. Your sign-up is kept.")}</Note>
       ) : null}
     </CitizenPage>
   );

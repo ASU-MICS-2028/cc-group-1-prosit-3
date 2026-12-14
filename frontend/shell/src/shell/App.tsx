@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
 import { Dropdown } from '@smartcity/design/src/ui';
+import { useLang } from '@smartcity/design/src/i18n';
 import { BrandLogo, BrandMark } from '@smartcity/design/src/brand';
 import { useResidentDark } from '@smartcity/design/src/theme';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
@@ -96,6 +97,7 @@ const residentTabFor = (pathname: string): IResidentTab['id'] => {
 
 function ResidentTabBar({ pathname, dark }: { pathname: string; dark: boolean }): React.ReactElement {
   const current = residentTabFor(pathname);
+  const { t } = useLang();
   return (
     <nav
       aria-label="Main"
@@ -112,8 +114,8 @@ function ResidentTabBar({ pathname, dark }: { pathname: string; dark: boolean })
             <li key={tab.id} className="flex-1">
               <Link
                 to={tab.path}
-                aria-label={tab.title}
-                title={tab.title}
+                aria-label={t(tab.title)}
+                title={t(tab.title)}
                 aria-current={active ? 'page' : undefined}
                 className="relative flex h-16 items-end justify-center overflow-hidden"
               >
@@ -141,6 +143,7 @@ function ResidentTabBar({ pathname, dark }: { pathname: string; dark: boolean })
 
 function ResidentSideNav({ pathname, dark }: { pathname: string; dark: boolean }): React.ReactElement {
   const current = residentTabFor(pathname);
+  const { t } = useLang();
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {RESIDENT_TABS.map((tab) => {
@@ -162,7 +165,7 @@ function ResidentSideNav({ pathname, dark }: { pathname: string; dark: boolean }
             }`}
           >
             <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-            {tab.title}
+            {t(tab.title)}
           </Link>
         );
       })}
