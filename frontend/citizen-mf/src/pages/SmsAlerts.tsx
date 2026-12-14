@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ApiError, Button, Callout, CitizenPage, Dropdown, Field, Note, inputClass, postJson, SAMPLE_SMS_STATUS, useApi, type SmsStatus, type SmsSubscription } from '@smartcity/design';
+import { ApiError, Button, getArea, Callout, CitizenPage, Dropdown, Field, Note, inputClass, postJson, SAMPLE_SMS_STATUS, useApi, type SmsStatus, type SmsSubscription } from '@smartcity/design';
 
 const SAVED = 'smartcity.smsAlerts';
 
@@ -23,7 +23,7 @@ export function SmsAlerts(): React.ReactElement {
   const status = useApi<SmsStatus>('/api/v1/sms/status', SAMPLE_SMS_STATUS);
   const saved = readSaved();
   const [phone, setPhone] = useState(saved?.phone ?? '');
-  const [area, setArea] = useState(saved?.area ?? 'EAST_LEGON');
+  const [area, setArea] = useState(saved?.area ?? getArea());
   const [language, setLanguage] = useState(saved?.language ?? 'en');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(saved ? `Texts are on for ${status.data.areas.find((a) => a.id === saved.area)?.name ?? saved.area}.` : null);

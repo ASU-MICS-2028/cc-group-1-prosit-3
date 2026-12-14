@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Camera, Check, EyeOff, ImageUp, MapPin } from 'lucide-react';
 import { zoneName, type TelemetryReading } from './api';
 import { BlurEditor, shrinkToJpeg } from './photo';
+import { getArea } from './area';
 import { PILOT_ZONES, nearestZone } from './place';
 import { sendReport, type CitizenReport } from './reports';
 import { Button, ButtonLink, Callout, CitizenPage, Dropdown, Note, Steps, textareaClass, type BackTo } from './ui';
@@ -108,7 +109,7 @@ export function ReportFlow({
   title = 'Report a problem',
   categories,
   initial,
-  zoneId: startZone = 'EAST_LEGON',
+  zoneId: startZone,
   place = '',
   back,
   trackTo,
@@ -127,7 +128,7 @@ export function ReportFlow({
   const [photo, setPhoto] = useState<string | null>(null);
   const [category, setCategory] = useState(initial);
   const [where, setWhere] = useState(place);
-  const [zoneId, setZoneId] = useState(startZone);
+  const [zoneId, setZoneId] = useState(() => startZone ?? getArea());
   const [loc, setLoc] = useState<LocationState>({ state: 'idle' });
   const [blurring, setBlurring] = useState(false);
   const [blurred, setBlurred] = useState(false);
@@ -331,7 +332,7 @@ export function ReportFlow({
               <span className="flex flex-1 flex-col gap-1">
                 <input
                   aria-label="Street or landmark"
-                  placeholder="Street or landmark, for example the bin by the fish market"
+                  placeholder="Street or landmark"
                   value={where}
                   onChange={(e) => setWhere(e.target.value)}
                   className="rounded-lg border border-line px-2 py-1.5 text-sm font-medium focus:border-brand focus:outline-none"

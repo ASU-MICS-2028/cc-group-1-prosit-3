@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, CityLiveAlerts, Note, Row, Segmented } from '@smartcity/design';
+import { CitizenPage, CityLiveAlerts, Note, Row, Segmented, useArea } from '@smartcity/design';
 import { Bell, Languages, MessageSquare } from 'lucide-react';
 
 type Kind = 'all' | 'warn' | 'reports' | 'votes';
@@ -14,6 +14,7 @@ const ITEMS: Array<{ kind: Exclude<Kind, 'all'>; title: string; body: string; wh
 
 export function Notifications(): React.ReactElement {
   const [kind, setKind] = useState<Kind>('all');
+  const area = useArea();
   const shown = ITEMS.filter((i) => kind === 'all' || i.kind === kind);
   return (
     <CitizenPage
@@ -29,7 +30,7 @@ export function Notifications(): React.ReactElement {
         </section>
       }
     >
-      <CityLiveAlerts zoneIds={['EAST_LEGON']} limit={2} />
+      <CityLiveAlerts zoneIds={[area]} limit={2} />
       <Segmented
         label="Show"
         full

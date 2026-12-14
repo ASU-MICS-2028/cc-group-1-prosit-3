@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Car, CreditCard, ListChecks, Wind } from 'lucide-react';
-import { Chip, CityLiveAlerts, SAMPLE_BINS, SAMPLE_ENERGY, SourceBadge, combineSources, useApi, type EnergyFeeder, type SmartBin, type Tone } from '@smartcity/design';
+import { Chip, CityLiveAlerts, SAMPLE_BINS, SAMPLE_ENERGY, SourceBadge, combineSources, useApi, useArea, zoneName, type EnergyFeeder, type SmartBin, type Tone } from '@smartcity/design';
 
 const SHORTCUTS = [
   { label: 'Pay', to: '/borlapass/pay', icon: CreditCard },
@@ -18,10 +18,11 @@ const NEAR: Array<{ title: string; sub: string; right: React.ReactNode; to: stri
 ];
 
 export function Home(): React.ReactElement {
-  const bins = useApi<SmartBin[]>('/api/v1/waste/bins?zoneId=EAST_LEGON', SAMPLE_BINS.filter((b) => b.zoneId === 'EAST_LEGON'));
+  const area = useArea();
+  const bins = useApi<SmartBin[]>(`/api/v1/waste/bins?zoneId=${area}`, SAMPLE_BINS.filter((b) => b.zoneId === area));
   const energy = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const myBin = bins.data[0];
-  const feeder = energy.data.find((f) => f.zoneId === 'EAST_LEGON');
+  const feeder = energy.data.find((f) => f.zoneId === area);
   const power: [string, Tone] = feeder ? (feeder.estimatedVoltageV < 212 ? ['Low voltage', 'watch'] : ['On', 'good']) : ['On', 'good'];
 
   return (
@@ -41,14 +42,14 @@ export function Home(): React.ReactElement {
       </header>
 
       <div className="flex flex-col gap-5">
-        <CityLiveAlerts zoneIds={['EAST_LEGON', 'AIRPORT', 'MADINA']} limit={2} />
+        <CityLiveAlerts zoneIds={[area]} limit={2} />
         <section className="relative overflow-hidden rounded-card bg-hero p-5 text-white">
           <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[rgba(0,102,255,0.3)]" />
           <div className="relative flex items-center justify-between text-[13px] text-hero-muted">
             <span>My area</span>
             <span>Updated 2 min ago</span>
           </div>
-          <p className="relative mt-1 text-2xl font-semibold">East Legon</p>
+          <p className="relative mt-1 text-2xl font-semibold">{zoneName(area)}</p>
           <div className="relative mt-4 grid grid-cols-2 gap-3 text-sm">
             <span className="flex flex-col rounded-2xl bg-hero-raised/60 p-3">
               <span className="text-xs text-hero-muted">Air</span>Good · AQI 54
