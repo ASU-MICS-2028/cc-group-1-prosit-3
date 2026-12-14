@@ -52,6 +52,8 @@ export interface SimIncident {
   startedAt: string;
   resolvedAt: string | null;
   texted: boolean;
+  /** The same news worded for residents (no staff actions). Empty from an older API. */
+  residentDetail?: string;
 }
 
 export interface SimFeedItem {
@@ -111,12 +113,24 @@ export interface SimPipeline {
   secondsToArrive: number | null;
 }
 
+/** One area on the live feed: air, road speed and the fullest bin. */
+export interface CityLiveZone {
+  id: string;
+  name: string;
+  aqi: number;
+  speedKmh: number;
+  binFillPct: number;
+  state: 'good' | 'watch' | 'act' | string;
+}
+
 export interface CityLive {
   simulated: boolean;
   simTime: string;
   rainMmPerHr: number;
   drains: SimDrain[];
   incidents: SimIncident[];
+  /** Missing from an older API. */
+  zones?: CityLiveZone[] | null;
 }
 
 export const SIM_ICON: Record<string, LucideIcon> = { flood: CloudRain, traffic: Car, power: Zap, air: Wind, bin: Trash2, waste: Trash2 };
@@ -161,6 +175,37 @@ export function usePoll<T>(path: string, ms: number): { data: T | null; failed: 
   return { data, failed, refresh, set: setData };
 }
 
+/**
+ * The simulated city while it is running or has run, otherwise null, so a screen keeps its own sample
+ * numbers until a staff member starts the simulator. Reads /api/v1/city/live every 5 seconds.
+ */
+export function useCityLive(): CityLive | null {
+  const { data } = usePoll<CityLive>('/api/v1/city/live', 5000);
+  return data && data.simulated ? data : null;
+}
+
+/** The fullest drain, or undefined when the feed has none. */
+export const worstDrain = (live: CityLive): SimDrain | undefined => [...live.drains].sort((a, b) => b.levelPct - a.levelPct)[0];
+
+/** The area with the worst air, or undefined when the feed has no areas. */
+export const worstAir = (live: CityLive): CityLiveZone | undefined => [...(live.zones ?? [])].sort((a, b) => b.aqi - a.aqi)[0];
+
+/** How long an incident has been open on the simulator's clock: "Just now", "25 min", "2 h". */
+export const simAge = (live: CityLive, i: SimIncident): string => {
+  const min = Math.max(0, Math.round((new Date(live.simTime).getTime() - new Date(i.startedAt).getTime()) / 60000));
+  return min < 1 ? 'Just now' : min < 60 ? `${min} min` : `${Math.floor(min / 60)} h`;
+};
+
+/** What residents may see, their own area first and then the worst: everything but bins, which are for crews. */
+export const residentIncidents = (live: CityLive, area?: string): SimIncident[] =>
+  live.incidents
+    .filter((i) => i.kind !== 'bin')
+    .sort((a, b) => Number(b.zoneId === area) - Number(a.zoneId === area) || Number(b.severity === 'act') - Number(a.severity === 'act'));
+
+/** The plain word for an air index, as the US EPA bands name it. */
+export const aqiWord = (aqi: number): string =>
+  aqi <= 50 ? 'Good' : aqi <= 100 ? 'Moderate' : aqi <= 150 ? 'Unhealthy for some' : aqi <= 200 ? 'Unhealthy' : 'Very unhealthy';
+
 /** Open incidents from the city, for residents and the staff overview. Shows nothing when all is quiet. */
 export function CityLiveAlerts({ zoneIds, staff, limit = 3 }: { zoneIds?: readonly string[]; staff?: boolean; limit?: number }): React.ReactElement | null {
   const { data } = usePoll<CityLive>('/api/v1/city/live', 5000);
@@ -196,7 +241,7 @@ export function CityLiveAlerts({ zoneIds, staff, limit = 3 }: { zoneIds?: readon
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-sm font-medium">{i.title}</span>
-              <span className="text-[13px] text-muted">{i.detail}</span>
+              <span className="text-[13px] text-muted">{staff ? i.detail : i.residentDetail || i.detail}</span>
             </span>
             <Chip tone={i.severity === 'act' ? 'act' : 'watch'}>{i.severity === 'act' ? 'Act now' : 'Watch'}</Chip>
           </>

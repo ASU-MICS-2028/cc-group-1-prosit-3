@@ -16,7 +16,7 @@ import {
   Home,
   LayoutGrid,
   Loader2,
-  LogIn,
+  LogOut,
   Menu,
   MessageSquare,
   RefreshCw,
@@ -29,6 +29,7 @@ import { Dropdown } from '@smartcity/design/src/ui';
 import { useLang } from '@smartcity/design/src/i18n';
 import { BrandLogo, BrandMark } from '@smartcity/design/src/brand';
 import { useResidentDark } from '@smartcity/design/src/theme';
+import { useCityAlerts } from '@smartcity/design/src/alerts';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
   createRemoteAppComponent,
@@ -44,11 +45,33 @@ import type {
 } from '@/types';
 
 const STORAGE_ROLE_KEY = 'smartcity.activeRole';
+const STORAGE_SESSION_TOKEN_KEY = 'smartcity.sessionToken';
+const STORAGE_SESSION_PHONE_KEY = 'smartcity.sessionPhone';
+const STORAGE_DEMO_PREVIEW_KEY = 'smartcity.demoPreview';
 
 const readInitialRole = (): UserRole => {
   const saved = window.localStorage.getItem(STORAGE_ROLE_KEY);
   const valid = ALL_ROLES.find((item) => item.role === saved);
   return valid ? valid.role : 'AMA_ADMIN';
+};
+
+const hasActiveSession = (): boolean => {
+  const token = window.localStorage.getItem(STORAGE_SESSION_TOKEN_KEY);
+  if (token && token.trim().length > 0) {
+    return true;
+  }
+  return window.localStorage.getItem(STORAGE_DEMO_PREVIEW_KEY) === 'true';
+};
+
+const readSessionBadge = (): string | null => {
+  const phone = window.localStorage.getItem(STORAGE_SESSION_PHONE_KEY);
+  if (phone && phone.trim().length > 0) {
+    return phone;
+  }
+  if (window.localStorage.getItem(STORAGE_DEMO_PREVIEW_KEY) === 'true') {
+    return 'Demo preview';
+  }
+  return null;
 };
 
 const initials = (label: string): string =>
@@ -58,6 +81,17 @@ const initials = (label: string): string =>
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('');
+
+/** The staff Alerts menu item counts the same open alerts its page lists, so the number moves with the simulator. */
+const ALERTS_MENU_ID = 'overview-alerts';
+
+function AlertsCount(): React.ReactElement | null {
+  const { alerts } = useCityAlerts();
+  if (alerts.length === 0) {
+    return null;
+  }
+  return <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">{alerts.length}</span>;
+}
 
 /** Residents use the city from their phones: five tabs instead of every app's menu. */
 const RESIDENT_ROLES: UserRole[] = ['CITIZEN', 'BUSINESS_OWNER'];
@@ -200,6 +234,7 @@ function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactEl
 
 function ShellLayout(): React.ReactElement {
   const [role, setRole] = useState<UserRole>(readInitialRole);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(hasActiveSession);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [registry, setRegistry] = useState<IShellRegistryResponse | null>(null);
@@ -262,8 +297,38 @@ function ShellLayout(): React.ReactElement {
   }, [role, reloadNonce, loadRegistry]);
 
   const handleRoleChange = (nextRole: UserRole): void => {
+    if (nextRole !== role) {
+      // Drop the old role's apps first. Otherwise the catch-all route below sees the new home page
+      // (say /overview) missing from the old role's apps and sends the user to the old home (/citizen).
+      setRegistry(null);
+      setLoadedModules([]);
+    }
     setRole(nextRole);
     navigate(getDefaultPathForRole(nextRole));
+  };
+
+  const handleAuthenticated = (nextRole: UserRole): void => {
+    window.localStorage.removeItem(STORAGE_DEMO_PREVIEW_KEY);
+    setIsAuthenticated(true);
+    setRole(nextRole);
+    navigate(getDefaultPathForRole(nextRole), { replace: true });
+  };
+
+  const handleDemoPreview = (nextRole: UserRole): void => {
+    window.localStorage.setItem(STORAGE_DEMO_PREVIEW_KEY, 'true');
+    setIsAuthenticated(true);
+    setRole(nextRole);
+    navigate(getDefaultPathForRole(nextRole), { replace: true });
+  };
+
+  const handleSignOut = (): void => {
+    window.localStorage.removeItem(STORAGE_SESSION_TOKEN_KEY);
+    window.localStorage.removeItem(STORAGE_SESSION_PHONE_KEY);
+    window.localStorage.removeItem(STORAGE_DEMO_PREVIEW_KEY);
+    setIsAuthenticated(false);
+    setDrawerOpen(false);
+    setSwitcherOpen(false);
+    navigate('/sign-in', { replace: true });
   };
 
   const isResident = RESIDENT_ROLES.includes(role);
@@ -291,8 +356,22 @@ function ShellLayout(): React.ReactElement {
   };
 
   if (location.pathname === '/sign-in') {
-    return <SignInPage roles={roleChoices} current={role} onChoose={handleRoleChange} />;
+    return (
+      <SignInPage
+        roles={roleChoices}
+        current={role}
+        canReturnToApp={isAuthenticated}
+        onAuthenticated={handleAuthenticated}
+        onDemoPreview={handleDemoPreview}
+      />
+    );
   }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/sign-in" replace />;
+  }
+
+  const sessionBadge = readSessionBadge();
 
   return (
     <div className={`flex min-h-screen flex-col font-sans ${dark ? 'bg-[#161622] text-white' : 'bg-white text-ink'}`}>
@@ -417,15 +496,18 @@ function ShellLayout(): React.ReactElement {
               </div>
             </>
           )}
-          <Link
-            to="/sign-in"
-            aria-label="Sign in"
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label="Sign out"
+            title="Sign out"
+            className={`flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors ${
               dark ? 'bg-[#27273A] text-white hover:bg-[#2A2C3C]' : 'bg-raised text-ink hover:bg-line'
             }`}
           >
-            <LogIn className="h-[18px] w-[18px]" />
-          </Link>
+            <LogOut className="h-[17px] w-[17px]" aria-hidden="true" />
+            <span className="hidden sm:inline">Sign out</span>
+          </button>
         </div>
       </header>
 
@@ -483,7 +565,9 @@ function ShellLayout(): React.ReactElement {
                               {Icon ? <Icon className="h-[18px] w-[18px]" /> : null}
                               {item.title}
                             </span>
-                            {item.badge !== undefined ? (
+                            {item.id === ALERTS_MENU_ID ? (
+                              <AlertsCount />
+                            ) : item.badge !== undefined ? (
                               <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">
                                 {item.badge}
                               </span>
@@ -513,6 +597,7 @@ function ShellLayout(): React.ReactElement {
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-[13px] font-medium">{activeRole.label}</span>
               {isResident ? null : <span className="truncate text-[11px] text-muted">{activeAgency}</span>}
+              {sessionBadge ? <span className="truncate font-mono text-[11px] text-muted">{sessionBadge}</span> : null}
             </span>
           </div>
         </aside>

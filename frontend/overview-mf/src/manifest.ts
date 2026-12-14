@@ -11,7 +11,7 @@ export const manifest: IModuleManifest = {
   permissions: OFFICIALS,
   menus: [
     { id: 'overview-home', title: 'Overview', path: '/overview', icon: LayoutDashboard },
-    { id: 'overview-alerts', title: 'Alerts', path: '/overview/alerts', icon: Bell, badge: 7 },
+    { id: 'overview-alerts', title: 'Alerts', path: '/overview/alerts', icon: Bell },
     { id: 'overview-emergency', title: 'Emergency response', path: '/overview/emergency', icon: Siren },
     { id: 'overview-simulator', title: 'City simulator', path: '/overview/simulator', icon: MonitorPlay },
     { id: 'overview-water', title: 'Water and flooding', path: '/overview/water', icon: Droplets },

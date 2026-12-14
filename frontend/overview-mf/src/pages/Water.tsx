@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Chip, H2, Hero, HeroText, LineChart, Note, Page, Swatch, Table, simClock, usePoll, type CityLive, type Tone } from '@smartcity/design';
 
 const DRAIN_WORD: Record<string, [Tone, string]> = { act: ['act', 'Act now'], watch: ['watch', 'Watch'], good: ['good', 'Good'] };
 
 const HOURS = ['06:00', '08:00', '10:00', '12:00', '14:00', 'Now', '16:00', '17:00', '18:00'];
+
+/** How many simulator readings the chart keeps: the last few sim hours at normal speed. */
+const KEEP = 9;
 
 export function Water(): React.ReactElement {
   const [warned, setWarned] = useState(false);
@@ -12,6 +15,16 @@ export function Water(): React.ReactElement {
   const live = usePoll<CityLive>('/api/v1/city/live', 5000).data;
   const simDrains = live?.simulated ? live.drains : null;
   const odawna = simDrains?.find((d) => d.id === 'ODAWNA');
+  // The chart draws the Odawna readings this page has seen since it opened, one point per sim clock step.
+  const [seen, setSeen] = useState<Array<{ at: string; level: number }>>([]);
+  useEffect(() => {
+    if (!odawna || !live) {
+      return;
+    }
+    const at = simClock(live.simTime);
+    setSeen((prev) => (prev.length > 0 && prev[prev.length - 1].at === at ? prev : [...prev, { at, level: Math.round(odawna.levelPct) }].slice(-KEEP)));
+  }, [odawna, live]);
+  const simChart = odawna && seen.length > 0;
   const heroTitle = odawna
     ? odawna.levelPct >= 100
       ? 'Odawna drain is overflowing onto the road'
@@ -35,13 +48,26 @@ export function Water(): React.ReactElement {
       <div className="grid items-start gap-6 xl:grid-cols-2">
       <figure className="flex flex-col gap-3 rounded-card border border-line p-5">
         <figcaption className="flex flex-wrap justify-between gap-2">
-          <span className="text-base font-medium">Odawna drain level, today and forecast</span>
+          <span className="text-base font-medium">{simChart ? 'Odawna drain level, simulated' : 'Odawna drain level, today and forecast'}</span>
           <span className="flex flex-wrap gap-4">
             <Swatch color="#0066FF" label="Measured" />
-            <Swatch color="#7EAEFF" label="Forecast" />
+            {simChart ? null : <Swatch color="#7EAEFF" label="Forecast" />}
             <Swatch color="#B0122A" dashed label="Overflow" />
           </span>
         </figcaption>
+        {simChart ? (
+          <LineChart
+            ariaLabel={`Odawna drain went from ${seen[0].level}% at ${seen[0].at} to ${seen[seen.length - 1].level}% at ${seen[seen.length - 1].at} in the simulated city`}
+            xLabels={seen.map((p) => p.at)}
+            yMax={120}
+            unit="%"
+            series={[
+              { label: 'Overflow', values: seen.map(() => 100), color: '#B0122A', dashed: true },
+              { label: 'Measured', values: seen.map((p) => p.level), color: '#0066FF' },
+            ]}
+            marker={{ series: 1, index: seen.length - 1 }}
+          />
+        ) : (
         <LineChart
           ariaLabel="Odawna drain rose from 35% at 06:00 to 78% now and is forecast to pass 100% around 16:30"
           xLabels={HOURS}
@@ -54,6 +80,7 @@ export function Water(): React.ReactElement {
           ]}
           marker={{ series: 1, index: 5 }}
         />
+        )}
       </figure>
 
       <section className="flex flex-col gap-3">

@@ -382,7 +382,8 @@ public sealed class CityModel
                 d.LevelPct >= 100 ? "act" : d.LevelPct >= 90 ? "act" : d.LevelPct >= 80 ? "watch" : d.LevelPct < 75 ? null : Keep($"flood:{d.Def.Id}"),
                 d.LevelPct >= 100 ? $"{d.Def.Name} drain is overflowing" : $"{d.Def.Name} drain is {d.LevelPct:F0}% full",
                 d.LevelPct >= 100 ? $"Water is on the road near {zone.Def.Name}. Keep cars off low roads." : $"Rain is {RainMmPerHr:F0} mm an hour. It overflows at 100%.",
-                $"{d.Def.Name} drain is back to {d.LevelPct:F0}%.");
+                $"{d.Def.Name} drain is back to {d.LevelPct:F0}%.",
+                d.LevelPct >= 100 ? $"Water is on the road near {zone.Def.Name}. Avoid low roads." : $"Heavy rain. Avoid low roads near {zone.Def.Name} if it keeps rising.");
         }
         foreach (var z in Zones)
         {
@@ -390,32 +391,37 @@ public sealed class CityModel
                 z.SpeedKmh < 10 ? "act" : z.SpeedKmh < 14 ? "watch" : z.SpeedKmh > 17 ? null : Keep($"traffic:{z.Def.Id}"),
                 $"{z.Def.Corridor} is down to {z.SpeedKmh:F0} km/h",
                 "The signals there now give the busy road longer greens.",
-                $"{z.Def.Corridor} is moving again at {z.SpeedKmh:F0} km/h.");
+                $"{z.Def.Corridor} is moving again at {z.SpeedKmh:F0} km/h.",
+                "Expect delays there. Leave early or take another road.");
 
             var gap = (z.TrueKw - z.MeterKw) / Math.Max(z.TrueKw, 1);
             Track($"power:{z.Def.Id}", "power", z,
                 gap > 0.3 ? "act" : gap > 0.2 ? "watch" : gap < 0.1 ? null : Keep($"power:{z.Def.Id}"),
                 $"{z.Def.Name} feeder meter reads {gap * 100:F0}% below the line load",
                 "Possible illegal tap or a failing meter. Send a crew to check.",
-                $"{z.Def.Name} feeder readings match again.");
+                $"{z.Def.Name} feeder readings match again.",
+                "Power crews are checking the line. Short cuts are possible.");
 
             Track($"air:{z.Def.Id}", "air", z,
                 z.Aqi > 200 ? "act" : z.Aqi > 150 ? "watch" : z.Aqi < 140 ? null : Keep($"air:{z.Def.Id}"),
                 $"Air in {z.Def.Name} is unhealthy (index {z.Aqi})",
                 "People with asthma should stay indoors and keep windows shut.",
-                $"Air in {z.Def.Name} is back to index {z.Aqi}.");
+                $"Air in {z.Def.Name} is back to index {z.Aqi}.",
+                "People with asthma should stay indoors and keep windows shut.");
 
             Track($"bin:{z.Def.Id}", "bin", z,
                 z.BinFillPct >= 95 ? "act" : z.BinFillPct >= 90 ? "watch" : z.BinFillPct < 50 ? null : Keep($"bin:{z.Def.Id}"),
                 $"Bin at {z.Def.Name} is {z.BinFillPct:F0}% full",
                 Truck.TargetZoneId == z.Def.Id ? $"Truck {TruckPlate} is on its way." : "Waiting for the next truck.",
-                $"Bin at {z.Def.Name} was emptied.");
+                $"Bin at {z.Def.Name} was emptied.",
+                "A truck is coming to empty it.");
         }
     }
 
     private string? Keep(string key) => _incidents.FirstOrDefault(i => i.Key == key && i.ResolvedAt is null)?.Severity;
 
-    private void Track(string key, string kind, ZoneState zone, string? severity, string title, string detail, string resolvedText)
+    // detail is written for staff (what to do about it); residentDetail is what residents read instead.
+    private void Track(string key, string kind, ZoneState zone, string? severity, string title, string detail, string resolvedText, string residentDetail)
     {
         var open = _incidents.FirstOrDefault(i => i.Key == key && i.ResolvedAt is null);
         if (severity is null)
@@ -451,6 +457,7 @@ public sealed class CityModel
         open.Severity = severity;
         open.Title = title;
         open.Detail = detail;
+        open.ResidentDetail = residentDetail;
     }
 }
 
@@ -561,6 +568,7 @@ public sealed class SimIncident
     public string Severity { get; set; } = "watch";
     public string Title { get; set; } = "";
     public string Detail { get; set; } = "";
+    public string ResidentDetail { get; set; } = "";
     public double Lat { get; set; }
     public double Lng { get; set; }
     public bool WentUrgent { get; set; }

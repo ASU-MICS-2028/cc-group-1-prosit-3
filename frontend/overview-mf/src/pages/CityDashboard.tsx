@@ -16,6 +16,9 @@ import {
   SAMPLE_SUMMARY,
   SAMPLE_TRAFFIC,
   useApi,
+  useCityLive,
+  worstAir,
+  worstDrain,
   zoneName,
   type CitySummary,
   type EnergyFeeder,
@@ -35,7 +38,7 @@ const AREAS: ReadonlyArray<{ value: Area; label: string }> = [
   { value: 'MAKOLA', label: 'Makola' },
 ];
 
-/* Air, water and flood sensors are not in the API yet: simulated, as the design notes. */
+/* Air, water and flood samples, shown until a staff member starts the city simulator. */
 const SIMULATED: Record<string, { flood: string; air: number; reports: number }> = {
   MAKOLA: { flood: 'Low', air: 96, reports: 7 },
   CIRCLE: { flood: '78%', air: 104, reports: 5 },
@@ -55,13 +58,39 @@ export function CityDashboard(): React.ReactElement {
   const energy = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const bins = useApi<SmartBin[]>('/api/v1/waste/bins', SAMPLE_BINS);
   const source = combineSources(summary.source, traffic.source, energy.source, bins.source);
+  // While the simulator runs, flood and air follow it instead of the samples.
+  const live = useCityLive();
+  const drain = live ? worstDrain(live) : undefined;
+  const air = live ? worstAir(live) : undefined;
+  const flood: { title: string; meta: string; tone: Tone; glance: string } | null = live
+    ? drain && drain.levelPct >= 75
+      ? {
+          title: drain.levelPct >= 100 ? `${drain.name} drain is overflowing` : `${drain.name} drain at ${Math.round(drain.levelPct)}%${live.rainMmPerHr > 1 ? ', still raining' : ''}`,
+          meta: `Flooding · ${zoneName(drain.zoneId)} · rain ${Math.round(live.rainMmPerHr)} mm an hour`,
+          tone: drain.levelPct >= 90 ? 'act' : 'watch',
+          glance: `${drain.name} drain ${Math.round(drain.levelPct)}%`,
+        }
+      : null
+    : { title: 'Drain at 78%, rain coming', meta: 'Flooding · Odawna · 40 min', tone: 'act', glance: 'Odawna drain 78%, rain from 15:00' };
+  const airRow: { title: string; meta: string; tone: Tone; glance: string } | null = live
+    ? air && air.aqi > 100
+      ? {
+          title: air.aqi > 150 ? `Air unhealthy in ${air.name}` : `Air unhealthy for children in ${air.name}`,
+          meta: `Air · AQI ${air.aqi} · simulated`,
+          tone: air.aqi > 200 ? 'act' : 'watch',
+          glance: `AQI ${air.aqi} in ${air.name}`,
+        }
+      : null
+    : { title: 'Air unhealthy for children at Kaneshie Market', meta: 'Air · AQI 112 · simulated', tone: 'watch', glance: 'AQI 112 at Kaneshie Market' };
+  const glanceFlood = flood ?? { glance: drain ? `Fullest drain ${drain.name}, ${Math.round(drain.levelPct)}%` : 'No drain data', tone: 'good' as Tone };
+  const glanceAir = airRow ?? { glance: air ? `Worst AQI ${air.aqi} in ${air.name}` : 'No air data', tone: 'good' as Tone };
 
   const inArea = <T extends { zoneId: string }>(rows: T[]): T[] => (area === 'all' ? rows : rows.filter((r) => r.zoneId === area));
   const worstRoad = [...inArea(traffic.data)].sort((a, b) => a.estimatedSpeedKmh - b.estimatedSpeedKmh)[0];
   const binsFull = bins.data.filter((b) => b.fillPct >= 80).length;
   const flagged = energy.data.filter((e) => e.lossOrFaultDetected);
   const severe = worstRoad?.congestionLevel === 'SEVERE';
-  const needsYou = (flagged.length > 0 ? 1 : 0) + 1 + (severe ? 1 : 0);
+  const needsYou = (flagged.length > 0 ? 1 : 0) + (flood?.tone === 'act' ? 1 : 0) + (severe ? 1 : 0);
   const zones = Array.from(new Set(traffic.data.map((t) => t.zoneId))).filter((z) => area === 'all' || z === area);
 
   return (
@@ -71,11 +100,12 @@ export function CityDashboard(): React.ReactElement {
       source={source}
       actions={<Segmented label="Area" options={AREAS} value={area} onChange={setArea} />}
     >
-      <Hero eyebrow="Accra right now" title={`${needsYou} ${needsYou === 1 ? 'thing needs' : 'things need'} you`}>
-        <HeroText>
-          {flagged.length > 0 ? `A suspected illegal connection in ${zoneName(flagged[0].zoneId)}, ` : ''}flood water rising at Odawna
-          {worstRoad ? `, and ${worstRoad.corridorName} at ${Math.round(worstRoad.estimatedSpeedKmh)} km/h.` : '.'}
-        </HeroText>
+      <Hero eyebrow="Accra right now" title={needsYou === 0 ? 'Nothing needs you now' : `${needsYou} ${needsYou === 1 ? 'thing needs' : 'things need'} you`}>
+        <HeroText>{heroLine([
+          flagged.length > 0 ? `A suspected illegal connection in ${zoneName(flagged[0].zoneId)}` : null,
+          flood ? (live ? `${drain?.name ?? 'a'} drain at ${Math.round(drain?.levelPct ?? 0)}%` : 'flood water rising at Odawna') : null,
+          worstRoad ? `${worstRoad.corridorName} at ${Math.round(worstRoad.estimatedSpeedKmh)} km/h` : null,
+        ])}</HeroText>
         <div className="mt-2 flex flex-wrap gap-6 text-[13px] text-hero-text">
           <span>
             <span className="block text-[22px] font-semibold text-white">{Math.round(summary.data.avgCorridorSpeedKmh)} km/h</span>
@@ -114,12 +144,12 @@ export function CityDashboard(): React.ReactElement {
             {flagged.slice(0, 1).map((f) => (
               <AttentionRow key={f.feederId} tone="act" title="Suspected unmetered load" meta={`Energy · ${zoneName(f.zoneId)} · 6 h`} to="/power/alarms" />
             ))}
-            <AttentionRow tone="act" title="Drain at 78%, rain coming" meta="Flooding · Odawna · 40 min" to="/overview/emergency" />
+            {flood ? <AttentionRow tone={flood.tone} title={flood.title} meta={flood.meta} to="/overview/emergency" /> : null}
             {worstRoad ? <AttentionRow tone="watch" title={`${worstRoad.corridorName} slow, AI gave ${worstRoad.recommendedGreenSplitSec} s green`} meta={`Traffic · ${zoneName(worstRoad.zoneId)} · 12 min`} to="/traffic/signals" action="Review" /> : null}
             {binsFull > 0 ? (
               <AttentionRow tone="watch" title={`${binsFull} ${binsFull === 1 ? 'bin' : 'bins'} over 80% full`} meta={`Waste · ${bins.data.filter((b) => b.fillPct >= 80).map((b) => zoneName(b.zoneId)).join(', ')}`} to="/waste/ops" />
             ) : null}
-            <AttentionRow tone="watch" title="Air unhealthy for children at Kaneshie Market" meta="Air · AQI 112 · simulated" to="/overview/impact" />
+            {airRow ? <AttentionRow tone={airRow.tone} title={airRow.title} meta={airRow.meta} to="/overview/impact" /> : null}
           </div>
         ) : (
           <>
@@ -128,7 +158,14 @@ export function CityDashboard(): React.ReactElement {
                 const t = traffic.data.find((r) => r.zoneId === z);
                 const b = bins.data.filter((r) => r.zoneId === z).sort((p, q) => q.fillPct - p.fillPct)[0];
                 const e = energy.data.find((r) => r.zoneId === z);
-                const sim = SIMULATED[z] ?? { flood: 'Low', air: 60, reports: 0 };
+                const sample = SIMULATED[z] ?? { flood: 'Low', air: 60, reports: 0 };
+                const zoneDrain = live ? live.drains.filter((d) => d.zoneId === z).sort((p, q) => q.levelPct - p.levelPct)[0] : undefined;
+                const zoneAir = live?.zones?.find((r) => r.id === z);
+                const sim = {
+                  flood: live ? (zoneDrain ? (zoneDrain.levelPct >= 75 ? `${Math.round(zoneDrain.levelPct)}%` : 'Low') : '—') : sample.flood,
+                  air: zoneAir ? zoneAir.aqi : sample.air,
+                  reports: sample.reports,
+                };
                 return (
                   <tr key={z}>
                     <td className="font-medium">{t?.corridorName.startsWith('Kwame') ? 'Kwame Nkrumah Circle' : zoneName(z)}</td>
@@ -142,7 +179,11 @@ export function CityDashboard(): React.ReactElement {
                 );
               })}
             </Table>
-            <p className="text-xs text-muted">Traffic, bins and power come from the city API. Air, water and flood readings are simulated until those sensors go live.</p>
+            <p className="text-xs text-muted">
+              {live
+                ? 'Traffic, bins and power come from the city API. Air and flood follow the city simulator.'
+                : 'Traffic, bins and power come from the city API. Air, water and flood readings are samples until the simulator runs or those sensors go live.'}
+            </p>
           </>
         )}
       </section>
@@ -152,20 +193,50 @@ export function CityDashboard(): React.ReactElement {
         binsFull={binsFull}
         binsTotal={bins.data.length}
         flagged={flagged.map((f) => zoneName(f.zoneId))}
+        flood={glanceFlood}
+        air={glanceAir}
       />
       </div>
     </Page>
   );
 }
 
-function SystemsGlance({ speed, roadTone, binsFull, binsTotal, flagged }: { speed: string; roadTone: Tone; binsFull: number; binsTotal: number; flagged: string[] }): React.ReactElement {
+/** "A, B, and C." from the parts that are there; a quiet line when none are. */
+const heroLine = (parts: Array<string | null>): string => {
+  const have = parts.filter((p): p is string => Boolean(p));
+  if (have.length === 0) {
+    return 'Every system is running normally.';
+  }
+  const text = have.length === 1 ? have[0] : `${have.slice(0, -1).join(', ')}, and ${have[have.length - 1]}`;
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+};
+
+const WORD: Record<string, string> = { act: 'Act now', watch: 'Watch', good: 'Normal' };
+
+function SystemsGlance({
+  speed,
+  roadTone,
+  binsFull,
+  binsTotal,
+  flagged,
+  flood,
+  air,
+}: {
+  speed: string;
+  roadTone: Tone;
+  binsFull: number;
+  binsTotal: number;
+  flagged: string[];
+  flood: { glance: string; tone: Tone };
+  air: { glance: string; tone: Tone };
+}): React.ReactElement {
   const rows: Array<{ name: string; state: string; tone: Tone; word: string; to: string }> = [
     { name: 'Traffic', state: `Slowest: ${speed}`, tone: roadTone, word: roadTone === 'act' ? 'Jammed' : 'Slow', to: '/traffic' },
-    { name: 'Flooding', state: 'Odawna drain 78%, rain from 15:00', tone: 'act', word: 'Act now', to: '/overview/water' },
+    { name: 'Flooding', state: flood.glance, tone: flood.tone, word: WORD[flood.tone] ?? 'Watch', to: '/overview/water' },
     { name: 'Power', state: flagged.length > 0 ? `Loss flagged in ${flagged.join(', ')}` : 'No feeder flagged', tone: flagged.length > 0 ? 'act' : 'good', word: flagged.length > 0 ? 'Act now' : 'Normal', to: '/power' },
     { name: 'Waste', state: `${binsFull} of ${binsTotal} bins over 80%`, tone: binsFull > 0 ? 'watch' : 'good', word: binsFull > 0 ? 'Watch' : 'Normal', to: '/waste/ops' },
     { name: 'Water supply', state: 'Possible leak near Osu', tone: 'watch', word: 'Watch', to: '/overview/water-pressure' },
-    { name: 'Air', state: 'AQI 112 at Kaneshie Market', tone: 'watch', word: 'Watch', to: '/overview/impact' },
+    { name: 'Air', state: air.glance, tone: air.tone, word: WORD[air.tone] ?? 'Watch', to: '/overview/impact' },
   ];
   return (
     <section aria-labelledby="glance" className="flex flex-col gap-3">
