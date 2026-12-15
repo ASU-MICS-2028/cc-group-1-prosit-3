@@ -7,6 +7,7 @@ Combiner-safe: aggregates (sum, count, min, max) tuples rather than raw averages
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from collections.abc import Iterable, Iterator
 
@@ -23,11 +24,15 @@ def parse_traffic_line(line: str) -> tuple[str, str, int, float] | None:
     intersection_id, _zone_id, ts, veh_s, spd_s = parts
     try:
         hour = ts[11:13]
-        if len(hour) != 2 or not hour.isdigit():
+        if len(hour) != 2 or not hour.isdigit() or int(hour) > 23:
             return None
-        return intersection_id, hour, int(veh_s), float(spd_s)
+        vehicles, speed = int(veh_s), float(spd_s)
     except ValueError:
         return None
+    # Corrupt sensor rows (NaN/inf, negative counts or speeds) are dropped, not averaged in.
+    if vehicles < 0 or not math.isfinite(speed) or speed < 0:
+        return None
+    return intersection_id, hour, vehicles, speed
 
 
 def map_records(lines: Iterable[str], in_mapper_combining: bool = False) -> Iterator[tuple[str, tuple[float, int, float, int]]]:

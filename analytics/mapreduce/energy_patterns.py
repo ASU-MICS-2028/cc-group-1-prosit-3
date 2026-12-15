@@ -7,6 +7,7 @@ exact combiner associativity.
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from collections.abc import Iterable, Iterator
 
@@ -25,11 +26,15 @@ def parse_energy_line(line: str) -> tuple[str, str, float, float] | None:
     _meter_id, _feeder_id, neighbourhood_id, ts, kwh_s, volt_s = parts
     try:
         hour = ts[11:13]
-        if len(hour) != 2 or not hour.isdigit():
+        if len(hour) != 2 or not hour.isdigit() or int(hour) > 23:
             return None
-        return neighbourhood_id, hour, float(kwh_s), float(volt_s)
+        kwh, volt = float(kwh_s), float(volt_s)
     except ValueError:
         return None
+    # NaN/inf or impossible readings would poison the sums and the variance.
+    if not (math.isfinite(kwh) and math.isfinite(volt)) or kwh < 0 or volt <= 0:
+        return None
+    return neighbourhood_id, hour, kwh, volt
 
 
 def map_records(lines: Iterable[str], in_mapper_combining: bool = False) -> Iterator[tuple[str, tuple[float, float, float, int]]]:
@@ -99,7 +104,7 @@ def main() -> int:
 
     if args.mode in ("map", "in_map"):
         for k, (sk, sq, sv, cnt) in map_records(sys.stdin, in_mapper_combining=(args.mode == "in_map")):
-            sys.stdout.write(f"{k}\t{sk:.4f},{sq:.4f},{sv:.2f},{cnt}\n")
+            sys.stdout.write(f"{k}\t{sk!r},{sq!r},{sv!r},{cnt}\n")  # full precision between stages
         return 0
 
     current_key: str | None = None
@@ -108,7 +113,7 @@ def main() -> int:
     def flush(k: str, vals: list[tuple[float, float, float, int]]) -> None:
         if args.mode == "combine":
             sk, sq, sv, cnt = combine_values(vals)
-            sys.stdout.write(f"{k}\t{sk:.4f},{sq:.4f},{sv:.2f},{cnt}\n")
+            sys.stdout.write(f"{k}\t{sk!r},{sq!r},{sv!r},{cnt}\n")  # full precision between stages
         else:
             out = reduce_key(k, vals)
             sys.stdout.write(

@@ -11,6 +11,7 @@ are dispatched when bins are full AND road corridors are uncongested.
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from collections.abc import Iterable, Iterator
 
@@ -28,19 +29,21 @@ def map_tagged_lines(lines: Iterable[str]) -> Iterator[tuple[str, tuple[str, flo
             _, zone_id, ts, veh_s, spd_s = parts
             try:
                 hour = ts[11:13]
-                if len(hour) == 2 and hour.isdigit():
-                    yield f"{zone_id}|{hour}", ("traffic", float(veh_s), float(spd_s))
+                veh, spd = float(veh_s), float(spd_s)
             except ValueError:
                 continue
+            if len(hour) == 2 and hour.isdigit() and int(hour) <= 23 and math.isfinite(veh) and math.isfinite(spd) and veh >= 0 and spd >= 0:
+                yield f"{zone_id}|{hour}", ("traffic", veh, spd)
         # Waste CSV: bin_id,zone_id,lat,lng,subscriber_tier,timestamp,fill_pct,battery_pct
         elif len(parts) == 8 and parts[0] != "bin_id":
             _, zone_id, _, _, _, ts, fill_s, _ = parts
             try:
                 hour = ts[11:13]
-                if len(hour) == 2 and hour.isdigit():
-                    yield f"{zone_id}|{hour}", ("waste", float(fill_s), 0.0)
+                fill = float(fill_s)
             except ValueError:
                 continue
+            if len(hour) == 2 and hour.isdigit() and int(hour) <= 23 and math.isfinite(fill) and 0 <= fill <= 100:
+                yield f"{zone_id}|{hour}", ("waste", fill, 0.0)
 
 
 def reduce_joined(key: str, tagged_values: Iterable[tuple[str, float, float]]) -> dict[str, object] | None:
