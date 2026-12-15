@@ -45,11 +45,16 @@ public sealed class SmartCityApiFactory : WebApplicationFactory<Program>, IDispo
 
 public sealed class SmartCityRouteTests : IClassFixture<SmartCityApiFactory>
 {
+    private readonly SmartCityApiFactory _factory;
     private readonly HttpClient _client;
+    private readonly HttpClient _staff;
 
     public SmartCityRouteTests(SmartCityApiFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
+        _staff = factory.CreateClient();
+        TestAuth.Apply(_staff.DefaultRequestHeaders, factory.Services, "ama_official");
     }
 
     [Fact]
@@ -87,13 +92,25 @@ public sealed class SmartCityRouteTests : IClassFixture<SmartCityApiFactory>
         var forbiddenResp = await _client.SendAsync(forbiddenReq);
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenResp.StatusCode);
 
-        var badCollect = await _client.PostAsJsonAsync("/api/v1/waste/bins/BIN_MAKOLA_001/collect", new CollectBinRequest("", null));
+        // A staff role named only in a header, with no session, is a resident.
+        using var spoofedReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/waste/bins/BIN_MAKOLA_001/collect")
+        {
+            Content = JsonContent.Create(new CollectBinRequest("DRV_01", null)),
+        };
+        spoofedReq.Headers.Add("X-User-Role", "ama_official");
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(spoofedReq)).StatusCode);
+
+        // No role at all is a resident too (it used to be treated as an AMA official).
+        var anonymous = await _client.PostAsJsonAsync("/api/v1/waste/bins/BIN_MAKOLA_001/collect", new CollectBinRequest("DRV_01", null));
+        Assert.Equal(HttpStatusCode.Forbidden, anonymous.StatusCode);
+
+        var badCollect = await _staff.PostAsJsonAsync("/api/v1/waste/bins/BIN_MAKOLA_001/collect", new CollectBinRequest("", null));
         Assert.Equal(HttpStatusCode.BadRequest, badCollect.StatusCode);
 
-        var notFound = await _client.PostAsJsonAsync("/api/v1/waste/bins/UNKNOWN_BIN/collect", new CollectBinRequest("DRV_01", null));
+        var notFound = await _staff.PostAsJsonAsync("/api/v1/waste/bins/UNKNOWN_BIN/collect", new CollectBinRequest("DRV_01", null));
         Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
 
-        var collectResp = await _client.PostAsJsonAsync("/api/v1/waste/bins/BIN_MAKOLA_001/collect", new CollectBinRequest("DRV_01", "Emptied cleanly"));
+        var collectResp = await _staff.PostAsJsonAsync("/api/v1/waste/bins/BIN_MAKOLA_001/collect", new CollectBinRequest("DRV_01", "Emptied cleanly"));
         Assert.Equal(HttpStatusCode.OK, collectResp.StatusCode);
         var collected = await collectResp.Content.ReadFromJsonAsync<CollectBinResponse>();
         Assert.NotNull(collected);
@@ -175,8 +192,12 @@ public sealed class SmartCityRouteTests : IClassFixture<SmartCityApiFactory>
         var auditDenied = await _client.SendAsync(auditDeniedReq);
         Assert.Equal(HttpStatusCode.Forbidden, auditDenied.StatusCode);
 
+        using var auditSpoofReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/audit");
+        auditSpoofReq.Headers.Add("X-User-Role", "auditor");
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(auditSpoofReq)).StatusCode);
+
         using var auditOkReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/audit?limit=10");
-        auditOkReq.Headers.Add("X-User-Role", "auditor");
+        TestAuth.Apply(auditOkReq.Headers, _factory.Services, "AMA_ADMIN");
         var auditOk = await _client.SendAsync(auditOkReq);
         Assert.Equal(HttpStatusCode.OK, auditOk.StatusCode);
         var auditLogs = await auditOk.Content.ReadFromJsonAsync<List<AuditLogDto>>();
@@ -198,7 +219,7 @@ public sealed class SmartCityRouteTests : IClassFixture<SmartCityApiFactory>
     public async Task ShellRegistry_ReturnsRbacFilteredRemotes()
     {
         using var adminReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/shell/registry");
-        adminReq.Headers.Add("X-User-Role", "AMA_ADMIN");
+        TestAuth.Apply(adminReq.Headers, _factory.Services, "AMA_ADMIN");
         var adminResp = await _client.SendAsync(adminReq);
         Assert.Equal(HttpStatusCode.OK, adminResp.StatusCode);
         var adminBody = await adminResp.Content.ReadFromJsonAsync<ShellRegistryResponse>();
@@ -215,16 +236,24 @@ public sealed class SmartCityRouteTests : IClassFixture<SmartCityApiFactory>
         Assert.Equal(["borlapass", "accramove", "myfeeder", "citizen", "community", "opendata"], citizenBody.Remotes.Select(r => r.Id).ToArray());
 
         using var driverReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/shell/registry");
-        driverReq.Headers.Add("X-User-Role", "WASTE_DRIVER");
+        TestAuth.Apply(driverReq.Headers, _factory.Services, "WASTE_DRIVER");
         var driverBody = await (await _client.SendAsync(driverReq)).Content.ReadFromJsonAsync<ShellRegistryResponse>();
         Assert.NotNull(driverBody);
         Assert.Equal(["waste", "opendata"], driverBody.Remotes.Select(r => r.Id).ToArray());
 
         using var powerReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/shell/registry?includeAll=true");
-        powerReq.Headers.Add("X-User-Role", "POWER_OFFICIAL");
+        TestAuth.Apply(powerReq.Headers, _factory.Services, "POWER_OFFICIAL");
         var powerAllBody = await (await _client.SendAsync(powerReq)).Content.ReadFromJsonAsync<ShellRegistryResponse>();
         Assert.NotNull(powerAllBody);
         Assert.Equal("POWER_OFFICIAL", powerAllBody.Role);
         Assert.Equal(11, powerAllBody.Remotes.Count);
+
+        // A staff role in the header alone, or no role, gets a resident's apps.
+        using var spoofReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/shell/registry");
+        spoofReq.Headers.Add("X-User-Role", "AMA_ADMIN");
+        var spoofBody = await (await _client.SendAsync(spoofReq)).Content.ReadFromJsonAsync<ShellRegistryResponse>();
+        Assert.Equal("CITIZEN", spoofBody!.Role);
+        var anonBody = await _client.GetFromJsonAsync<ShellRegistryResponse>("/api/v1/shell/registry");
+        Assert.Equal("CITIZEN", anonBody!.Role);
     }
 }

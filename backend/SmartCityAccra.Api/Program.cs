@@ -83,19 +83,20 @@ using (var scope = app.Services.CreateScope())
     // Tables added after the first deploy (air, planning, proposals, SDG, payments) on databases that already exist.
     await SchemaUpgrade.CreateMissingTablesAsync(scope.ServiceProvider.GetRequiredService<SmartCityDbContext>(), CancellationToken.None);
     await scope.ServiceProvider.GetRequiredService<ICivicStore>().EnsureSeededAsync(CancellationToken.None);
+    // The first City Executives, from Auth:BootstrapExecutives (environment or the SMS secret, never the repo).
+    await StaffBootstrap.EnsureAsync(
+        scope.ServiceProvider.GetRequiredService<SmartCityDbContext>(),
+        app.Configuration,
+        TimeProvider.System,
+        CancellationToken.None);
 }
 
 app.UseCors();
+app.UseRequestActor();
 app.MapOpenApi();
 
-static ActorContext ResolveActor(HttpContext http)
-{
-    var role = http.Request.Headers["X-User-Role"].FirstOrDefault();
-    var actorId = http.Request.Headers["X-User-Id"].FirstOrDefault();
-    return new ActorContext(
-        string.IsNullOrWhiteSpace(actorId) ? ActorDefaults.AnonymousId : actorId.Trim()[..Math.Min(64, actorId.Trim().Length)],
-        string.IsNullOrWhiteSpace(role) ? "ama_official" : role.Trim().ToLowerInvariant());
-}
+// The role comes from the request's server-signed session (Auth/RequestActor.cs), never from a header alone.
+static ActorContext ResolveActor(HttpContext http) => RequestActor.Resolve(http);
 
 static bool HasAnyRole(ActorContext actor, params string[] allowedRoles) =>
     allowedRoles.Contains(actor.ActorRole, StringComparer.OrdinalIgnoreCase);
@@ -108,8 +109,8 @@ app.MapGet("/api/v1/shell/registry", (
     HttpContext http,
     IShellRegistryService registry) =>
 {
-    var actor = ResolveActor(http);
-    return Results.Ok(registry.GetRegistryForRole(actor.ActorRole, includeAll ?? false));
+    // The signed-in role's apps; without a session, a resident's.
+    return Results.Ok(registry.GetRegistryForRole(RequestActor.ShellRole(http), includeAll ?? false));
 });
 
 // Waste Driver ("Uber for Waste") & Smart Bin Routes
@@ -218,6 +219,7 @@ app.MapGet("/api/v1/analytics/ml-forecast", async (IMapReduceArtifactService art
 app.MapCivicEndpoints(ResolveActor);
 app.MapSmsEndpoints(ResolveActor);
 app.MapAuthEndpoints();
+app.MapStaffEndpoints();
 app.MapSimulatorEndpoints(ResolveActor);
 app.MapReportEndpoints(ResolveActor);
 

@@ -22,4 +22,15 @@ public sealed record AuthSessionResponse(
     string Agency,
     string DefaultPath,
     string MaskedPhone,
-    DateTimeOffset ExpiresAtUtc);
+    DateTimeOffset ExpiresAtUtc,
+    bool Preview = false);
+
+/// <summary>Asks for a read-only demo preview session for one role (no SMS).</summary>
+public sealed record PreviewSessionRequest(string? Role);
+
+/// <summary>Who a request comes from, worked out once per request from its session token (Auth/RequestActor.cs).</summary>
+public sealed record SignedInUser(
+    string ShellRole,
+    string MaskedPhone,
+    bool Preview,
+    int? StaffId);

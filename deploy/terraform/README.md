@@ -78,6 +78,27 @@ Texts go out through **httpSMS**: an Android phone running the httpSMS app sends
 5. `terraform apply` once (`compute.tf` lets the server read `smartcity-accra/*/sms-*`), then redeploy or restart the API.
 `GET /api/v1/sms/status` shows `"live": true` once texts really go out. The phone has to stay on, charged and online.
 
+## Staff sign-in (who may sign in as city staff)
+
+Residents and businesses sign themselves up with any Ghanaian number. The five staff roles (City Executive,
+sanitation officer, driver, ECG engineer, roads officer) only work for numbers on the staff list, and the
+API checks that list when it sends a code, when it checks the code and on every call after. Only a City
+Executive who signed in with SMS can add or switch off staff, on the **Staff sign-ins** page.
+
+The first City Executive comes from the server, so no phone number is ever in the repo:
+
+1. Add a `bootstrapExecutives` key to the same secret the alert texts use, `smartcity-accra/<env>/sms`,
+   with one or more numbers separated by commas, for example `"bootstrapExecutives": "024 000 0000"`.
+   (Or set the environment variable `Auth__BootstrapExecutives` on the API instead.)
+2. Optionally add `"signingKey"` (a long random string) to the same secret, so sign-ins survive an API
+   restart. Without it every restart signs everyone out.
+3. Redeploy or restart the API. It adds those numbers as City Executives once; taking a number out of the
+   secret later does not remove it, so switch people off on the Staff sign-ins page.
+
+Staff codes are only sent by real SMS. On a server with no SMS secret, staff can't sign in (residents still
+see an on-screen code there). The **Read-only demo preview** on the sign-in page opens any role's screens
+without SMS but can't change anything; set `Auth__DemoPreview=off` on the API to switch it off.
+
 ## Air quality
 `/api/v1/air/*` takes readings from Open-Meteo's free air-quality and weather APIs (no key) through the NAT, cached for
 30 minutes. AQ sensors can post to `POST /api/v1/air/readings` (role `sensor_gateway`). Set `AirQuality__Feed=off` to stop the outbound calls.

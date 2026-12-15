@@ -21,11 +21,11 @@ import {
   MessageSquare,
   RefreshCw,
   User,
+  Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { fetchShellRegistry } from '@modules/registry';
-import { Dropdown } from '@smartcity/design/src/ui';
 import { useLang } from '@smartcity/design/src/i18n';
 import { BrandLogo, BrandMark } from '@smartcity/design/src/brand';
 import { useResidentDark } from '@smartcity/design/src/theme';
@@ -37,6 +37,17 @@ import {
 } from '@shell/federation/remoteLoader';
 import { ErrorBoundary } from '@shell/components/ErrorBoundary';
 import { SignInPage } from '@shell/components/SignInPage';
+import { StaffPage } from '@shell/components/StaffPage';
+import {
+  STORAGE_DEMO_PREVIEW_KEY,
+  STORAGE_ROLE_KEY,
+  STORAGE_SESSION_PHONE_KEY,
+  checkSession,
+  clearSession,
+  saveSession,
+  storedToken,
+  type IAuthSession,
+} from '@modules/session';
 import type {
   ILoadedModule,
   IRemoteModuleConfig,
@@ -44,35 +55,21 @@ import type {
   UserRole,
 } from '@/types';
 
-const STORAGE_ROLE_KEY = 'smartcity.activeRole';
-const STORAGE_SESSION_TOKEN_KEY = 'smartcity.sessionToken';
-const STORAGE_SESSION_PHONE_KEY = 'smartcity.sessionPhone';
-const STORAGE_DEMO_PREVIEW_KEY = 'smartcity.demoPreview';
-
+/** The role saved with the last session the server confirmed. Only used for the first paint; the server's answer replaces it. */
 const readInitialRole = (): UserRole => {
   const saved = window.localStorage.getItem(STORAGE_ROLE_KEY);
   const valid = ALL_ROLES.find((item) => item.role === saved);
-  return valid ? valid.role : 'AMA_ADMIN';
-};
-
-const hasActiveSession = (): boolean => {
-  const token = window.localStorage.getItem(STORAGE_SESSION_TOKEN_KEY);
-  if (token && token.trim().length > 0) {
-    return true;
-  }
-  return window.localStorage.getItem(STORAGE_DEMO_PREVIEW_KEY) === 'true';
+  return valid ? valid.role : 'CITIZEN';
 };
 
 const readSessionBadge = (): string | null => {
   const phone = window.localStorage.getItem(STORAGE_SESSION_PHONE_KEY);
-  if (phone && phone.trim().length > 0) {
-    return phone;
-  }
-  if (window.localStorage.getItem(STORAGE_DEMO_PREVIEW_KEY) === 'true') {
-    return 'Demo preview';
-  }
-  return null;
+  return phone && phone.trim().length > 0 ? phone : null;
 };
+
+type AuthState = 'checking' | 'signed-in' | 'signed-out';
+
+const STAFF_PAGE_PATH = '/staff';
 
 const initials = (label: string): string =>
   label
@@ -234,7 +231,10 @@ function RemoteMount({ config }: { config: IRemoteModuleConfig }): React.ReactEl
 
 function ShellLayout(): React.ReactElement {
   const [role, setRole] = useState<UserRole>(readInitialRole);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(hasActiveSession);
+  // A session from an earlier visit is checked with the server before the app opens.
+  const [authState, setAuthState] = useState<AuthState>(() => (storedToken() ? 'checking' : 'signed-out'));
+  const [preview, setPreview] = useState<boolean>(() => window.localStorage.getItem(STORAGE_DEMO_PREVIEW_KEY) === 'true');
+  const isAuthenticated = authState === 'signed-in';
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [registry, setRegistry] = useState<IShellRegistryResponse | null>(null);
@@ -246,9 +246,32 @@ function ShellLayout(): React.ReactElement {
   const location = useLocation();
   const navigate = useNavigate();
 
+  // The role comes from the server: the signed session decides it, and there is no picker to change it.
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_ROLE_KEY, role);
-  }, [role]);
+    if (authState !== 'checking') {
+      return undefined;
+    }
+    const controller = new AbortController();
+    void checkSession(controller.signal).then((result) => {
+      if (controller.signal.aborted) {
+        return;
+      }
+      if (result.kind === 'signed-in') {
+        saveSession(result.session);
+        setRole(result.session.role);
+        setPreview(result.session.preview);
+        setAuthState('signed-in');
+      } else if (result.kind === 'signed-out') {
+        clearSession();
+        setAuthState('signed-out');
+      } else {
+        // API not reachable: open with the last confirmed role so the sample data still shows. Every
+        // call the screens make is still checked by the API once it is back.
+        setAuthState('signed-in');
+      }
+    });
+    return () => controller.abort();
+  }, [authState]);
 
   const loadRegistry = useCallback(async (targetRole: UserRole, signal: AbortSignal) => {
     setRegistryLoading(true);
@@ -291,41 +314,34 @@ function ShellLayout(): React.ReactElement {
   }, []);
 
   useEffect(() => {
+    if (authState !== 'signed-in') {
+      return undefined;
+    }
     const controller = new AbortController();
     void loadRegistry(role, controller.signal);
     return () => controller.abort();
-  }, [role, reloadNonce, loadRegistry]);
+  }, [authState, role, reloadNonce, loadRegistry]);
 
-  const handleRoleChange = (nextRole: UserRole): void => {
-    if (nextRole !== role) {
-      // Drop the old role's apps first. Otherwise the catch-all route below sees the new home page
-      // (say /overview) missing from the old role's apps and sends the user to the old home (/citizen).
+  // A new sign-in (SMS or demo preview): the server's answer sets the role.
+  const handleAuthenticated = (session: IAuthSession): void => {
+    if (session.role !== role) {
+      // Drop the old role's apps first, so the catch-all route doesn't send the user to the old role's home.
       setRegistry(null);
       setLoadedModules([]);
     }
-    setRole(nextRole);
-    navigate(getDefaultPathForRole(nextRole));
-  };
-
-  const handleAuthenticated = (nextRole: UserRole): void => {
-    window.localStorage.removeItem(STORAGE_DEMO_PREVIEW_KEY);
-    setIsAuthenticated(true);
-    setRole(nextRole);
-    navigate(getDefaultPathForRole(nextRole), { replace: true });
-  };
-
-  const handleDemoPreview = (nextRole: UserRole): void => {
-    window.localStorage.setItem(STORAGE_DEMO_PREVIEW_KEY, 'true');
-    setIsAuthenticated(true);
-    setRole(nextRole);
-    navigate(getDefaultPathForRole(nextRole), { replace: true });
+    saveSession(session);
+    setRole(session.role);
+    setPreview(session.preview);
+    setAuthState('signed-in');
+    navigate(session.defaultPath || getDefaultPathForRole(session.role), { replace: true });
   };
 
   const handleSignOut = (): void => {
-    window.localStorage.removeItem(STORAGE_SESSION_TOKEN_KEY);
-    window.localStorage.removeItem(STORAGE_SESSION_PHONE_KEY);
-    window.localStorage.removeItem(STORAGE_DEMO_PREVIEW_KEY);
-    setIsAuthenticated(false);
+    clearSession();
+    setAuthState('signed-out');
+    setPreview(false);
+    setRegistry(null);
+    setLoadedModules([]);
     setDrawerOpen(false);
     setSwitcherOpen(false);
     navigate('/sign-in', { replace: true });
@@ -336,8 +352,9 @@ function ShellLayout(): React.ReactElement {
   const dark = useResidentDark(role);
   // The driver's app is phone-first too: on phones no menu, app switcher or role picker, and the navy header.
   const isDriver = role === 'WASTE_DRIVER';
-  const roleChoices = registry ? registry.availableRoles : ALL_ROLES;
-  const activeRole = roleChoices.find((item) => item.role === role) ?? ALL_ROLES[0];
+  const activeRole = ALL_ROLES.find((item) => item.role === role) ?? ALL_ROLES[0];
+  // Only a City Executive who signed in with SMS manages staff; the API checks this again on every call.
+  const canManageStaff = role === 'AMA_ADMIN' && !preview;
   const activeAgency = registry ? registry.agency : activeRole.agency;
   const defaultPath = registry ? registry.defaultPath : getDefaultPathForRole(role);
 
@@ -355,16 +372,17 @@ function ShellLayout(): React.ReactElement {
     navigate(basePath);
   };
 
-  if (location.pathname === '/sign-in') {
+  if (authState === 'checking') {
     return (
-      <SignInPage
-        roles={roleChoices}
-        current={role}
-        canReturnToApp={isAuthenticated}
-        onAuthenticated={handleAuthenticated}
-        onDemoPreview={handleDemoPreview}
-      />
+      <div className="flex min-h-screen items-center justify-center bg-white font-sans text-sm text-muted">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-brand-dark" aria-hidden="true" />
+        Checking your sign-in
+      </div>
     );
+  }
+
+  if (location.pathname === '/sign-in') {
+    return <SignInPage canReturnToApp={isAuthenticated} onAuthenticated={handleAuthenticated} />;
   }
 
   if (!isAuthenticated) {
@@ -477,25 +495,16 @@ function ShellLayout(): React.ReactElement {
                 ) : null}
               </div>
 
-              <div className={`items-center gap-2 text-[13px] text-muted ${isDriver ? 'hidden lg:flex' : 'flex'}`}>
-                <span className="hidden xl:inline">Viewing as</span>
-                <Dropdown<UserRole>
-                  label="View the platform as"
-                  size="sm"
-                  align="right"
-                  value={role}
-                  onChange={handleRoleChange}
-                  className="w-[118px] sm:w-[175px] xl:w-[210px]"
-                  menuWidth="w-72 max-w-[calc(100vw-1.5rem)]"
-                  options={roleChoices.map((item) => ({
-                    value: item.role,
-                    label: item.label,
-                    hint: RESIDENT_ROLES.includes(item.role) ? 'Phone app for residents' : item.agency,
-                  }))}
-                />
-              </div>
             </>
           )}
+          {preview ? (
+            <span
+              title="A demo preview shows the screens but cannot change anything. Sign in with SMS to make changes."
+              className="hidden h-8 items-center rounded-full bg-watch-bg px-3 text-[12px] font-medium text-watch sm:inline-flex"
+            >
+              Demo preview · read-only
+            </span>
+          ) : null}
           <button
             type="button"
             onClick={handleSignOut}
@@ -587,6 +596,24 @@ function ShellLayout(): React.ReactElement {
                   </div>
                 );
               })}
+              {canManageStaff ? (
+                <div className="flex flex-col gap-1">
+                  <span className="px-3 pb-1.5 pt-3.5 text-xs text-muted">City Executive</span>
+                  <Link
+                    to={STAFF_PAGE_PATH}
+                    onClick={() => setDrawerOpen(false)}
+                    aria-current={location.pathname === STAFF_PAGE_PATH ? 'page' : undefined}
+                    className={`flex items-center gap-3 rounded-btn px-3 py-2.5 text-sm transition-colors ${
+                      location.pathname === STAFF_PAGE_PATH
+                        ? 'bg-brand-tint font-medium text-brand-dark'
+                        : 'text-muted hover:bg-raised hover:text-ink'
+                    }`}
+                  >
+                    <Users className="h-[18px] w-[18px]" aria-hidden="true" />
+                    Staff sign-ins
+                  </Link>
+                </div>
+              ) : null}
             </nav>
           )}
 
@@ -598,6 +625,7 @@ function ShellLayout(): React.ReactElement {
               <span className="truncate text-[13px] font-medium">{activeRole.label}</span>
               {isResident ? null : <span className="truncate text-[11px] text-muted">{activeAgency}</span>}
               {sessionBadge ? <span className="truncate font-mono text-[11px] text-muted">{sessionBadge}</span> : null}
+              {preview ? <span className="truncate text-[11px] font-medium text-watch">Read-only preview</span> : null}
             </span>
           </div>
         </aside>
@@ -631,6 +659,7 @@ function ShellLayout(): React.ReactElement {
             </div>
           ) : (
             <Routes>
+              {canManageStaff ? <Route path={STAFF_PAGE_PATH} element={<StaffPage />} /> : null}
               {loadedModules.map(({ config }) => (
                 <Route
                   key={config.id}

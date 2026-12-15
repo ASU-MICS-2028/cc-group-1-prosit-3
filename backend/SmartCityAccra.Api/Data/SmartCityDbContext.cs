@@ -127,6 +127,7 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
     public DbSet<CitizenReportEntity> CitizenReports => Set<CitizenReportEntity>();
     public DbSet<SmsOtpChallengeEntity> SmsOtpChallenges => Set<SmsOtpChallengeEntity>();
     public DbSet<CitizenReportPhotoEntity> CitizenReportPhotos => Set<CitizenReportPhotoEntity>();
+    public DbSet<StaffAccountEntity> StaffAccounts => Set<StaffAccountEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -139,5 +140,6 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
         modelBuilder.Entity<SmsOtpChallengeEntity>().HasIndex(c => c.PhoneE164);
         modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.Domain);
         modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.ReporterId);
+        modelBuilder.Entity<StaffAccountEntity>().HasIndex(s => new { s.PhoneE164, s.Role }).IsUnique();
     }
 }

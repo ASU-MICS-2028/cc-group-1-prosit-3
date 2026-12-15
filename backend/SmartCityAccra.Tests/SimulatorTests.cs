@@ -129,7 +129,7 @@ public sealed class SimulatorRouteTests(SimulatorApiFactory factory) : IClassFix
     private HttpClient Client(string role)
     {
         var c = factory.CreateClient();
-        c.DefaultRequestHeaders.Add("X-User-Role", role);
+        TestAuth.Apply(c.DefaultRequestHeaders, factory.Services, role);
         return c;
     }
 
