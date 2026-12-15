@@ -169,52 +169,52 @@ public sealed class AlertService(
                 break;
 
             case "work_order":
-            {
-                var day = now.UtcDateTime.ToString("yyyyMMdd");
-                var today = await db.CityAlertActions.AsNoTracking().CountAsync(a => a.Action == "work_order" && a.Text.Contains("WO-" + day), ct);
-                var number = $"WO-{day}-{today + 1:D3}";
-                text = team.Length > 0 ? $"Work order {number} created for {team}" : $"Work order {number} created";
-                if (team.Length > 0)
                 {
-                    row.AssignedStaffId = null;
-                    row.AssignedTo = team;
+                    var day = now.UtcDateTime.ToString("yyyyMMdd");
+                    var today = await db.CityAlertActions.AsNoTracking().CountAsync(a => a.Action == "work_order" && a.Text.Contains("WO-" + day), ct);
+                    var number = $"WO-{day}-{today + 1:D3}";
+                    text = team.Length > 0 ? $"Work order {number} created for {team}" : $"Work order {number} created";
+                    if (team.Length > 0)
+                    {
+                        row.AssignedStaffId = null;
+                        row.AssignedTo = team;
+                    }
+                    break;
                 }
-                break;
-            }
 
             case "dispatch_crew":
-            {
-                var crew = team.Length > 0 ? team : "AMA drain crew";
-                var drain = SimCatalog.Drains.FirstOrDefault(d => d.Id == row.SourceId);
-                if (drain is null)
                 {
-                    return (null, "This alert is not about a drain.", StatusCodes.Status400BadRequest);
+                    var crew = team.Length > 0 ? team : "AMA drain crew";
+                    var drain = SimCatalog.Drains.FirstOrDefault(d => d.Id == row.SourceId);
+                    if (drain is null)
+                    {
+                        return (null, "This alert is not about a drain.", StatusCodes.Status400BadRequest);
+                    }
+                    if (!simulator.SendDrainCrew(drain.Id, crew))
+                    {
+                        return (null, $"A crew is already at {drain.Name}, or the drain readings have stopped.", StatusCodes.Status409Conflict);
+                    }
+                    row.AssignedStaffId = null;
+                    row.AssignedTo = crew;
+                    text = $"{crew} sent to clear {drain.Name} drain";
+                    break;
                 }
-                if (!simulator.SendDrainCrew(drain.Id, crew))
-                {
-                    return (null, $"A crew is already at {drain.Name}, or the drain readings have stopped.", StatusCodes.Status409Conflict);
-                }
-                row.AssignedStaffId = null;
-                row.AssignedTo = crew;
-                text = $"{crew} sent to clear {drain.Name} drain";
-                break;
-            }
 
             case "warn_sms":
-            {
-                var (sent, error) = await sms.SendAlertAsync(new SmsAlertRequest(row.Kind, row.ZoneId, null), actor.Context, ct);
-                if (error is not null)
                 {
-                    return (null, error, StatusCodes.Status400BadRequest);
+                    var (sent, error) = await sms.SendAlertAsync(new SmsAlertRequest(row.Kind, row.ZoneId, null), actor.Context, ct);
+                    if (error is not null)
+                    {
+                        return (null, error, StatusCodes.Status400BadRequest);
+                    }
+                    var who = sent!.Recipients == 1 ? "1 resident" : $"{sent.Recipients} residents";
+                    text = sent.Recipients == 0
+                        ? $"No residents are signed up for texts in {place} yet, so no text went out"
+                        : sent.Live
+                            ? $"Texted {sent.Delivered} of {who} signed up in {place}"
+                            : $"{who} signed up in {place} would get a text, but no text gateway is set up, so none went out";
+                    break;
                 }
-                var who = sent!.Recipients == 1 ? "1 resident" : $"{sent.Recipients} residents";
-                text = sent.Recipients == 0
-                    ? $"No residents are signed up for texts in {place} yet, so no text went out"
-                    : sent.Live
-                        ? $"Texted {sent.Delivered} of {who} signed up in {place}"
-                        : $"{who} signed up in {place} would get a text, but no text gateway is set up, so none went out";
-                break;
-            }
 
             case "resolve":
                 row.Status = "resolved";
