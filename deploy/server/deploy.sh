@@ -20,7 +20,7 @@ export DB_CONNECTION="Host=$DB_HOST;Port=5432;Database=$DB_NAME;Username=$DB_USE
 # made on one production server is refused by another.
 AUTH_SIGNING_KEY=$(aws secretsmanager get-secret-value --region "$AWS_REGION" --secret-id "smartcity-accra/$ENV/auth" \
   --query SecretString --output text 2>/dev/null | jq -r '.signingKey // empty' 2>/dev/null || true)
-[ -n "$AUTH_SIGNING_KEY" ] || echo "note: no smartcity-accra/$ENV/auth secret, so sign-ins only last until the API restarts"
+[ -n "$AUTH_SIGNING_KEY" ] || echo "note: no smartcity-accra/$ENV/auth secret; the API uses the signingKey in the SMS secret if there is one"
 export AUTH_SIGNING_KEY
 export REGISTRY HOST_PORT AWS_REGION APP_ENV="$ENV" DATA_DIR="$BASE/$ENV/data"
 

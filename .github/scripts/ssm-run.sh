@@ -28,6 +28,22 @@ id=$(aws ssm send-command "${where[@]}" \
 echo "SSM command $id"
 
 status=Pending
+if [ "${#where[@]}" -eq 2 ]; then
+  # One server: the same calls the deploy role has always been allowed.
+  for _ in $(seq 1 $(( TIMEOUT / 5 + 60 ))); do
+    status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$APP_INSTANCE_ID" \
+      --query Status --output text 2>/dev/null || echo Pending)
+    case "$status" in Success|Failed|Cancelled|TimedOut) break;; esac
+    sleep 5
+  done
+  aws ssm get-command-invocation --command-id "$id" --instance-id "$APP_INSTANCE_ID" \
+    --query '[StandardOutputContent,StandardErrorContent]' --output text || true
+  [ "$status" = Success ] || { echo "::error::finished with status $status"; exit 1; }
+  echo "Done on $APP_INSTANCE_ID."
+  exit 0
+fi
+
+# Every production server (needs ssm:ListCommands, added in github.tf with auto scaling).
 for _ in $(seq 1 $(( TIMEOUT / 5 + 60 ))); do
   status=$(aws ssm list-commands --command-id "$id" --query 'Commands[0].Status' --output text 2>/dev/null || echo Pending)
   case "$status" in Success|Failed|Cancelled|TimedOut|Cancelling) break;; esac
