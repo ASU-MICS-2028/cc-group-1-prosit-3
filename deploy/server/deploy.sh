@@ -13,7 +13,15 @@ aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS 
 
 SECRET=$(aws secretsmanager get-secret-value --region "$AWS_REGION" --secret-id "$DB_SECRET_ARN" --query SecretString --output text)
 DB_USER=$(jq -r .username <<<"$SECRET"); DB_PASS=$(jq -r .password <<<"$SECRET")
-export DB_CONNECTION="Host=$DB_HOST;Port=5432;Database=$DB_NAME;Username=$DB_USER;Password=\"$DB_PASS\";SSL Mode=Require;Trust Server Certificate=true"
+export DB_CONNECTION="Host=$DB_HOST;Port=5432;Database=$DB_NAME;Username=$DB_USER;Password=\"$DB_PASS\";SSL Mode=Require;Trust Server Certificate=true;Maximum Pool Size=${DB_POOL:-100}"
+
+# Sign-in signing key shared by every server of this environment (README: "Sign-in key").
+# Without it each API makes its own key at start-up, so sign-ins end on a restart and a sign-in
+# made on one production server is refused by another.
+AUTH_SIGNING_KEY=$(aws secretsmanager get-secret-value --region "$AWS_REGION" --secret-id "smartcity-accra/$ENV/auth" \
+  --query SecretString --output text 2>/dev/null | jq -r '.signingKey // empty' 2>/dev/null || true)
+[ -n "$AUTH_SIGNING_KEY" ] || echo "note: no smartcity-accra/$ENV/auth secret, so sign-ins only last until the API restarts"
+export AUTH_SIGNING_KEY
 export REGISTRY HOST_PORT AWS_REGION APP_ENV="$ENV" DATA_DIR="$BASE/$ENV/data"
 
 mkdir -p "$DATA_DIR"

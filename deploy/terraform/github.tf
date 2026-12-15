@@ -60,9 +60,22 @@ resource "aws_iam_role_policy" "github_deploy" {
         "arn:aws:ssm:${var.region}::document/AWS-RunShellScript"]
       },
       {
+        # Release on every production server in the Auto Scaling group, found by its tag.
+        Effect    = "Allow"
+        Action    = ["ssm:SendCommand"]
+        Resource  = "arn:aws:ec2:${var.region}:${data.aws_caller_identity.current.account_id}:instance/*"
+        Condition = { StringEquals = { "ssm:resourceTag/SmartCityEnv" = "production" } }
+      },
+      {
         Effect   = "Allow"
-        Action   = ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
+        Action   = ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations", "ssm:ListCommands"]
         Resource = "*"
+      },
+      {
+        # Record the release production runs, so a server the group adds later runs it too.
+        Effect   = "Allow"
+        Action   = ["ssm:PutParameter", "ssm:GetParameter"]
+        Resource = aws_ssm_parameter.production_tag.arn
       },
       {
         # MapReduce scripts and batch data for EMR; results the API serves; the model registry.

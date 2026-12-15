@@ -1,4 +1,4 @@
-# Speed layer: Kinesis -> ingest Lambda (in the VPC) -> API on the app server.
+# Speed layer: Kinesis -> ingest Lambda (in the VPC) -> API (production load balancer, staging server).
 # Batches of up to 100 readings, or whatever arrived in 5 seconds.
 
 data "archive_file" "kinesis_ingest" {
@@ -69,7 +69,8 @@ resource "aws_lambda_function" "ingest" {
 
   environment {
     variables = {
-      TARGETS = "http://${aws_instance.app.private_ip}:80,http://${aws_instance.app.private_ip}:8081"
+      # Production readings go to the load balancer, which picks a healthy production server.
+      TARGETS = "http://${aws_lb.production.dns_name}:80,http://${aws_instance.app.private_ip}:8081"
       # The city simulator tags its readings with its environment; they go back to that one only.
       TARGET_NAMES = "production,staging"
     }

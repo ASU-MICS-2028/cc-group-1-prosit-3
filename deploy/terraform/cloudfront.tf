@@ -1,9 +1,11 @@
 # HTTPS without a domain: CloudFront gives https://<id>.cloudfront.net with AWS's certificate.
 #
-#   phone --HTTPS--> CloudFront --VPC origin (private)--> app server :80 (prod) / :8081 (staging)
+#   production: phone --HTTPS--> CloudFront --VPC origin (private)--> internal ALB --> 1-4 servers
+#   staging:    phone --HTTPS--> CloudFront --VPC origin (private)--> original app server :8081
 #
-# A VPC origin reaches the EC2 instance directly inside the VPC, so the server has no public
-# address and we don't pay for a load balancer (about $20/month saved against HealthConnect).
+# A VPC origin reaches a private load balancer or EC2 instance inside the VPC, so no server has a
+# public address. Production goes through the load balancer in autoscaling.tf; staging still goes
+# straight to the original server, which saves a second load balancer.
 # PriceClass_200 includes CloudFront's edge locations in Africa (Lagos, Nairobi, Johannesburg).
 
 locals {
@@ -15,8 +17,9 @@ locals {
   security_headers          = "67f7725c-6f97-4210-82d7-5512b31e9d03" # Managed-SecurityHeadersPolicy
 }
 
+# The original server. Only staging uses it now; production's origin is the load balancer.
 resource "aws_cloudfront_vpc_origin" "app" {
-  for_each = local.environments
+  for_each = { staging = local.environments.staging }
 
   vpc_origin_endpoint_config {
     name                   = "${local.name}-${each.key}"
@@ -43,10 +46,10 @@ resource "aws_cloudfront_distribution" "app" {
 
   origin {
     origin_id   = "app"
-    domain_name = aws_instance.app.private_dns
+    domain_name = each.key == "production" ? aws_lb.production.dns_name : aws_instance.app.private_dns
 
     vpc_origin_config {
-      vpc_origin_id            = aws_cloudfront_vpc_origin.app[each.key].id
+      vpc_origin_id            = each.key == "production" ? aws_cloudfront_vpc_origin.production_alb.id : aws_cloudfront_vpc_origin.app[each.key].id
       origin_keepalive_timeout = 5
       origin_read_timeout      = 60
     }

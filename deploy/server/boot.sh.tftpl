@@ -1,7 +1,11 @@
 #!/bin/bash
-# First boot of the SmartCity Accra app server (Amazon Linux 2023, arm64).
-# Installs Docker + Compose, writes the non-secret settings for both environments and the
-# deploy script, and starts placeholders on :80 and :8081 until the first deploy.
+# First boot of a SmartCity Accra app server (Amazon Linux 2023, arm64).
+# Installs Docker + Compose, writes the non-secret settings for its environments and the deploy
+# script. Two kinds of server use it:
+#   the original server   environments "production staging": placeholders on :80 and :8081
+#                         until the first deploy
+#   a production server   environments "production", started by the Auto Scaling group: deploys
+#                         the release named in SSM parameter ${release_tag_param} straight away
 set -euo pipefail
 
 dnf install -y docker jq
@@ -18,7 +22,8 @@ JSON
 systemctl enable --now docker
 
 B=/opt/smartcity
-mkdir -p $B/production $B/staging
+ENVIRONMENTS="${environments}"
+for e in $ENVIRONMENTS; do mkdir -p $B/$e; done
 cat > $B/common.env <<ENV
 AWS_REGION=${region}
 REGISTRY=${registry}
@@ -26,8 +31,11 @@ DB_HOST=${db_host}
 DB_SECRET_ARN=${db_secret}
 DATALAKE=${datalake}
 ENV
-printf 'HOST_PORT=80\nDB_NAME=smartcity\n'          > $B/production/settings.env
-printf 'HOST_PORT=8081\nDB_NAME=smartcity_staging\n' > $B/staging/settings.env
+if [ -d $B/production ]; then printf 'HOST_PORT=80\nDB_NAME=smartcity\n'          > $B/production/settings.env; fi
+if [ -d $B/staging ];    then printf 'HOST_PORT=8081\nDB_NAME=smartcity_staging\n' > $B/staging/settings.env; fi
+# Up to 4 production servers share one small database, so each keeps a smaller connection pool
+# (Npgsql's default is 100 per server). deploy.sh reads DB_POOL.
+if [ -n "${release_tag_param}" ]; then echo 'DB_POOL=20' >> $B/production/settings.env; fi
 
 cat > $B/deploy.sh <<'SCRIPT'
 ${deploy_sh}
@@ -49,7 +57,7 @@ Description=Sync EMR MapReduce results from S3 for both environments
 [Service]
 Type=oneshot
 EnvironmentFile=/opt/smartcity/common.env
-ExecStart=/bin/bash -c 'for e in production staging; do mkdir -p /opt/smartcity/$e/data; aws s3 sync s3://$DATALAKE/output/api/ /opt/smartcity/$e/data/ --region $AWS_REGION --delete --only-show-errors; done'
+ExecStart=/bin/bash -c 'for e in ${environments}; do mkdir -p /opt/smartcity/$e/data; aws s3 sync s3://$DATALAKE/output/api/ /opt/smartcity/$e/data/ --region $AWS_REGION --delete --only-show-errors; done'
 UNIT
 cat > /etc/systemd/system/smartcity-sync.timer <<'UNIT'
 [Unit]
@@ -62,7 +70,23 @@ WantedBy=timers.target
 UNIT
 systemctl daemon-reload && systemctl enable --now smartcity-sync.timer
 
-# Placeholders until the first deploy.
+# A production server in the Auto Scaling group: take the newest server files and run the release
+# production is on now. If that fails, the load balancer never sees this server healthy and the
+# group replaces it.
+if [ -n "${release_tag_param}" ]; then
+  aws s3 cp "s3://${datalake}/scripts/server/" $B/ --recursive --exclude '*' \
+    --include proxy.conf --include compose.yml --include deploy.sh --region ${region} --only-show-errors || true
+  chmod +x $B/deploy.sh
+  TAG=$(aws ssm get-parameter --region ${region} --name "${release_tag_param}" --query Parameter.Value --output text)
+  if [ "$TAG" != none ]; then
+    $B/deploy.sh production "$TAG"
+  else
+    echo "no production release recorded in ${release_tag_param} yet; run the Deploy workflow for production"
+  fi
+  exit 0
+fi
+
+# Placeholders until the first deploy (original server only).
 cat > $B/placeholder.conf <<'CONF'
 server {
   listen 8080;

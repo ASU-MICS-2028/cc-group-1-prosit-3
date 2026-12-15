@@ -102,7 +102,7 @@ A **Lambda architecture**. Readings from the 8 zone gateways (or the city simula
 
 ![SmartCity Accra on AWS](docs/architecture/cloud-architecture.png)
 
-Everything is Terraform in [`deploy/terraform/`](deploy/terraform/README.md), in af-south-1 (Cape Town) with IoT Core in eu-west-1 (Ireland), because IoT Core isn't offered in Cape Town ([ADR 0001](docs/adr/0001-iot-core-in-ireland.md)). Production and staging share one Graviton app server and one PostgreSQL instance, each with its own CloudFront distribution and database. The app server has no public address and only CloudFront can reach it. Keys live in Secrets Manager and the server reads them with its own role, so none is in the repo, an image or GitHub. About $64 a month always on ([cost model](docs/finops/COST_MODEL.md)).
+Everything is Terraform in [`deploy/terraform/`](deploy/terraform/README.md), in af-south-1 (Cape Town) with IoT Core in eu-west-1 (Ireland), because IoT Core isn't offered in Cape Town ([ADR 0001](docs/adr/0001-iot-core-in-ireland.md)). Production runs on 1 to 4 Graviton servers in an Auto Scaling group behind an internal load balancer, which adds a server when average CPU passes 50% and removes it when the load drops. Staging stays on the original app server. Both share one PostgreSQL instance, each with its own CloudFront distribution and database. No server has a public address and only CloudFront can reach them. Keys live in Secrets Manager and each server reads them with its own role, so none is in the repo, an image or GitHub. About $64 a month before auto scaling, and about $43 more with it ([cost model](docs/finops/COST_MODEL.md), [auto scaling](deploy/terraform/README.md#auto-scaling-production)). A [k6 load test](loadtest/README.md) measures how far it stretches.
 
 ### Free to run
 - **Maps:** OpenStreetMap + Leaflet, no Google Maps key.
@@ -117,7 +117,7 @@ Everything is Terraform in [`deploy/terraform/`](deploy/terraform/README.md), in
 
 1. **Branch and pull request.** Work on `feature/*` and open a PR into `development`. CI runs the .NET build and tests, frontend lint and tests, the Python tests and a secret scan (gitleaks). `CI passed` must be green to merge.
 2. **Staging.** Merging into `development` deploys to [staging](https://d1gea2hkrsc6ge.cloudfront.net) and runs two smoke tests (through CloudFront, and every micro-frontend the registry lists).
-3. **Production.** A PR from `development` into `main` is the release. Merging it deploys to [production](https://d3vufu5ydz0umg.cloudfront.net) after Mubarak approves it in the `production` environment, then runs the same smoke tests. Only `development` or `hotfix/*` may merge into `main`.
+3. **Production.** A PR from `development` into `main` is the release. Merging it deploys to [production](https://d3vufu5ydz0umg.cloudfront.net) after Mubarak approves it in the `production` environment, then runs the same smoke tests. The release reaches every production server in turn, and a new server pulls the current release when it starts. Only `development` or `hotfix/*` may merge into `main`.
 
 Other workflows: **Paystack keys** (copies the payment keys into each environment, run by hand), **ML retrain** (nightly, promotes a new traffic model only if it beats the live one), **Project progress** and **README status** (refresh the sections below).
 
