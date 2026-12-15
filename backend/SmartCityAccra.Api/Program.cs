@@ -2,6 +2,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using SmartCityAccra.Api;
+using SmartCityAccra.Api.Alerts;
 using SmartCityAccra.Api.Auth;
 using SmartCityAccra.Api.Data;
 using SmartCityAccra.Api.Models;
@@ -66,6 +67,7 @@ builder.Services.AddScoped<ISmsSender>(sp =>
 });
 builder.Services.AddScoped<SmsService>();
 builder.Services.AddScoped<SmsAuthService>();
+builder.Services.AddScoped<AlertService>();
 // The city simulator: one city per API instance, ticked by a background worker only while staff run it.
 builder.Services.AddSingleton<CitySimulator>();
 builder.Services.AddHostedService<SimulatorWorker>();
@@ -222,6 +224,8 @@ app.MapAuthEndpoints();
 app.MapStaffEndpoints();
 app.MapSimulatorEndpoints(ResolveActor);
 app.MapReportEndpoints(ResolveActor);
+app.MapAlertEndpoints(ResolveActor);
+app.MapDecisionEndpoints(ResolveActor);
 
 app.Run();
 

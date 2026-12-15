@@ -29,7 +29,7 @@ import { fetchShellRegistry } from '@modules/registry';
 import { useLang } from '@smartcity/design/src/i18n';
 import { BrandLogo, BrandMark } from '@smartcity/design/src/brand';
 import { useResidentDark } from '@smartcity/design/src/theme';
-import { useCityAlerts } from '@smartcity/design/src/alerts';
+import { useAlertCounts } from '@smartcity/design/src/alerts';
 import { ALL_ROLES, filterManifestForRole, getDefaultPathForRole } from '@modules/access';
 import {
   createRemoteAppComponent,
@@ -79,15 +79,23 @@ const initials = (label: string): string =>
     .map((w) => w[0].toUpperCase())
     .join('');
 
-/** The staff Alerts menu item counts the same open alerts its page lists, so the number moves with the simulator. */
+/** The staff Alerts menu item shows how many alerts the API has open, the same ones its page lists. */
 const ALERTS_MENU_ID = 'overview-alerts';
 
 function AlertsCount(): React.ReactElement | null {
-  const { alerts } = useCityAlerts();
-  if (alerts.length === 0) {
+  const counts = useAlertCounts();
+  if (!counts || counts.open === 0) {
     return null;
   }
-  return <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">{alerts.length}</span>;
+  const act = counts.act > 0;
+  return (
+    <span
+      title={act ? `${counts.open} open, ${counts.act} need action now` : `${counts.open} open`}
+      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${act ? 'bg-act-bg text-act' : 'bg-raised text-ink'}`}
+    >
+      {counts.open}
+    </span>
+  );
 }
 
 /** Residents use the city from their phones: five tabs instead of every app's menu. */

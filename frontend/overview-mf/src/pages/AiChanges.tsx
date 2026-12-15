@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Chip, H2, Hero, HeroText, Note, Page, Table } from '@smartcity/design';
+import { Button, Callout, Card, Chip, H2, Hero, HeroText, Note, Page, Table, useDecision } from '@smartcity/design';
 
 interface Change {
   id: string;
@@ -32,8 +32,21 @@ const SYSTEMS = [
 
 export function AiChanges(): React.ReactElement {
   const [selected, setSelected] = useState<string>('c1');
-  const [paused, setPaused] = useState<Record<string, boolean>>({});
-  const [decided, setDecided] = useState<Record<string, 'kept' | 'undone'>>({});
+  // Keep, Undo and Pause are recorded in the audit log with who pressed them; the newest decision on each thing wins.
+  const log = useDecision('ai_change', '');
+  const latest = (target: string): string | undefined => log.all.find((d) => d.target === target)?.decision;
+  const paused: Record<string, boolean> = Object.fromEntries(SYSTEMS.map((s) => [s.name, latest(`${s.name} AI`) === 'pause']));
+  const decided: Record<string, 'kept' | 'undone' | undefined> = Object.fromEntries(
+    CHANGES.map((c) => {
+      const d = latest(`${c.system}: ${c.what}`);
+      return [c.id, d === 'keep' ? 'kept' : d === 'undo' ? 'undone' : undefined];
+    }),
+  );
+  const setPause = async (names: string[], pause: boolean): Promise<void> => {
+    for (const name of names) {
+      await log.decideOn(`${name} AI`, pause ? 'pause' : 'resume', `${pause ? 'Paused' : 'Resumed'} the ${name.toLowerCase()} AI`);
+    }
+  };
   const allPaused = SYSTEMS.every((s) => paused[s.name]);
   const sel = CHANGES.find((c) => c.id === selected) ?? CHANGES[0];
 
@@ -42,11 +55,12 @@ export function AiChanges(): React.ReactElement {
       title="What the AI changed"
       sub={allPaused ? 'All four systems paused: every change now waits for a person.' : 'All four systems automatic, inside the limits set by the Assembly.'}
       actions={
-        <Button variant="secondary" onClick={() => setPaused(Object.fromEntries(SYSTEMS.map((s) => [s.name, !allPaused])))}>
+        <Button variant="secondary" disabled={log.busy} onClick={() => void setPause(SYSTEMS.map((s) => s.name), !allPaused)}>
           {allPaused ? 'Resume everything' : 'Pause everything'}
         </Button>
       }
     >
+      <Callout tone="watch">These changes are worked examples of what the AI is allowed to do. It does not change live city systems yet.</Callout>
       <Hero eyebrow="Working together · 14:20" title="Rain is forecast at 15:00, so the AI changed three systems at once to keep Circle moving and dry">
         <div className="mt-2 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))' }}>
           <HeroText>
@@ -70,7 +84,7 @@ export function AiChanges(): React.ReactElement {
             <span className="text-[22px] font-semibold">{s.changes} changes today</span>
             <span className="text-[13px] text-muted">{paused[s.name] ? 'Paused: proposals wait for an officer' : s.effect}</span>
             <div>
-              <Button variant="secondary" className="h-9 text-[13px]" onClick={() => setPaused((p) => ({ ...p, [s.name]: !p[s.name] }))}>
+              <Button variant="secondary" className="h-9 text-[13px]" disabled={log.busy} onClick={() => void setPause([s.name], !paused[s.name])}>
                 {paused[s.name] ? 'Resume' : 'Pause'}
               </Button>
             </div>
@@ -91,7 +105,7 @@ export function AiChanges(): React.ReactElement {
                   <td className={cell}>{c.time}</td>
                   <td className={cell}>{c.system}</td>
                   <td className={cell}>{c.what}</td>
-                  <td className={cell}>{state === 'undone' ? 'Undone by you' : state === 'kept' ? `${c.result}, kept` : c.result}</td>
+                  <td className={cell}>{state === 'undone' ? 'Undone' : state === 'kept' ? `${c.result}, kept` : c.result}</td>
                   <td className={cell}>
                     <button type="button" onClick={() => setSelected(c.id)} aria-pressed={on} className="min-h-6 font-medium text-brand-dark hover:text-brand-dark">
                       Why?
@@ -116,11 +130,16 @@ export function AiChanges(): React.ReactElement {
           </dl>
           {!sel.undone ? (
             <div className="flex gap-2.5">
-              <Button onClick={() => setDecided((d) => ({ ...d, [sel.id]: 'kept' }))}>Keep it</Button>
-              <Button variant="secondary" onClick={() => setDecided((d) => ({ ...d, [sel.id]: 'undone' }))}>Undo</Button>
+              <Button disabled={log.busy} onClick={() => void log.decideOn(`${sel.system}: ${sel.what}`, 'keep', `Kept: ${sel.what}`)}>
+                Keep it
+              </Button>
+              <Button variant="secondary" disabled={log.busy} onClick={() => void log.decideOn(`${sel.system}: ${sel.what}`, 'undo', `Undid: ${sel.what}`)}>
+                Undo
+              </Button>
             </div>
           ) : null}
-          <Note>Every change, kept or undone, goes into the public decision log with the name of whoever acted.</Note>
+          {log.error ? <Callout tone="act">{log.error}</Callout> : null}
+          <Note>Keep, Undo and Pause are written to the audit log with the name of whoever pressed them.</Note>
         </Card>
       </div>
     </Page>

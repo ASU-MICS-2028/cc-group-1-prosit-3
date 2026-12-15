@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Button, Card, Chip, Fig, Figs, Grid, H2, Note, Page, Table, type Tone } from '@smartcity/design';
+import React from 'react';
+import { Button, Callout, Card, Chip, Fig, Figs, Grid, H2, Note, Page, Table, useDecision, type Tone } from '@smartcity/design';
 
 interface Zone {
   name: string;
@@ -26,7 +26,6 @@ const LOG = [
   { time: '00:00', change: 'Night plan started in 9 zones', reason: 'Lower pressure at night cuts leaks' },
 ];
 
-const now = (): string => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 function downloadLog(): void {
   const rows = [['time', 'change', 'reason'], ...LOG.map((l) => [l.time, l.change, l.reason])];
@@ -41,9 +40,13 @@ function downloadLog(): void {
 
 /** D3 · AI service: water pressure and leaks, run with Ghana Water. */
 export function WaterPressure(): React.ReactElement {
-  const [paused, setPaused] = useState(false);
-  const [crewSent, setCrewSent] = useState<string | null>(null);
-  const [watching, setWatching] = useState(false);
+  // Ghana Water is not connected, so these decisions are only recorded in the audit log, with who made them.
+  const system = useDecision('water', 'Water pressure AI');
+  const leak = useDecision('water', 'Possible leak in Adenta');
+  const paused = system.last?.decision === 'pause';
+  const at = (iso: string): string => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' });
+  const crewSent = leak.last?.decision === 'send_crew' ? at(leak.last.atUtc) : null;
+  const watching = leak.last?.decision === 'watch';
 
   return (
     <Page
@@ -52,11 +55,12 @@ export function WaterPressure(): React.ReactElement {
       back={{ to: '/overview/ai', label: 'What the AI changed' }}
       actions={
         <div className="flex flex-wrap gap-2.5">
-          <Button variant="secondary" onClick={() => setPaused((p) => !p)}>{paused ? 'Resume this system' : 'Pause this system'}</Button>
+          <Button variant="secondary" disabled={system.busy} onClick={() => void system.decide(paused ? 'resume' : 'pause', paused ? 'Resumed the water pressure AI' : 'Paused the water pressure AI')}>{paused ? 'Resume this system' : 'Pause this system'}</Button>
           <Button onClick={downloadLog}>Download log</Button>
         </div>
       }
     >
+      <Callout tone="watch">Example page. Ghana Water pipe sensors are not connected to the city API yet, so the figures below are worked examples. Buttons only record your decision in the audit log.</Callout>
       {paused ? (
         <p role="status" className="rounded-[18px] bg-watch-bg p-3.5 text-sm text-watch">
           Paused. Pressure stays where it is now; the AI&apos;s proposals wait for a Ghana Water engineer.
@@ -94,14 +98,14 @@ export function WaterPressure(): React.ReactElement {
             Night flow has risen 18% in 3 weeks while use in the day stayed the same. The pattern points to the main along the Adenta–Dodowa road near SSNIT Flats.
           </p>
           {crewSent ? (
-            <p role="status" className="text-sm text-good">Leak crew sent at {crewSent}. Ghana Water will report back on this page.</p>
+            <p role="status" className="text-sm text-good">Leak crew requested by {leak.last?.by} at {crewSent}. Recorded in the audit log; Ghana Water is not connected, so call their district office.</p>
           ) : watching ? (
-            <p role="status" className="text-sm text-muted">Watching night flow for one more week; you will get an alert if it keeps rising.</p>
+            <p role="status" className="text-sm text-muted">{leak.last?.by} chose to watch night flow for one more week. Recorded in the audit log.</p>
           ) : null}
           <div className="flex flex-wrap gap-2.5">
-            <Button disabled={!!crewSent} onClick={() => setCrewSent(now())}>{crewSent ? 'Leak crew sent' : 'Send leak crew'}</Button>
+            <Button disabled={!!crewSent || leak.busy} onClick={() => void leak.decide('send_crew', 'Asked for a leak crew on the Adenta main')}>{crewSent ? 'Leak crew sent' : 'Send leak crew'}</Button>
             {!crewSent ? (
-              <Button variant="secondary" disabled={watching} onClick={() => setWatching(true)}>Watch 1 more week</Button>
+              <Button variant="secondary" disabled={watching || leak.busy} onClick={() => void leak.decide('watch', 'Chose to watch Adenta night flow one more week')}>Watch 1 more week</Button>
             ) : null}
           </div>
         </Card>

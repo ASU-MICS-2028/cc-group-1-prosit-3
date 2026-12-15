@@ -13,5 +13,6 @@ export * from './brand';
 export * from './theme';
 export * from './sim';
 export * from './alerts';
+export * from './decisions';
 export * from './batch';
 export * from './i18n';
