@@ -261,4 +261,4 @@ Access is enforced at **two layers**:
 | **Backend API & Security** | High-speed ingestion, persistence, RBAC, audit logging | C# `.NET 10` API + EF Core 10 (PostgreSQL 17 / SQLite) + `82.5%` test coverage in `backend/` |
 | **Federated Dashboards & Citizen Apps** | AMA Command + BorlaOps/Fleet + VoltWatch + LanePulse + AccraLife | Webpack 5 Module Federation Shell + 11 Remote MFEs + `@smartcity/design` shared package (light theme) |
 | **Sustainability & Governance** | Revenue model + community reporting + SDG 11 + $0 paid APIs | **BorlaPass** MoMo plans, free OpenStreetMap, citizen reporting & immutable audit logs |
-| **CI/CD & Quality Gates** | Automated linting, builds, tests (`≥70%` coverage), Docker | `.github/workflows/{ci.yml,deploy.yml,readme-status.yml}`, `deploy/docker-compose.yml` |
+| **CI/CD & Quality Gates** | Automated linting, builds, tests (`≥70%` coverage), Docker | `.github/workflows/{ci.yml,deploy.yml}`, `deploy/docker-compose.yml` |
