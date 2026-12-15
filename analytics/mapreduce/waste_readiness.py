@@ -7,6 +7,7 @@ zone-level "% of bins over threshold (>=80%)" to feed driver route dispatch.
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from collections.abc import Iterable, Iterator
 
@@ -24,9 +25,13 @@ def parse_waste_line(line: str) -> tuple[str, str, str, float] | None:
         return None
     bin_id, zone_id, _lat, _lng, _tier, ts, fill_s, _bat = parts
     try:
-        return zone_id, bin_id, ts, float(fill_s)
+        fill = float(fill_s)
     except ValueError:
         return None
+    # A fill level outside 0-100% (or NaN) is a sensor fault, not a reading.
+    if not math.isfinite(fill) or fill < 0 or fill > 100:
+        return None
+    return zone_id, bin_id, ts, fill
 
 
 def map_records(lines: Iterable[str]) -> Iterator[tuple[str, tuple[str, str, float]]]:
