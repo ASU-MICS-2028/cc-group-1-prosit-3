@@ -13,7 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from mapreduce import energy_patterns, traffic_hotspots, waste_readiness, waste_traffic_join
+from mapreduce import (
+    energy_patterns,
+    traffic_hotspots,
+    waste_readiness,
+    waste_traffic_join,
+)
 
 ANALYTICS = Path(__file__).resolve().parents[1]
 
@@ -204,8 +209,8 @@ def _same_energy_output(a: dict[str, dict], b: dict[str, dict]) -> None:
     must match exactly; means and variance must agree to the reported precision.
     """
     assert a.keys() == b.keys()
-    for key in a:
-        x, y = a[key], b[key]
+    for key, x in a.items():
+        y = b[key]
         assert (x["readings"], x["anomaly_flag"], x["hour"]) == (y["readings"], y["anomaly_flag"], y["hour"]), key
         assert abs(x["mean_kwh"] - y["mean_kwh"]) <= 0.001 + 1e-9, key
         assert abs(x["variance_kwh"] - y["variance_kwh"]) <= 0.001 + 1e-9, key
@@ -274,6 +279,6 @@ def test_streaming_reducer_skips_malformed_intermediate_lines() -> None:
 def test_streaming_cli_rejects_unknown_mode() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "mapreduce.traffic_hotspots", "--mode", "shuffle"],
-        input="", capture_output=True, text=True, cwd=ANALYTICS,
+        input="", capture_output=True, text=True, cwd=ANALYTICS, check=False,
     )
     assert result.returncode != 0 and "invalid choice" in result.stderr
