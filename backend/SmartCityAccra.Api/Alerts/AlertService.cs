@@ -31,7 +31,8 @@ public sealed record AlertStepDto(string Action, string Text, string By, DateTim
 
 public sealed record AlertDetailDto(AlertDto Alert, IReadOnlyList<AlertStepDto> History);
 
-public sealed record AlertCountsDto(int Open, int Act, int Mine);
+/// <summary>Open alerts in all, how many need action now, how many are mine, and open alerts per kind (energy, flood, bin, report).</summary>
+public sealed record AlertCountsDto(int Open, int Act, int Mine, IReadOnlyDictionary<string, int> ByKind);
 
 public sealed record AlertActionRequest(string? Action, string? Team, string? Note);
 
@@ -97,7 +98,11 @@ public sealed class AlertService(
     {
         await SyncAsync(ct);
         var open = await db.CityAlerts.AsNoTracking().Where(r => r.Status == "open").ToListAsync(ct);
-        return new AlertCountsDto(open.Count, open.Count(r => r.Tone == "act"), open.Count(r => actor.StaffId is { } me && r.AssignedStaffId == me));
+        return new AlertCountsDto(
+            open.Count,
+            open.Count(r => r.Tone == "act"),
+            open.Count(r => actor.StaffId is { } me && r.AssignedStaffId == me),
+            open.GroupBy(r => r.Kind).ToDictionary(g => g.Key, g => g.Count()));
     }
 
     public async Task<AlertDetailDto?> DetailAsync(string id, AlertActor actor, CancellationToken ct)
@@ -202,9 +207,12 @@ public sealed class AlertService(
                 {
                     return (null, error, StatusCodes.Status400BadRequest);
                 }
-                text = sent!.Live
-                    ? $"Texted {sent.Delivered} of {sent.Recipients} residents signed up in {place}"
-                    : $"{sent.Recipients} residents signed up in {place} would get a text, but the text phone isn't connected, so none went out";
+                var who = sent!.Recipients == 1 ? "1 resident" : $"{sent.Recipients} residents";
+                text = sent.Recipients == 0
+                    ? $"No residents are signed up for texts in {place} yet, so no text went out"
+                    : sent.Live
+                        ? $"Texted {sent.Delivered} of {who} signed up in {place}"
+                        : $"{who} signed up in {place} would get a text, but no text gateway is set up, so none went out";
                 break;
             }
 

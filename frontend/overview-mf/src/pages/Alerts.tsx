@@ -16,6 +16,7 @@ export function Alerts(): React.ReactElement {
   const { alerts, source, failed, refresh } = useCityAlerts(view);
   const counts = useAlertCounts();
   const selected = params.get('id') ?? alerts[0]?.id ?? null;
+  const selectedZone = alerts.find((a) => a.id === selected)?.zoneId ?? null;
 
   const pick = (next: Partial<{ view: AlertView; id: string | null }>): void => {
     const p = new URLSearchParams(params);
@@ -91,7 +92,7 @@ export function Alerts(): React.ReactElement {
               </Link>
             </Card>
           ) : null}
-          <TextResidents />
+          <TextResidents key={selectedZone ?? 'none'} zone={selectedZone} />
         </div>
       </div>
     </Page>

@@ -82,8 +82,15 @@ const initials = (label: string): string =>
 /** The staff Alerts menu item shows how many alerts the API has open, the same ones its page lists. */
 const ALERTS_MENU_ID = 'overview-alerts';
 
-function AlertsCount(): React.ReactElement | null {
+/** Other menu items that count the open alerts of one kind. */
+const KIND_MENU: Record<string, string> = { 'power-alarms': 'energy' };
+
+function AlertsCount({ kind }: { kind?: string }): React.ReactElement | null {
   const counts = useAlertCounts();
+  if (kind) {
+    const n = counts?.byKind?.[kind] ?? 0;
+    return n > 0 ? <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">{n}</span> : null;
+  }
   if (!counts || counts.open === 0) {
     return null;
   }
@@ -584,6 +591,8 @@ function ShellLayout(): React.ReactElement {
                             </span>
                             {item.id === ALERTS_MENU_ID ? (
                               <AlertsCount />
+                            ) : KIND_MENU[item.id] ? (
+                              <AlertsCount kind={KIND_MENU[item.id]} />
                             ) : item.badge !== undefined ? (
                               <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-ink">
                                 {item.badge}

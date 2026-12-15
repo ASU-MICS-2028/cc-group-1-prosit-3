@@ -45,6 +45,8 @@ export interface AlertCounts {
   open: number;
   act: number;
   mine: number;
+  /** Open alerts per kind: energy, flood, bin or report. */
+  byKind?: Record<string, number>;
 }
 
 export type AlertView = 'open' | 'mine' | 'closed';
@@ -73,6 +75,12 @@ export function useAlertDetail(id: string): { detail: AlertDetail | null; failed
   const { data, failed, set, refresh } = usePoll<AlertDetail>(`/api/v1/alerts/${encodeURIComponent(id)}`, 15000);
   return { detail: data && data.alert.id === id ? data : null, failed, set, refresh };
 }
+
+/** Steps since the alert was last raised (history is newest first), so a flood that comes back starts a fresh response. */
+export const stepsSinceRaised = (history: AlertStep[]): AlertStep[] => {
+  const last = history.findIndex((h) => h.action === 'raised');
+  return last < 0 ? history : history.slice(0, last);
+};
 
 export const actOnAlert = (id: string, action: string, team?: string, note?: string): Promise<AlertDetail> =>
   postJson<AlertDetail>(`/api/v1/alerts/${encodeURIComponent(id)}/actions`, { action, team, note });
@@ -111,7 +119,7 @@ export function AlertActions({ detail, onChange, compact }: { detail: AlertDetai
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const can = (x: string): boolean => a.actions.includes(x);
-  const crewOut = detail.history.some((h) => h.action === 'dispatch_crew') && a.status === 'open';
+  const crewOut = stepsSinceRaised(detail.history).some((h) => h.action === 'dispatch_crew') && a.status === 'open';
 
   const run = async (action: string, withTeam?: string): Promise<void> => {
     setBusy(action);

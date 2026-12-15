@@ -9,7 +9,7 @@ export const manifest: IModuleManifest = {
   permissions: ['AMA_ADMIN', 'POWER_OFFICIAL'],
   menus: [
     { id: 'power-grid', title: 'Power grid', path: '/power', icon: Zap },
-    { id: 'power-alarms', title: 'Power alarms', path: '/power/alarms', icon: BellRing, badge: 2 },
+    { id: 'power-alarms', title: 'Power alarms', path: '/power/alarms', icon: BellRing },
   ],
 };
 

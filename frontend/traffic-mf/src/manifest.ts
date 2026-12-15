@@ -9,7 +9,7 @@ export const manifest: IModuleManifest = {
   permissions: ['AMA_ADMIN', 'TRAFFIC_OFFICIAL'],
   menus: [
     { id: 'traffic-now', title: 'Traffic now', path: '/traffic', icon: Activity },
-    { id: 'traffic-signals', title: 'Traffic lights', path: '/traffic/signals', icon: TrafficCone, badge: 1 },
+    { id: 'traffic-signals', title: 'Traffic lights', path: '/traffic/signals', icon: TrafficCone },
     { id: 'traffic-forecast', title: 'Next hour', path: '/traffic/forecast', icon: Clock },
   ],
 };

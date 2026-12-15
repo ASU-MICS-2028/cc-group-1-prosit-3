@@ -90,6 +90,8 @@ public sealed class AlertTests : IDisposable
         Assert.Equal("open", alert.Status);
         Assert.Equal("Circle", alert.Place);
         Assert.Contains("raised", alert.LastStep, StringComparison.OrdinalIgnoreCase);
+        var counts = await staff.GetFromJsonAsync<AlertCountsDto>("/api/v1/alerts/counts");
+        Assert.True(counts!.ByKind.TryGetValue("report", out var reports) && reports >= 1);
 
         var take = await staff.PostAsJsonAsync($"/api/v1/alerts/{alert.Id}/actions", new AlertActionRequest("assign_me", null, null));
         Assert.Equal(HttpStatusCode.OK, take.StatusCode);

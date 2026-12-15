@@ -15,7 +15,7 @@ export const manifest: IModuleManifest = {
     { id: 'al-report', title: 'Report a problem', path: '/citizen/report', icon: Camera, permissions: CITIZEN_ROLES },
     { id: 'al-reports', title: 'My reports', path: '/citizen/reports', icon: ListChecks, permissions: CITIZEN_ROLES },
     { id: 'al-air', title: 'Air and weather', path: '/citizen/air', icon: Wind, permissions: CITIZEN_ROLES },
-    { id: 'al-notes', title: 'Notifications', path: '/citizen/notifications', icon: Bell, badge: 2, permissions: CITIZEN_ROLES },
+    { id: 'al-notes', title: 'Notifications', path: '/citizen/notifications', icon: Bell, permissions: CITIZEN_ROLES },
     { id: 'al-me', title: 'Me', path: '/citizen/me', icon: User, permissions: CITIZEN_ROLES },
   ],
 };

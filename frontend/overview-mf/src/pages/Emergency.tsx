@@ -10,6 +10,7 @@ import {
   H2,
   Hero,
   HeroText,
+  stepsSinceRaised,
   Note,
   Page,
   Table,
@@ -74,10 +75,11 @@ function Response({ lead, others, actions, source }: { lead: CityAlert; others: 
   const { detail, set } = useAlertDetail(lead.id);
   const live = usePoll<CityLive>('/api/v1/city/live', 5000).data;
   const drain = live?.drains.find((d) => `flood-${d.id}` === lead.id);
-  const history = detail?.history ?? [];
+  const history = stepsSinceRaised(detail?.history ?? []);
   const texts = history.filter((h) => h.action === 'warn_sms');
   const crewSent = history.some((h) => h.action === 'dispatch_crew');
-  const steps = history.filter((h) => h.action !== 'raised' && h.action !== 'raised_again').length;
+  const steps = history.length;
+  const log = (detail?.history ?? []).slice(0, history.length + 1); // with the step that raised it
 
   return (
     <Page title="Emergency response" sub="One response across every city system, built from the open flood alert. Every step is kept with who took it." source={source} actions={actions}>
@@ -141,7 +143,7 @@ function Response({ lead, others, actions, source }: { lead: CityAlert; others: 
       <section className="flex flex-col gap-3">
         <H2>Step log</H2>
         <Table head={['Time', 'Step', 'By']} widths={[14, 60, 26]} minWidth={560}>
-          {history.map((h, i) => (
+          {log.map((h, i) => (
             <tr key={`${h.atUtc}-${i}`}>
               <td>{clock(h.atUtc)}</td>
               <td>{h.text}</td>
