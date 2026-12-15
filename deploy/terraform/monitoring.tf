@@ -167,6 +167,36 @@ resource "aws_cloudwatch_metric_alarm" "db_storage" {
   alarm_actions       = local.alarm_actions
 }
 
+resource "aws_cloudwatch_metric_alarm" "production_unhealthy" {
+  alarm_name          = "${local.name}-production-unhealthy-server"
+  alarm_description   = "A production server behind the load balancer is failing /health (the group replaces it)"
+  namespace           = "AWS/ApplicationELB"
+  metric_name         = "UnHealthyHostCount"
+  dimensions          = { LoadBalancer = aws_lb.production.arn_suffix, TargetGroup = aws_lb_target_group.production.arn_suffix }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 5
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+}
+
+resource "aws_cloudwatch_metric_alarm" "production_5xx" {
+  alarm_name          = "${local.name}-production-5xx"
+  alarm_description   = "Production servers answered with many server errors"
+  namespace           = "AWS/ApplicationELB"
+  metric_name         = "HTTPCode_Target_5XX_Count"
+  dimensions          = { LoadBalancer = aws_lb.production.arn_suffix }
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 25
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+}
+
 # --- Dashboard ----------------------------------------------------------------------------------
 
 resource "aws_cloudwatch_dashboard" "main" {
@@ -174,27 +204,27 @@ resource "aws_cloudwatch_dashboard" "main" {
   dashboard_body = jsonencode({
     widgets = [
       {
-        type = "text", x = 0, y = 0, width = 24, height = 2
+        type       = "text", x = 0, y = 0, width = 24, height = 2
         properties = { markdown = "## SmartCity Accra pipeline\nGateways → IoT Core (eu-west-1) → forwarder → Kinesis → ingest Lambda → API → Postgres, and Kinesis → Firehose → S3 → EMR / Athena" }
       },
       {
         type = "metric", x = 0, y = 2, width = 8, height = 6
         properties = {
-          title = "IoT Core: messages received (eu-west-1)", region = var.iot_region, stat = "Sum", period = 60
+          title   = "IoT Core: messages received (eu-west-1)", region = var.iot_region, stat = "Sum", period = 60
           metrics = [["AWS/IoT", "PublishIn.Success", "Protocol", "MQTT"]]
         }
       },
       {
         type = "metric", x = 8, y = 2, width = 8, height = 6
         properties = {
-          title = "Kinesis: readings in", region = var.region, stat = "Sum", period = 60
+          title   = "Kinesis: readings in", region = var.region, stat = "Sum", period = 60
           metrics = [["AWS/Kinesis", "IncomingRecords", "StreamName", aws_kinesis_stream.telemetry.name]]
         }
       },
       {
         type = "metric", x = 16, y = 2, width = 8, height = 6
         properties = {
-          title = "Live-state lag (ms)", region = var.region, stat = "Maximum", period = 60
+          title   = "Live-state lag (ms)", region = var.region, stat = "Maximum", period = 60
           metrics = [["AWS/Kinesis", "GetRecords.IteratorAgeMilliseconds", "StreamName", aws_kinesis_stream.telemetry.name]]
         }
       },
@@ -211,28 +241,54 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "metric", x = 8, y = 8, width = 8, height = 6
         properties = {
-          title = "Data lake delivery freshness (s)", region = var.region, stat = "Maximum", period = 300
+          title   = "Data lake delivery freshness (s)", region = var.region, stat = "Maximum", period = 300
           metrics = [["AWS/Firehose", "DeliveryToS3.DataFreshness", "DeliveryStreamName", aws_kinesis_firehose_delivery_stream.telemetry_to_s3.name]]
         }
       },
       {
         type = "metric", x = 16, y = 8, width = 8, height = 6
         properties = {
-          title = "App server and database CPU %", region = var.region, stat = "Average", period = 300
+          title = "CPU %: production servers, original server, database", region = var.region, stat = "Average", period = 60
           metrics = [
+            ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", aws_autoscaling_group.production.name],
             ["AWS/EC2", "CPUUtilization", "InstanceId", aws_instance.app.id],
             ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", aws_db_instance.main.identifier]
           ]
         }
       },
       {
-        type = "alarm", x = 0, y = 14, width = 24, height = 4
+        type = "metric", x = 0, y = 14, width = 8, height = 6
+        properties = {
+          title   = "Production servers in service", region = var.region, stat = "Maximum", period = 60
+          metrics = [["AWS/AutoScaling", "GroupInServiceInstances", "AutoScalingGroupName", aws_autoscaling_group.production.name]]
+        }
+      },
+      {
+        type = "metric", x = 8, y = 14, width = 8, height = 6
+        properties = {
+          title = "Production requests per minute and server errors", region = var.region, stat = "Sum", period = 60
+          metrics = [
+            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", aws_lb.production.arn_suffix],
+            ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", aws_lb.production.arn_suffix]
+          ]
+        }
+      },
+      {
+        type = "metric", x = 16, y = 14, width = 8, height = 6
+        properties = {
+          title   = "Production response time p95 (s)", region = var.region, stat = "p95", period = 60
+          metrics = [["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", aws_lb.production.arn_suffix]]
+        }
+      },
+      {
+        type = "alarm", x = 0, y = 20, width = 24, height = 4
         properties = {
           title = "Alarms"
           alarms = [aws_cloudwatch_metric_alarm.readings_stopped.arn, aws_cloudwatch_metric_alarm.ingest_lag.arn,
             aws_cloudwatch_metric_alarm.ingest_errors.arn, aws_cloudwatch_metric_alarm.firehose_stale.arn,
             aws_cloudwatch_metric_alarm.app_recover.arn, aws_cloudwatch_metric_alarm.app_cpu.arn,
-          aws_cloudwatch_metric_alarm.db_cpu.arn, aws_cloudwatch_metric_alarm.db_storage.arn]
+            aws_cloudwatch_metric_alarm.db_cpu.arn, aws_cloudwatch_metric_alarm.db_storage.arn,
+          aws_cloudwatch_metric_alarm.production_unhealthy.arn, aws_cloudwatch_metric_alarm.production_5xx.arn]
         }
       }
     ]

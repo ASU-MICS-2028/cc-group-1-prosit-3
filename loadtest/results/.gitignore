@@ -1,0 +1,2 @@
+# Every request of a run, too big for git. report.md and summary.json keep the numbers.
+*.csv.gz

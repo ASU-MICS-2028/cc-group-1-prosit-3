@@ -14,6 +14,9 @@ services:
       PAYSTACK_SECRET_ID: smartcity-accra/${APP_ENV}/paystack
       # Real texts once this secret exists (backend Sms/SmsSecret.cs); until then they are only logged
       SMS_SECRET_ID: smartcity-accra/${APP_ENV}/sms
+      # Same on every server of this environment, read by deploy.sh from smartcity-accra/<env>/auth.
+      # A "signingKey" in the sms secret, if set, still wins (backend Sms/SmsSecret.cs).
+      Auth__SigningKey: ${AUTH_SIGNING_KEY:-}
     volumes:
       - ${DATA_DIR}:/app/data:ro # EMR MapReduce results synced from S3 output/api/
     restart: unless-stopped

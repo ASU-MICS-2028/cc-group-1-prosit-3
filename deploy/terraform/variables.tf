@@ -67,6 +67,36 @@ variable "app_instance_type" {
   default     = "t4g.small"
 }
 
+variable "asg_min_size" {
+  description = "Fewest production servers behind the load balancer"
+  type        = number
+  default     = 1
+}
+
+variable "asg_max_size" {
+  description = "Most production servers the Auto Scaling group may run"
+  type        = number
+  default     = 4
+}
+
+variable "asg_cpu_target" {
+  description = "Average CPU % the production group aims for; it adds servers above this and removes them well below"
+  type        = number
+  default     = 50
+}
+
+variable "production_image_tag" {
+  description = "Release (git commit) the first production servers run. Only used when the group is created; the Deploy workflow keeps it current after that"
+  type        = string
+  default     = ""
+}
+
+variable "production_sticky_sessions" {
+  description = "Keep each browser on one production server (the city simulator lives in each API's memory)"
+  type        = bool
+  default     = true
+}
+
 variable "db_instance_class" {
   description = "PostgreSQL instance class"
   type        = string
