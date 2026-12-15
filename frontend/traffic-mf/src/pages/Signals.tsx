@@ -1,18 +1,26 @@
-import React, { useState } from 'react';
-import { Button, Chip, Fig, Figs, H2, Hero, HeroText, Note, Page, REPORT_SIGNAL_EFFICIENCY, SAMPLE_ESTIMATION, SAMPLE_TRAFFIC, Table, combineSources, useApi, type StateEstimation, type Tone, type TrafficCorridor } from '@smartcity/design';
+import React from 'react';
+import { Button, Chip, Fig, Figs, H2, Hero, HeroText, Note, Page, REPORT_SIGNAL_EFFICIENCY, SAMPLE_ESTIMATION, SAMPLE_TRAFFIC, Table, combineSources, useApi, useDecision, type StateEstimation, type StaffDecision, type Tone, type TrafficCorridor } from '@smartcity/design';
 
-type Decision = 'waiting' | 'approved' | 'rejected';
-const LOG: Array<[string, string, string, string, Tone, string]> = [
-  ['16:05', 'Tetteh Quarshie Interchange', '+8 s green, Motorway exit', 'Slow traffic, 30 km/h', 'ai', 'AI, alone'],
-  ['15:20', '37 Military Hospital', 'Bus priority on', '3 buses late', 'ai', 'AI, alone'],
-  ['13:10', 'Osu Oxford Street', '−6 s green, side road', 'Football crowd ended', 'good', 'Officer K. Owusu'],
-  ['11:48', 'Kaneshie First Light', 'Reverted to fixed timing', 'Camera offline', 'neutral', 'Safety rule'],
-  ['08:15', 'Achimota Mall', '+10 s green, N1', 'Morning peak', 'act', 'Undone by officer'],
-];
+const CHANGE = 'Kwame Nkrumah Circle, Ring Road West green';
+
+const clock = (iso: string): string => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' });
+
+const WORD: Record<string, [Tone, string]> = {
+  approve: ['good', 'Approved'],
+  reject: ['act', 'Rejected'],
+  reopen: ['watch', 'Opened again'],
+  pause: ['neutral', 'AI paused'],
+  resume: ['ai', 'AI resumed'],
+};
 
 export function Signals(): React.ReactElement {
-  const [decision, setDecision] = useState<Decision>('waiting');
-  const [paused, setPaused] = useState(false);
+  // Officers' decisions are kept in the audit log with who made them, so every officer sees the same state.
+  const change = useDecision('signals', CHANGE);
+  const ai = useDecision('signals', 'Traffic light AI');
+  const decision = change.last?.decision === 'approve' ? 'approved' : change.last?.decision === 'reject' ? 'rejected' : 'waiting';
+  const paused = ai.last?.decision === 'pause';
+  const today = new Date().toDateString();
+  const todays: StaffDecision[] = change.all.filter((d) => new Date(d.atUtc).toDateString() === today);
   const traffic = useApi<TrafficCorridor[]>('/api/v1/traffic/state', SAMPLE_TRAFFIC);
   const est = useApi<StateEstimation>('/api/v1/analytics/estimation', SAMPLE_ESTIMATION);
   const circle = traffic.data.find((t) => t.zoneId === 'CIRCLE');
@@ -26,20 +34,24 @@ export function Signals(): React.ReactElement {
       back={{ to: '/traffic', label: 'Traffic' }}
       source={combineSources(traffic.source, est.source)}
       actions={
-        <Button variant="secondary" onClick={() => setPaused((p) => !p)}>
+        <Button variant="secondary" disabled={ai.busy} onClick={() => void ai.decide(paused ? 'resume' : 'pause')}>
           {paused ? 'Resume the AI' : 'Pause the AI'}
         </Button>
       }
     >
       <Figs>
         <Fig label="Junctions run by the AI" value="46 of 112" sub={paused ? 'Paused: all on fixed timings now' : 'The rest are on fixed timings'} />
-        <Fig label="Changes today" value="12" sub="3 waited for an officer" />
+        <Fig label="Officer decisions today" value={`${todays.length}`} sub="Kept in the audit log" />
         <Fig label="Waiting at lights" value={`−${Math.round(eff.delay_reduction_pct)}%`} sub={`${eff.fixed_avg_delay_sec} s down to ${eff.adaptive_avg_delay_sec} s on average in the test`} tone="good" />
         <Fig label="Camera error after filtering" value={`−${est.data.traffic_rmse_improvement_pct.toFixed(0)}%`} sub="Kalman filter fills camera dropouts" />
       </Figs>
 
       <Hero
-        eyebrow={decision === 'waiting' ? 'Waiting for an officer · proposed 16:42' : decision === 'approved' ? 'Approved by you · applied 16:44' : 'Rejected by you · fixed timing kept'}
+        eyebrow={
+          change.last && decision !== 'waiting'
+            ? `${decision === 'approved' ? 'Approved' : 'Rejected'} by ${change.last.by} at ${clock(change.last.atUtc)}${decision === 'rejected' ? ' · fixed timing kept' : ''}`
+            : 'Waiting for an officer'
+        }
         title={`Give Ring Road West ${extra} s more green at Kwame Nkrumah Circle`}
       >
         <HeroText>
@@ -47,47 +59,42 @@ export function Signals(): React.ReactElement {
         </HeroText>
         {decision === 'waiting' ? (
           <div className="mt-2 flex flex-wrap gap-2.5">
-            <Button onClick={() => setDecision('approved')}>Approve</Button>
-            <Button variant="ghostDark" onClick={() => setDecision('rejected')}>
+            <Button disabled={change.busy} onClick={() => void change.decide('approve', `Approved +${extra} s green on Ring Road West at Circle`)}>
+              Approve
+            </Button>
+            <Button variant="ghostDark" disabled={change.busy} onClick={() => void change.decide('reject', `Rejected +${extra} s green on Ring Road West at Circle`)}>
               Reject
             </Button>
           </div>
         ) : (
           <div className="mt-2">
-            <Button variant="onDark" onClick={() => setDecision('waiting')}>
-              Undo my decision
+            <Button variant="onDark" disabled={change.busy} onClick={() => void change.decide('reopen', 'Opened the Circle change again')}>
+              Undo this decision
             </Button>
           </div>
         )}
+        {change.error || ai.error ? <HeroText>{change.error ?? ai.error}</HeroText> : null}
       </Hero>
 
       <section className="flex flex-col gap-3">
-        <H2>Every change today</H2>
-        <Table head={['Time', 'Junction', 'Change', 'Why', 'Who']} widths={[10, 26, 24, 24, 16]} minWidth={760}>
-          <tr>
-            <td>16:42</td>
-            <td className="font-medium">Kwame Nkrumah Circle</td>
-            <td>+{extra} s green, Ring Road West</td>
-            <td>Queue 900 m</td>
-            <td>
-              <Chip tone={decision === 'approved' ? 'good' : decision === 'rejected' ? 'act' : 'watch'}>
-                {decision === 'approved' ? 'Approved by you' : decision === 'rejected' ? 'Rejected by you' : 'Waiting'}
-              </Chip>
-            </td>
-          </tr>
-          {LOG.map((r) => (
-            <tr key={r[0] + r[1]}>
-              <td>{r[0]}</td>
-              <td className="font-medium">{r[1]}</td>
-              <td>{r[2]}</td>
-              <td>{r[3]}</td>
-              <td>
-                <Chip tone={r[4]}>{r[5]}</Chip>
-              </td>
-            </tr>
-          ))}
-        </Table>
-        <Note>Every change is logged for 7 years and published as open data each night.</Note>
+        <H2>Officer decisions</H2>
+        {change.all.length === 0 ? (
+          <Note>No officer has decided on a traffic light change yet.</Note>
+        ) : (
+          <Table head={['Time', 'What', 'Decision', 'Who']} widths={[12, 50, 18, 20]} minWidth={640}>
+            {change.all.map((d) => (
+              <tr key={d.id}>
+                <td>{clock(d.atUtc)}</td>
+                <td>{d.text}</td>
+                <td>
+                  <Chip tone={WORD[d.decision]?.[0] ?? 'neutral'}>{WORD[d.decision]?.[1] ?? d.decision}</Chip>
+                </td>
+                <td>{d.by}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+        <Note>Every decision here is written to the audit log with who made it.</Note>
       </section>
     </Page>
   );

@@ -12,11 +12,11 @@ const KIND_LABEL: Record<string, string> = {
 const NEEDS_TIME = new Set(['water', 'power', 'bin']);
 
 /** Staff send one alert to every resident signed up in an area; each gets it in their own language. */
-export function TextResidents(): React.ReactElement {
+export function TextResidents({ zone }: { zone?: string | null } = {}): React.ReactElement {
   const status = useApi<SmsStatus>('/api/v1/sms/status', SAMPLE_SMS_STATUS);
   const recent = useApi<SmsAlert[]>('/api/v1/sms/alerts?limit=5', []);
   const [kind, setKind] = useState('flood');
-  const [area, setArea] = useState('EAST_LEGON');
+  const [area, setArea] = useState(zone ?? 'EAST_LEGON');
   const [time, setTime] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SmsAlert | null>(null);
@@ -75,7 +75,7 @@ export function TextResidents(): React.ReactElement {
           ))}
         </ul>
       ) : null}
-      <Note>Each resident gets it in the language they chose. Sent from the city's phone through httpSMS.</Note>
+      <Note>Each resident gets it in the language they chose. Sent through the city's SMS gateway.</Note>
     </Card>
   );
 }

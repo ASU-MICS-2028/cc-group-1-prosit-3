@@ -1,37 +1,57 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CitizenPage, Note, Row, Segmented, residentIncidents, simAge, useArea, useCityLive } from '@smartcity/design';
+import { CitizenPage, EmptyBlock, Note, Row, Segmented, agoText, residentIncidents, simAge, useArea, useCityLive, usePoll, useReports, type CitizenReport, type Proposal } from '@smartcity/design';
 import { Bell, Languages, MessageSquare } from 'lucide-react';
 
 type Kind = 'all' | 'warn' | 'reports' | 'votes';
 type Item = { kind: Exclude<Kind, 'all'>; title: string; body: string; when: string; urgent?: boolean; to?: string };
 
-/** Samples. While the simulator runs, its warnings take the place of the two sample warnings. */
-const ITEMS: Item[] = [
-  { kind: 'warn', title: 'Flood warning, Boundary Road', body: 'Heavy rain from 2 pm. Move cars off low roads. Odawna drain is 80% full.', when: '12 min ago', urgent: true },
-  { kind: 'reports', title: 'Crew booked for your report', body: 'Blocked drain on Boundary Road, tomorrow 8 to 11 am.', when: '1 h ago', to: '/citizen/reports' },
-  { kind: 'warn', title: 'Dusty air today', body: 'Air index 86. Keep windows shut if you have asthma.', when: '7:02 am', to: '/citizen/air' },
-  { kind: 'votes', title: 'East Legon vote closes Friday', body: 'Power rotation: choose morning, afternoon or night.', when: 'Yesterday', to: '/community/proposal' },
-  { kind: 'reports', title: 'Bins collected', body: 'Lagos Avenue bins were emptied at 6:40 am.', when: 'Yesterday', to: '/borlapass' },
-];
+const ago = (iso: string): string => agoText(Math.max(0, Date.now() - new Date(iso).getTime()));
+
+/** What a resident hears about their own report, from its status on the city API. */
+const reportItem = (r: CitizenReport): Item => {
+  const where = r.place ? ` at ${r.place}` : '';
+  if (r.pending) {
+    return { kind: 'reports', title: 'Report waiting to send', body: `${r.label}${where}. It goes as soon as you are back online.`, when: ago(r.sentAt), to: '/citizen/reports' };
+  }
+  if (r.status === 'resolved') {
+    return { kind: 'reports', title: 'Your report was fixed', body: `${r.label}${where} is marked resolved by ${r.goesTo}.`, when: ago(r.updatedAt ?? r.sentAt), to: '/citizen/reports' };
+  }
+  if (r.status === 'assigned') {
+    return { kind: 'reports', title: 'Someone is on your report', body: `${r.goesTo} picked up ${r.label.toLowerCase()}${where}.`, when: ago(r.updatedAt ?? r.sentAt), to: '/citizen/reports' };
+  }
+  return { kind: 'reports', title: 'Report sent', body: `${r.label}${where} went to ${r.goesTo}.`, when: ago(r.sentAt), to: '/citizen/reports' };
+};
 
 export function Notifications(): React.ReactElement {
   const [kind, setKind] = useState<Kind>('all');
   const area = useArea();
   const live = useCityLive();
-  const items: Item[] = live
-    ? [
-        ...residentIncidents(live, area).map<Item>((i) => ({
+  // Only real things: warnings from the city simulator while it runs, the resident's own reports, and open votes.
+  const reports = useReports();
+  const proposals = usePoll<Proposal[]>('/api/v1/proposals', 60_000).data ?? [];
+  const items: Item[] = [
+    ...(live
+      ? residentIncidents(live, area).map<Item>((i) => ({
           kind: 'warn',
           title: i.title,
           body: i.residentDetail || i.detail,
           when: `${simAge(live, i)} · simulated`,
           urgent: i.severity === 'act',
           to: i.kind === 'air' ? '/citizen/air' : undefined,
-        })),
-        ...ITEMS.filter((i) => i.kind !== 'warn'),
-      ]
-    : ITEMS;
+        }))
+      : []),
+    ...reports.list.slice(0, 10).map(reportItem),
+    ...proposals
+      .filter((p) => p.status === 'open' && !p.myVote)
+      .map<Item>((p) => ({
+        kind: 'votes',
+        title: p.closesAtUtc ? `Vote open until ${new Date(p.closesAtUtc).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}` : 'Vote open',
+        body: `${p.area}: ${p.question}`,
+        when: `${p.voteCount} ${p.voteCount === 1 ? 'vote' : 'votes'}`,
+        to: p.link?.startsWith('/') ? p.link : '/community',
+      })),
+  ];
   const shown = items.filter((i) => kind === 'all' || i.kind === kind);
   return (
     <CitizenPage
@@ -59,6 +79,12 @@ export function Notifications(): React.ReactElement {
           { value: 'votes', label: 'Votes' },
         ]}
       />
+      {shown.length === 0 ? (
+        <EmptyBlock
+          title="Nothing here yet"
+          sub={kind === 'reports' ? 'Reports you send show here as the city picks them up.' : 'Warnings for your area, news on your reports and open votes show here.'}
+        />
+      ) : null}
       <ul className="flex flex-col gap-3">
         {shown.map((n) => {
           const body = (

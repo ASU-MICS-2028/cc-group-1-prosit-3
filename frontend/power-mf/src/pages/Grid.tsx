@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bar, BatchNote, Button, Card, Chip, Fig, Figs, Grid as Columns, H2, Item, LineChart, Note, Page, SAMPLE_ENERGY, Segmented, Swatch, Table, hourLabel, useApi, useBatch, zoneName, type EnergyFeeder } from '@smartcity/design';
+import { Bar, BatchNote, Button, Card, Chip, Fig, Figs, Grid as Columns, H2, Item, LineChart, Note, Page, SAMPLE_ENERGY, Segmented, Swatch, Table, hourLabel, useApi, useBatch, useDecision, zoneName, type EnergyFeeder } from '@smartcity/design';
 
 const HOURS = ['05:00', '08:00', '10:00', '12:00', '14:00', 'Now', '18:00', '19:30', '21:00'];
 const FAIRNESS: Array<[string, number]> = [
@@ -91,8 +91,10 @@ function LoadShare({ feeders }: { feeders: EnergyFeeder[] }): React.ReactElement
 export function Grid(): React.ReactElement {
   const { data, source } = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const [view, setView] = useState<View>('feeders');
-  const [approved, setApproved] = useState(false);
-  const [sentToEcg, setSentToEcg] = useState<string | null>(null);
+  // Approval is kept in the audit log with who gave it, one per day's evening plan.
+  const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Accra' });
+  const plan = useDecision('grid', `Evening peak plan for ${day}`);
+  const approved = plan.last?.decision === 'approve';
   const measured = data.reduce((s, f) => s + f.measuredKw, 0);
   const estimated = data.reduce((s, f) => s + f.estimatedKw, 0);
   const lossPct = estimated > 0 ? ((estimated - measured) / estimated) * 100 : 0;
@@ -116,14 +118,16 @@ export function Grid(): React.ReactElement {
           <Item chip="3" tone="watch">If still short: a 2-hour rotation for Dansoman, using the fairness rule. Residents get an SMS 2 hours before.</Item>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Button onClick={() => setApproved(true)} disabled={approved}>
+          <Button onClick={() => void plan.decide('approve', 'Approved steps 1 and 2 of the evening peak plan')} disabled={approved || plan.busy}>
             {approved ? 'Steps 1 and 2 approved' : 'Approve steps 1 and 2'}
           </Button>
-          <Button variant="secondary" disabled={!!sentToEcg} onClick={() => setSentToEcg(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}>
-            {sentToEcg ? 'Sent to ECG control room' : 'Send to ECG control room'}
-          </Button>
         </div>
-        {sentToEcg ? <p role="status" className="text-[13px] text-good">Plan sent to the ECG control room at {sentToEcg}. ECG decides; their reply appears under Power alarms.</p> : null}
+        {plan.last && approved ? (
+          <p role="status" className="text-[13px] text-good">
+            Approved by {plan.last.by} at {new Date(plan.last.atUtc).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' })}. Kept in the audit log. ECG is not connected, so tell their control room by phone.
+          </p>
+        ) : null}
+        {plan.error ? <p className="text-[13px] text-act">{plan.error}</p> : null}
       </Card>
 
       <section className="flex flex-col gap-3">

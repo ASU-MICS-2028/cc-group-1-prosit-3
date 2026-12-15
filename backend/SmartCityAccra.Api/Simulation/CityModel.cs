@@ -65,6 +65,26 @@ public sealed class CityModel
 
     public ZoneState ZoneById(string id) => Zones.First(z => z.Def.Id == id);
 
+    /// <summary>Sim minutes a drain crew takes to reach a drain once staff send it.</summary>
+    public const double CrewTravelMinutes = 15;
+
+    /// <summary>Sim minutes a crew spends clearing grates; the drain empties about three times as fast meanwhile.</summary>
+    public const double CrewClearingMinutes = 90;
+
+    /// <summary>Staff sent a crew to clear a drain's grates. False when there is no such drain or a crew is already there.</summary>
+    public bool SendDrainCrew(string drainId, string team)
+    {
+        var d = Drains.FirstOrDefault(x => x.Def.Id.Equals(drainId, StringComparison.OrdinalIgnoreCase));
+        if (d is null || d.CrewArrivesAt is not null || d.CrewUntil is not null)
+        {
+            return false;
+        }
+        d.CrewTeam = team;
+        d.CrewArrivesAt = Now.AddMinutes(CrewTravelMinutes);
+        Say("flood", "neutral", $"{team} is on the way to clear {d.Def.Name} drain.");
+        return true;
+    }
+
     public void Say(string kind, string tone, string text) =>
         _feed.Insert(0, new SimFeedItem(++_feedSeq, Now, kind, tone, text));
 
@@ -247,7 +267,23 @@ public sealed class CityModel
         foreach (var d in Drains)
         {
             var inflow = RainMmPerHr * d.Def.RainGain; // % per hour
+            if (d.CrewArrivesAt is { } arrives && Now >= arrives)
+            {
+                d.CrewArrivesAt = null;
+                d.CrewUntil = Now.AddMinutes(CrewClearingMinutes);
+                Say("flood", "good", $"{d.CrewTeam ?? "The drain crew"} reached {d.Def.Name} and is clearing the grates.");
+            }
+            else if (d.CrewUntil is { } until && Now >= until)
+            {
+                d.CrewUntil = null;
+                Say("flood", "neutral", $"{d.CrewTeam ?? "The drain crew"} finished at {d.Def.Name}.");
+                d.CrewTeam = null;
+            }
             var outflow = (d.LevelPct - d.Def.BaseLevel) * 1.2; // drains back toward its dry-day level, about an hour to settle
+            if (d.CrewUntil is not null)
+            {
+                outflow *= 3; // cleared grates let the water out about three times as fast
+            }
             d.LevelPct = Math.Clamp(d.LevelPct + ((inflow - outflow) * minutes / 60) + Noise(0.3), 5, 125);
             d.PeakPct = Math.Max(d.PeakPct, d.LevelPct);
         }
@@ -536,6 +572,12 @@ public sealed class DrainState(DrainDef def)
     public DrainDef Def { get; } = def;
     public double LevelPct { get; set; } = def.BaseLevel;
     public double PeakPct { get; set; } = def.BaseLevel;
+    public string? CrewTeam { get; set; }
+    public DateTimeOffset? CrewArrivesAt { get; set; }
+    public DateTimeOffset? CrewUntil { get; set; }
+
+    /// <summary>on_the_way, clearing, or null when no crew is at this drain.</summary>
+    public string? Crew => CrewArrivesAt is not null ? "on_the_way" : CrewUntil is not null ? "clearing" : null;
 }
 
 public sealed class TruckState

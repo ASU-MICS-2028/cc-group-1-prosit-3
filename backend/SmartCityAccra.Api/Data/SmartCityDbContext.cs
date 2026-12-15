@@ -128,6 +128,8 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
     public DbSet<SmsOtpChallengeEntity> SmsOtpChallenges => Set<SmsOtpChallengeEntity>();
     public DbSet<CitizenReportPhotoEntity> CitizenReportPhotos => Set<CitizenReportPhotoEntity>();
     public DbSet<StaffAccountEntity> StaffAccounts => Set<StaffAccountEntity>();
+    public DbSet<Alerts.CityAlertEntity> CityAlerts => Set<Alerts.CityAlertEntity>();
+    public DbSet<Alerts.CityAlertActionEntity> CityAlertActions => Set<Alerts.CityAlertActionEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -141,5 +143,7 @@ public sealed class SmartCityDbContext(DbContextOptions<SmartCityDbContext> opti
         modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.Domain);
         modelBuilder.Entity<CitizenReportEntity>().HasIndex(r => r.ReporterId);
         modelBuilder.Entity<StaffAccountEntity>().HasIndex(s => new { s.PhoneE164, s.Role }).IsUnique();
+        modelBuilder.Entity<Alerts.CityAlertEntity>().HasIndex(a => a.Status);
+        modelBuilder.Entity<Alerts.CityAlertActionEntity>().HasIndex(a => a.AlertId);
     }
 }
