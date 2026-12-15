@@ -130,7 +130,7 @@ public sealed class AlertTests : IDisposable
     [Fact]
     public async Task A_rainstorm_raises_a_drain_alert_that_takes_a_crew_and_a_text()
     {
-        await _factory.CreateClient().PostAsJsonAsync("/api/v1/sms/subscribe", new SmsSubscribeRequest("0598256428", "CIRCLE", "en"));
+        await _factory.CreateClient().PostAsJsonAsync("/api/v1/sms/subscribe", new SmsSubscribeRequest("0240000099", "CIRCLE", "en"));
         _factory.Sms.Sent.Clear(); // the welcome text
 
         var staff = As("ama_official");
@@ -152,7 +152,7 @@ public sealed class AlertTests : IDisposable
 
         var text = await (await staff.PostAsJsonAsync("/api/v1/alerts/flood-ODAWNA/actions", new AlertActionRequest("warn_sms", null, null))).Content.ReadFromJsonAsync<AlertDetailDto>();
         Assert.Contains("Texted 1 of 1", text!.History[0].Text);
-        Assert.Single(_factory.Sms.Sent, s => s.To == "+233598256428");
+        Assert.Single(_factory.Sms.Sent, s => s.To == "+233240000099");
     }
 
     [Fact]
