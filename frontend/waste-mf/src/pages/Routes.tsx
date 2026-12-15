@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BatchNote, Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, REPORT_WASTE_EFFICIENCY, SAMPLE_ESTIMATION, Table, binPlace, combineSources, hourLabel, useApi, useBatch, zoneName, type DispatchPlan, type StateEstimation } from '@smartcity/design';
+import React from 'react';
+import { BatchNote, Button, ButtonLink, Card, Chip, Fig, Figs, Grid, H2, Item, Note, Page, SAMPLE_DISPATCH, REPORT_WASTE_EFFICIENCY, SAMPLE_ESTIMATION, Table, binPlace, combineSources, hourLabel, useApi, useBatch, useDecision, zoneName, type DispatchPlan, type StateEstimation } from '@smartcity/design';
 
 const TRUCKS = [
   { plate: 'GR 4821-23', driver: 'Kofi Asante', color: '#0066FF' },
@@ -10,7 +10,10 @@ const TRUCKS = [
 export function Routes(): React.ReactElement {
   const plan = useApi<DispatchPlan>('/api/v1/waste/dispatch', SAMPLE_DISPATCH);
   const est = useApi<StateEstimation>('/api/v1/analytics/estimation', SAMPLE_ESTIMATION);
-  const [sent, setSent] = useState(false);
+  // Sending is kept in the audit log with who sent it, one send per day's plan.
+  const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Accra' });
+  const release = useDecision('routes', `Bin routes for ${day}`);
+  const sentAt = release.last ? new Date(release.last.atUtc).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' }) : null;
   const stops = [...plan.data.stops].sort((a, b) => a.priorityRank - b.priorityRank);
   // Share the priority stops round-robin between the working trucks, as the planner does.
   const assigned = stops.map((s, i) => ({ ...s, truck: TRUCKS[i % TRUCKS.length] }));
@@ -25,9 +28,15 @@ export function Routes(): React.ReactElement {
       back={{ to: '/waste/ops', label: 'Waste and trucks' }}
       source={combineSources(plan.source, est.source)}
       actions={
-        <Button onClick={() => setSent(true)} disabled={sent}>
-          {sent ? 'Routes sent to drivers' : 'Send routes to drivers'}
-        </Button>
+        <span className="flex flex-col items-end gap-1">
+          <Button
+            onClick={() => void release.decide('send', `Sent ${stops.length} priority stops to ${TRUCKS.length} trucks`)}
+            disabled={!!release.last || release.busy}
+          >
+            {release.last ? `Sent by ${release.last.by} at ${sentAt}` : release.busy ? 'Sending…' : 'Send routes to drivers'}
+          </Button>
+          {release.error ? <span className="text-xs text-act">{release.error}</span> : null}
+        </span>
       }
     >
       <Figs>

@@ -1,7 +1,8 @@
-# One app server (Graviton t4g.small, Amazon Linux 2023) in a private subnet. It runs two
-# environments side by side as Docker Compose projects:
-#   production :80    (deployed from main, needs approval in GitHub)
+# The original app server (Graviton t4g.small, Amazon Linux 2023) in a private subnet. It runs
+# Docker Compose projects side by side:
 #   staging    :8081  (deployed from development)
+#   production :80    only until production moved to the Auto Scaling group in autoscaling.tf
+#                     (deployed from main, needs approval in GitHub)
 # Each project = API container + frontend container + an nginx front proxy that sends
 # /api/* and /health to the API and everything else to the frontend.
 # Deploys arrive through SSM Run Command from GitHub Actions (deploy/server/deploy.sh).
@@ -81,6 +82,19 @@ resource "aws_iam_role_policy" "app" {
         Resource = [for env in ["production", "staging"] : "arn:aws:secretsmanager:${var.region}:${data.aws_caller_identity.current.account_id}:secret:${local.name}/${env}/paystack-*"]
       },
       {
+        # Sign-in signing key, created by hand (deploy/terraform/README.md). Every production server
+        # needs the same key, or a sign-in made on one server is refused by the next.
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = [for env in ["production", "staging"] : "arn:aws:secretsmanager:${var.region}:${data.aws_caller_identity.current.account_id}:secret:${local.name}/${env}/auth-*"]
+      },
+      {
+        # Which release a new production server should run (autoscaling.tf).
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter"]
+        Resource = aws_ssm_parameter.production_tag.arn
+      },
+      {
         # Alert texts through a phone running httpSMS, created by hand when the phone is set up.
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
@@ -139,15 +153,17 @@ resource "aws_instance" "app" {
   }
 
   user_data = templatefile("${path.module}/../server/boot.sh.tftpl", {
-    region    = var.region
-    registry  = local.ecr_registry
-    db_host   = aws_db_instance.main.address
-    db_secret = aws_db_instance.main.master_user_secret[0].secret_arn
-    datalake  = aws_s3_bucket.datalake.bucket
-    log_group = aws_cloudwatch_log_group.app.name
-    deploy_sh = file("${path.module}/../server/deploy.sh")
-    proxy     = file("${path.module}/../server/proxy.conf")
-    compose   = file("${path.module}/../server/compose.yml")
+    environments      = "production staging"
+    release_tag_param = ""
+    region            = var.region
+    registry          = local.ecr_registry
+    db_host           = aws_db_instance.main.address
+    db_secret         = aws_db_instance.main.master_user_secret[0].secret_arn
+    datalake          = aws_s3_bucket.datalake.bucket
+    log_group         = aws_cloudwatch_log_group.app.name
+    deploy_sh         = file("${path.module}/../server/deploy.sh")
+    proxy             = file("${path.module}/../server/proxy.conf")
+    compose           = file("${path.module}/../server/compose.yml")
   })
   user_data_replace_on_change = false
 

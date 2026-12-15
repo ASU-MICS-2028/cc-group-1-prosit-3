@@ -37,6 +37,8 @@ export interface SimDrain {
   levelPct: number;
   peakPct: number;
   state: 'good' | 'watch' | 'act' | string;
+  /** A drain crew sent from a flood alert: on the way, clearing, or none. Missing from an older API. */
+  crew?: 'on_the_way' | 'clearing' | string | null;
 }
 
 export interface SimIncident {

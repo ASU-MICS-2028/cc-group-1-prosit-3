@@ -18,6 +18,21 @@ For the FinOps section of the report (#14) and the deck (#15). These are AWS on-
 
 Backups (3 days) and Performance Insights (7 days) fall within the free allowance. CloudFront, its VPC origins, 10 alarms, 3 dashboards, Lambda and the budget are all within the free tier at our traffic.
 
+### Production auto scaling (once `autoscaling.tf` is applied)
+
+Prices from the AWS Price List API for af-south-1, 15 Dec 2026. Staging keeps the original server above.
+
+| Component | What we run | Unit price | Per month |
+|---|---|---|---|
+| Load balancer | 1 internal Application Load Balancer | $0.03 / h + $0.0095 / LCU-hour | ≈ $21.90 + LCUs |
+| Production server (always 1) | EC2 t4g.small | $0.0217 / h | $15.84 |
+| Its disk | 30 GB gp3 | $0.1047 / GB-month | $3.14 |
+| Detailed monitoring | 1-minute EC2 metrics, about 7 per server | $0.30 / metric-month | ≈ $2.10 |
+| **Added, always on** | | | **≈ $43** |
+| Each extra server while scaled out (up to 3) | t4g.small + disk + monitoring | ≈ $0.029 / h | ≈ $21 if kept all month |
+
+Servers run in unlimited credit mode, so a long burst above the t4g baseline costs $0.04 per vCPU-hour on top.
+
 ## 2. What we pay for only when it's used
 
 | Component | Unit price | Our usage | Per month |
@@ -42,6 +57,7 @@ The measured run on 9 Dec (cluster `j-02484431LMMU84R8PV4Y`, 3.5M rows) took 34�
 | Platform idle (no simulator), no EMR | ≈ $64 |
 | Demo period: simulator a few hours a day, a few EMR runs | ≈ $65 |
 | Simulator 24/7 + nightly EMR | ≈ $75 |
+| Production auto scaling on, idle (1 server) | ≈ $107 |
 | Group credit budget in the brief | $500 |
 
 The course runs to mid-December, so the real bill will be a fraction of one month. The AWS Budget alert (50 / 80 / 100% of $60, plus a forecast alert) emails Mubarak.

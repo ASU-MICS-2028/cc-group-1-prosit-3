@@ -1,5 +1,6 @@
 #nullable enable
 
+using SmartCityAccra.Api.Alerts;
 using SmartCityAccra.Api.Models;
 using SmartCityAccra.Api.Services;
 using SmartCityAccra.Api.Sms;
@@ -96,5 +97,9 @@ public sealed class SimulatorWorker(CitySimulator simulator, IServiceScopeFactor
                     : $"Could not text {incident.AreaName}: {error}");
             }
         }
+
+        // Raise and clear alerts every tick, so a flood that comes and goes while no officer has the dashboard open
+        // is still on the Alerts page with when it started and ended.
+        await scope.ServiceProvider.GetRequiredService<AlertService>().SyncAsync(ct);
     }
 }

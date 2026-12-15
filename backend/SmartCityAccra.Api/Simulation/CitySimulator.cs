@@ -12,7 +12,7 @@ public sealed record SimZoneDto(
     string Id, string Name, string Corridor, double Lat, double Lng,
     double Vehicles, double SpeedKmh, double BinFillPct, double LoadKw, double MeterKw, double VoltageV, double Pm25, int Aqi, string State);
 
-public sealed record SimDrainDto(string Id, string Name, string ZoneId, double Lat, double Lng, double LevelPct, double PeakPct, string State);
+public sealed record SimDrainDto(string Id, string Name, string ZoneId, double Lat, double Lng, double LevelPct, double PeakPct, string State, string? Crew = null);
 
 public sealed record SimTruckDto(string Plate, string ZoneId, string? HeadingTo, double Lat, double Lng, int BinsToday);
 
@@ -404,6 +404,19 @@ public sealed class CitySimulator(TimeProvider clock, IConfiguration config)
         }
     }
 
+    /// <summary>
+    /// Staff sent a drain crew. The simulated city is the only place drains are measured, so the crew acts there:
+    /// it reaches the drain after a short sim drive and lets the water out faster while it clears the grates.
+    /// False when the simulator has not run, there is no such drain, or a crew is already on it.
+    /// </summary>
+    public bool SendDrainCrew(string drainId, string team)
+    {
+        lock (_gate)
+        {
+            return (_running || _ticks > 0) && _model.SendDrainCrew(drainId, team);
+        }
+    }
+
     public void Note(string kind, string tone, string text)
     {
         lock (_gate)
@@ -453,7 +466,7 @@ public sealed class CitySimulator(TimeProvider clock, IConfiguration config)
                 Math.Round(z.Vehicles, 1), Math.Round(z.SpeedKmh, 1), Math.Round(z.BinFillPct, 1), Math.Round(z.TrueKw, 1),
                 Math.Round(z.MeterKw, 1), Math.Round(z.VoltageV, 1), Math.Round(z.Pm25, 1), z.Aqi, ZoneStateWord(z.Def.Id))).ToList(),
             m.Drains.Select(d => new SimDrainDto(
-                d.Def.Id, d.Def.Name, d.Def.ZoneId, d.Def.Lat, d.Def.Lng, Math.Round(d.LevelPct, 1), Math.Round(d.PeakPct, 1), DrainWord(d.LevelPct))).ToList(),
+                d.Def.Id, d.Def.Name, d.Def.ZoneId, d.Def.Lat, d.Def.Lng, Math.Round(d.LevelPct, 1), Math.Round(d.PeakPct, 1), DrainWord(d.LevelPct), d.Crew)).ToList(),
             new SimTruckDto(CityModel.TruckPlate, m.Truck.ZoneId, m.Truck.TargetZoneId, Math.Round(m.Truck.Lat, 5), Math.Round(m.Truck.Lng, 5), m.Truck.BinsToday),
             m.Incidents.OrderByDescending(i => i.ResolvedAt is null).ThenByDescending(i => i.Severity == "act").ThenByDescending(i => i.StartedAt)
                 .Select(i => new SimIncidentDto(i.Id, i.Kind, i.ZoneId, i.AreaName, i.Severity, i.Title, i.Detail, i.Lat, i.Lng, i.StartedAt, i.ResolvedAt, i.Texted, i.ResidentDetail)).ToList(),

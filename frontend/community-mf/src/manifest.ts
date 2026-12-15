@@ -16,7 +16,7 @@ export const manifest: IModuleManifest = {
     { id: 'av-area', title: 'My area settings', path: '/community/neighbourhood', icon: SlidersHorizontal, permissions: RESIDENTS },
     { id: 'av-challenge', title: 'Question a decision', path: '/community/challenge', icon: ShieldQuestion, permissions: RESIDENTS },
     { id: 'av-leader', title: 'Community leader', path: '/community/leader', icon: Users, permissions: RESIDENTS },
-    { id: 'av-responds', title: 'AMA replies', path: '/community/responds', icon: Inbox, badge: 14, permissions: ['AMA_ADMIN'] },
+    { id: 'av-responds', title: 'AMA replies', path: '/community/responds', icon: Inbox, permissions: ['AMA_ADMIN'] },
   ],
 };
 

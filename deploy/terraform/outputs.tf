@@ -25,7 +25,16 @@ output "cloudfront_ids" {
 }
 
 output "app_instance_id" {
-  value = aws_instance.app.id
+  description = "The original server (staging; production before auto scaling)"
+  value       = aws_instance.app.id
+}
+
+output "production_asg" {
+  value = aws_autoscaling_group.production.name
+}
+
+output "production_alb" {
+  value = aws_lb.production.dns_name
 }
 
 output "github_deploy_role_arn" {

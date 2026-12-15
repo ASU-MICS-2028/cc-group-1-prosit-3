@@ -1,18 +1,40 @@
 import React, { useState } from 'react';
-import { Button, Card, Chip, Dropdown, EmptyBlock, H2, Hero, HeroText, LineChart, Note, Page, SAMPLE_ENERGY, Swatch, useApi, zoneName, ReportsQueue, type EnergyFeeder } from '@smartcity/design';
+import {
+  AlertActions,
+  AlertChip,
+  AlertHistory,
+  Card,
+  Chip,
+  EmptyBlock,
+  H2,
+  Hero,
+  HeroText,
+  LineChart,
+  Note,
+  Page,
+  SAMPLE_ENERGY,
+  Swatch,
+  alertAge,
+  useAlertDetail,
+  useApi,
+  useCityAlerts,
+  zoneName,
+  ReportsQueue,
+  type CityAlert,
+  type EnergyFeeder,
+} from '@smartcity/design';
 
 const HOURS = ['00:00', '04:00', '08:00', '10:00', '12:00', '14:00', '16:00', 'Now'];
 /** Daily load shape, scaled to each feeder's current readings (the API serves the latest value only). */
 const SHAPE = [0.55, 0.5, 0.82, 0.9, 0.96, 1, 0.98, 1];
 
-type Action = 'none' | 'sent' | 'order' | 'mine' | 'dismissed';
-
 export function Alarms(): React.ReactElement {
   const { data, source } = useApi<EnergyFeeder[]>('/api/v1/energy/state', SAMPLE_ENERGY);
   const flagged = [...data].filter((f) => f.lossOrFaultDetected || f.estimatedVoltageV < 212).sort((a, b) => b.normalizedResidual - a.normalizedResidual);
+  // The API keeps one alert per flagged feeder, with who has it and every step taken.
+  const alerts = useCityAlerts('open').alerts.filter((a) => a.kind === 'energy');
+  const alertFor = (f: EnergyFeeder): CityAlert | undefined => alerts.find((a) => a.id === `energy-${f.feederId}`);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [actions, setActions] = useState<Record<string, Action>>({});
-  const [team, setTeam] = useState('ECG Makola field team');
   const sel = flagged.find((f) => f.feederId === selectedId) ?? flagged[0];
 
   return (
@@ -26,7 +48,7 @@ export function Alarms(): React.ReactElement {
           <ul className="flex min-w-0 flex-[1_1_260px] flex-col gap-2" aria-label="Alarms">
             {flagged.map((f) => {
               const on = f.feederId === sel.feederId;
-              const a = actions[f.feederId] ?? 'none';
+              const a = alertFor(f);
               return (
                 <li key={f.feederId}>
                   <button
@@ -36,10 +58,13 @@ export function Alarms(): React.ReactElement {
                     className={`flex w-full flex-col gap-1.5 rounded-[20px] border p-4 text-left ${on ? 'border-brand bg-brand-tint' : 'border-line hover:bg-raised'}`}
                   >
                     <span className="flex items-center gap-2">
-                      <Chip tone={a === 'dismissed' ? 'neutral' : f.lossOrFaultDetected ? 'act' : 'watch'}>{a === 'dismissed' ? 'Dismissed' : f.lossOrFaultDetected ? 'Act now' : 'Watch'}</Chip>
+                      {a ? <AlertChip alert={a} /> : <Chip tone={f.lossOrFaultDetected ? 'act' : 'watch'}>{f.lossOrFaultDetected ? 'Act now' : 'Watch'}</Chip>}
                     </span>
                     <span className="text-[15px] font-medium">{f.lossOrFaultDetected ? 'Suspected unmetered load' : 'Voltage low on feeder'}</span>
-                    <span className="text-xs text-muted">Energy · {zoneName(f.zoneId)}</span>
+                    <span className="text-xs text-muted">
+                      Energy · {zoneName(f.zoneId)}
+                      {a ? ` · ${a.assignedTo ? `with ${a.mine ? 'you' : a.assignedTo}` : 'not picked up'}` : ''}
+                    </span>
                   </button>
                 </li>
               );
@@ -47,13 +72,7 @@ export function Alarms(): React.ReactElement {
           </ul>
 
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-            <AlarmDetail
-              feeder={sel}
-              action={actions[sel.feederId] ?? 'none'}
-              team={team}
-              onTeam={setTeam}
-              onAction={(a) => setActions((prev) => ({ ...prev, [sel.feederId]: a }))}
-            />
+            <AlarmDetail key={sel.feederId} feeder={sel} alert={alertFor(sel)} />
           </div>
         </div>
       )}
@@ -62,15 +81,15 @@ export function Alarms(): React.ReactElement {
   );
 }
 
-function AlarmDetail({ feeder: f, action, team, onTeam, onAction }: { feeder: EnergyFeeder; action: Action; team: string; onTeam: (t: string) => void; onAction: (a: Action) => void }): React.ReactElement {
+function AlarmDetail({ feeder: f, alert }: { feeder: EnergyFeeder; alert: CityAlert | undefined }): React.ReactElement {
   const gap = f.estimatedKw - f.measuredKw;
   const lostPerDay = Math.round(gap * 6 * 3); // 6 h at about GH₵ 3 per kWh, as in the design
   const yMax = Math.ceil((f.estimatedKw * 1.2) / 5) * 5;
-  const status = action === 'sent' ? `Sent to ${team}` : action === 'order' ? 'Work order created' : action === 'mine' ? 'Assigned to you' : action === 'dismissed' ? 'Marked not a problem' : 'Not assigned';
+  const status = !alert ? 'Not on the alert list yet' : alert.assignedTo ? `With ${alert.mine ? 'you' : alert.assignedTo}` : 'Nobody has picked it up yet';
 
   return (
     <>
-      <Hero eyebrow={`Energy · ${zoneName(f.zoneId)} feeder · since 08:12`} title={f.lossOrFaultDetected ? 'Suspected unmetered load' : 'Voltage low on feeder'}>
+      <Hero eyebrow={`Energy · ${zoneName(f.zoneId)} feeder${alert ? ` · raised ${alertAge(alert.firstSeenUtc)}` : ''}`} title={f.lossOrFaultDetected ? 'Suspected unmetered load' : 'Voltage low on feeder'}>
         <HeroText>
           {f.lossOrFaultDetected ? 'Act now' : 'Watch'} · {status}
         </HeroText>
@@ -123,39 +142,31 @@ function AlarmDetail({ feeder: f, action, team, onTeam, onAction }: { feeder: En
           <dl className="flex flex-col text-sm">
             <div className="flex gap-3 border-b border-line py-2.5"><dt className="w-24 shrink-0 text-muted">Model</dt><dd>Energy estimator 2.1 (weighted least squares)</dd></div>
             <div className="flex gap-3 border-b border-line py-2.5"><dt className="w-24 shrink-0 text-muted">Based on</dt><dd>Voltage drop to {f.estimatedVoltageV.toFixed(1)} V, 6 hours of readings</dd></div>
-            <div className="flex gap-3 border-b border-line py-2.5"><dt className="w-24 shrink-0 text-muted">How sure</dt><dd>{f.normalizedResidual >= 4 ? 'High' : 'Medium'}: gap is {f.normalizedResidual.toFixed(1)} times normal</dd></div>
-            <div className="flex gap-3 py-2.5"><dt className="w-24 shrink-0 text-muted">AI did</dt><dd>Moved 2.1 kW to the Osu feeder at 12:05</dd></div>
+            <div className="flex gap-3 py-2.5"><dt className="w-24 shrink-0 text-muted">How sure</dt><dd>{f.normalizedResidual >= 4 ? 'High' : 'Medium'}: gap is {f.normalizedResidual.toFixed(1)} times normal</dd></div>
           </dl>
         </Card>
         <Card>
           <H2>What to do</H2>
-          <div className="flex flex-col gap-1.5 text-sm font-medium">
-            Send to
-            <Dropdown
-              label="Send to"
-              value={team}
-              onChange={onTeam}
-              options={['ECG Makola field team', 'AMA Energy desk', 'ECG revenue protection'].map((t) => ({ value: t, label: t }))}
-            />
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Button onClick={() => onAction('sent')}>Send</Button>
-            <Button variant="secondary" onClick={() => onAction('order')}>Create work order</Button>
-            <Button variant="secondary" onClick={() => onAction('mine')}>Assign to me</Button>
-            <Button variant="danger" onClick={() => onAction('dismissed')}>Not a problem</Button>
-          </div>
+          {alert ? <AlarmActions id={alert.id} /> : <p className="text-sm text-muted">The alert for this feeder is still being raised. Its buttons show here in a few seconds.</p>}
         </Card>
       </div>
-
-      <Card>
-        <H2>What happened</H2>
-        <ol className="flex flex-col text-sm">
-          {action !== 'none' ? <li className="flex gap-3 border-b border-line py-2.5"><span className="w-14 shrink-0 text-muted">Now</span>{status} by you</li> : null}
-          <li className="flex gap-3 border-b border-line py-2.5"><span className="w-14 shrink-0 text-muted">12:05</span>The AI moved 2.1 kW to the Osu feeder to hold voltage</li>
-          <li className="flex gap-3 border-b border-line py-2.5"><span className="w-14 shrink-0 text-muted">09:30</span>Akosua Mensah viewed the alert</li>
-          <li className="flex gap-3 py-2.5"><span className="w-14 shrink-0 text-muted">08:12</span>Alert raised after the gap passed 4 times normal</li>
-        </ol>
-      </Card>
     </>
+  );
+}
+
+/** Send, work order, assign and dismiss go to the city API, which keeps each step and writes it to the audit log. */
+function AlarmActions({ id }: { id: string }): React.ReactElement {
+  const { detail, set } = useAlertDetail(id);
+  if (!detail) {
+    return <p className="text-sm text-muted">Loading…</p>;
+  }
+  return (
+    <div className="flex flex-col gap-5">
+      <AlertActions detail={detail} onChange={set} />
+      <div className="flex flex-col gap-1">
+        <span className="text-sm font-medium">What happened</span>
+        <AlertHistory history={detail.history} />
+      </div>
+    </div>
   );
 }
